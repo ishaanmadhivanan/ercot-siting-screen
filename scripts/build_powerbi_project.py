@@ -277,8 +277,11 @@ RETURN
 """, "0", "Category scores weighted by the category sliders (0-100)."))
     out.append(measure(
         "My Rank",
+        # ALLSELECTED over the whole County table, not one column: the map groups by
+        # map_label and the table by county_name, and clearing only county_name left the
+        # map's own county as the only one to rank against (every county showed rank 1).
         "IF ( ISBLANK ( [My Score] ), BLANK (),\n"
-        "     RANKX ( ALLSELECTED ( County[county_name] ), [My Score], , DESC, DENSE ) )",
+        "     RANKX ( ALLSELECTED ( County ), [My Score], , DESC, DENSE ) )",
         "0", "1 = best county among those currently shown."))
     out.append(measure(
         "Data coverage %",

@@ -145,7 +145,7 @@ table County
 	/// 1 = best county among those currently shown.
 	measure 'My Rank' = ```
 			IF ( ISBLANK ( [My Score] ), BLANK (),
-			     RANKX ( ALLSELECTED ( County[county_name] ), [My Score], , DESC, DENSE ) )
+			     RANKX ( ALLSELECTED ( County ), [My Score], , DESC, DENSE ) )
 			```
 		formatString: 0
 
