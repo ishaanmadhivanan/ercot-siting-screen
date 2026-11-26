@@ -175,6 +175,11 @@ function clickableLayerIds() {
 function updateZoomHint() {
   const z = state.map.getZoom();
   const waiting = LAYERS.filter((d) => state.on.has(d.id) && d.minzoomNote && z < d.minzoomNote).map((d) => d.label);
+  // legend classes that only draw from a certain zoom (private airports)
+  for (const d of LAYERS) {
+    if (!state.on.has(d.id)) continue;
+    legendItems(d).forEach((it, i) => { if (it[6] && state.legend[d.id]?.[i] && z < it[6].zoom) waiting.push(it[6].hint); });
+  }
   const hint = $("#zoomHint");
   hint.hidden = !waiting.length;
   hint.textContent = waiting.length ? `Zoom in to see: ${waiting.join(", ")}` : "";
@@ -182,6 +187,7 @@ function updateZoomHint() {
 
 // ---------------------------------------------------------------- layer panel
 function swatchSvg(kind, color, size) {
+  if (kind === "none") return "";
   let svg;
   if (kind === "line") svg = `<line x1="1" y1="8" x2="27" y2="8" stroke="${color}" stroke-width="${size}" stroke-linecap="round"/>`;
   else if (kind === "dot") svg = `<circle cx="14" cy="8" r="${Math.min(size, 7)}" fill="${color}" stroke="#fff" stroke-width="1"/>`;
@@ -266,7 +272,7 @@ function buildPanel() {
       </div>`;
     }).join("");
     return `<section class="group"><h2>${g}</h2>${rows}</section>`;
-  }).join("") + `<p class="source-note">Where each layer comes from and how current it is: <a href="about.html#layers">About the data</a>.</p>`;
+  }).join("");
   for (const d of LAYERS) { resetLegend(d); drawLegend(d); }
 
   list.addEventListener("change", (e) => {
@@ -282,6 +288,7 @@ function buildPanel() {
       const [id, i] = e.target.dataset.legendItem.split(":");
       state.legend[id][Number(i)] = e.target.checked;
       applyLegend(layerDef(id));
+      updateZoomHint();
     }
   });
   list.addEventListener("click", (e) => {
@@ -291,7 +298,7 @@ function buildPanel() {
     const def = layerDef(id);
     const show = Boolean(b.dataset.legendAll);
     state.legend[id] = legendItems(def).map((it, i) => (it[5] ? state.legend[id][i] : show));
-    drawLegend(def); applyLegend(def);
+    drawLegend(def); applyLegend(def); updateZoomHint();
   });
 
   // tabs
@@ -304,6 +311,13 @@ function buildPanel() {
   });
   $$("[data-export-points]").forEach((b) => b.addEventListener("click", () => exportPoints(state, b.dataset.exportPoints)));
   $("#detailClose").addEventListener("click", closeDetail);
+  // how-to guide
+  const howto = $("#howto");
+  const openHowto = () => { howto.hidden = false; howto.scrollTop = 0; $("#howtoClose").focus(); };
+  const closeHowto = () => { howto.hidden = true; $("#howtoOpen").focus(); };
+  $("#howtoOpen").addEventListener("click", openHowto);
+  $("#howtoClose").addEventListener("click", closeHowto);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !howto.hidden) closeHowto(); });
 }
 
 export function selectTab(name) {

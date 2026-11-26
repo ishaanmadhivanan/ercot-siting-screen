@@ -86,7 +86,7 @@ export function initSummary(ctx) {
     const c = app.counties[r.fips] || {};
     const picture = await mapPicture(r);
     $("#summaryBody").innerHTML = `
-      <header><p class="kind">Site summary, ERCOT gas plant siting map</p>
+      <header><p class="kind">Site summary, ERCOT siting map</p>
       <h1>${num(r.ac)} acres in ${esc(c.name)} County, Texas</h1>
       <p class="small">Parcel ${esc(r.pid)}. Made ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}.</p></header>
       ${picture ? `<img src="${picture}" alt="Map of the parcel and nearby layers">` : ""}

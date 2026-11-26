@@ -90,7 +90,7 @@ export function initParcels(ctx) {
       counties = withParcels.filter((c) => boxes[c] && boxes[c][0] < bounds[2] && boxes[c][2] > bounds[0] && boxes[c][1] < bounds[3] && boxes[c][3] > bounds[1]);
       if (counties.length > MAX_COUNTIES_IN_VIEW) {
         rows = [];
-        status.innerHTML = `The map shows every matching parcel once you zoom in. To list them, zoom in further (the view covers ${counties.length} counties; the list handles up to ${MAX_COUNTIES_IN_VIEW}) or pick a county above.`;
+        status.innerHTML = `To list parcels, zoom in further (the view covers ${counties.length} counties; the list handles up to ${MAX_COUNTIES_IN_VIEW}) or pick a county above.`;
         wrap.innerHTML = "";
         $("#parcelExport").hidden = true;
         return;

@@ -38,6 +38,7 @@ const PIPE_WIDTH = ["interpolate", ["linear"], ["zoom"],
 //   [kind, color, size, label, filter]        one class; the layer shows the ticked classes
 //   [kind, color, size, label, filter, "only"] off by default; when ticked, shows only features matching it
 //   [kind, color, size, label, filter, "keep"] on by default; when unticked, hides features matching it
+//   7th element { zoom, hint }: this class only draws from that zoom; the yellow bar says so while it is ticked
 const get = (k) => ["get", k];
 const between = (v, a, b) => ["all", [">=", v, a], ["<", v, b]];
 const oneOf = (v, list) => ["in", v, ["literal", list]];
@@ -117,7 +118,7 @@ export const LAYERS = [
       { id: "parcels-selected-ink", type: "line", minzoom: 8, filter: ["==", ["get", "id"], ""], paint: { "line-color": "#17212b", "line-width": 1.2 } },
     ],
     click: ["parcels-fill"],
-    legend: [["fill", "#1f7a3a", 0.35, "Parcel (set filters in the Parcel finder)"]],
+    legend: [["fill", "#1f7a3a", 0.35, "Parcel of 100+ acres"]],
     src: "TxGIO StratMap Land Parcels (county appraisal districts). Acres recomputed from the shapes. Harris County's file is incomplete.",
     date: () => "2025",
   },
@@ -146,12 +147,13 @@ export const LAYERS = [
     id: "lng", group: "Gas", label: "LNG export terminals", on: true,
     source: { type: "geojson", data: data("lng.geojson") },
     layers: [
-      { id: "lng-dot", type: "circle", paint: { "circle-radius": 7, "circle-color": "#a8380a", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } },
+      { id: "lng-dot", type: "circle", paint: { "circle-radius": 7, "circle-color": ["match", ["get", "status"], "Operating", "#a8380a", "#ffffff"],
+        "circle-stroke-color": ["match", ["get", "status"], "Operating", "#ffffff", "#a8380a"], "circle-stroke-width": ["match", ["get", "status"], "Operating", 2, 3] } },
       { id: "lng-label", type: "symbol", layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top" },
         paint: { "text-color": "#6e2406", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
     ],
     click: ["lng-dot"],
-    legend: [["dot", "#a8380a", 7, "Operating", ["==", get("status"), "Operating"]], ["dot", "#a8380a", 7, "Under construction", ["!=", get("status"), "Operating"]]],
+    legend: [["dot", "#a8380a", 7, "Operating", ["==", get("status"), "Operating"]], ["ring", "#a8380a", 7, "Under construction", ["!=", get("status"), "Operating"]]],
     src: "Compiled by hand; locations from OpenStreetMap. They compete for pipeline gas but also mean large supply lines are nearby.",
     date: (m) => m.pipes,
   },
@@ -177,12 +179,11 @@ export const LAYERS = [
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, ["step", ["coalesce", ["get", "kv"], 0], 1.5, 130, 2, 340, 3], 11, ["step", ["coalesce", ["get", "kv"], 0], 4, 130, 5.5, 340, 8]],
         "circle-color": ["step", ["coalesce", ["get", "kv"], 0], "#a9a9b4", 60, "#b3a8ee", 130, "#8a7de0", 200, "#5a48cf", 340, "#33208f"],
-        "circle-stroke-color": ["case", [">", ["get", "q_n"], 0], "#17212b", "#ffffff"],
-        "circle-stroke-width": ["case", [">", ["get", "q_n"], 0], 2, 1] } }],
+        "circle-stroke-color": "#ffffff", "circle-stroke-width": 1 } }],
     click: ["substations-dot"],
     legend: [["dot", "#33208f", 8, "345 kV and up", [">=", SUB_KV, 340]], ["dot", "#8a7de0", 6, "138 to 230 kV", between(SUB_KV, 130, 340)],
       ["dot", "#b3a8ee", 5, "69 to 115 kV", between(SUB_KV, 60, 130)], ["dot", "#a9a9b4", 5, "Voltage not recorded", ["<", SUB_KV, 60]],
-      ["ring", "#17212b", 6, "Only ones with queue projects (dark ring)", [">", get("q_n"), 0], "only"]],
+      ["none", "", 0, "Queued projects", [">", get("q_n"), 0], "only"]],
     src: "OpenStreetMap contributors, substations of 69 kV and up. Queue projects are matched to them by name (see About). Lower voltages appear as you zoom in.",
     date: (m) => m.osm,
   },
@@ -235,7 +236,7 @@ export const LAYERS = [
       paint: { "circle-radius": ["match", ["get", "use"], "Public", 5, 3.5], "circle-color": ["match", ["get", "use"], "Public", "#17212b", "#ffffff"],
         "circle-stroke-color": "#17212b", "circle-stroke-width": 1.5 } }],
     click: ["airports-dot"],
-    legend: [["dot", "#17212b", 6, "Public use", ["==", get("use"), "Public"]], ["ring", "#17212b", 5, "Private (zoom in to see)", ["!=", get("use"), "Public"]]],
+    legend: [["dot", "#17212b", 6, "Public use", ["==", get("use"), "Public"]], ["ring", "#17212b", 5, "Private", ["!=", get("use"), "Public"], undefined, { zoom: 8, hint: "private airports" }]],
     src: "FAA airport data from the US DOT National Transportation Atlas. Tall stacks near an airport need FAA review.",
     date: (m) => m.airports,
   },

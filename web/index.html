@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ERCOT gas plant siting map</title>
-  <meta name="description" content="A free map of public data for a first look at gas power plant sites in ERCOT: pipelines, substations, the interconnection queue, air permits, floodplain and large parcels.">
+  <title>ERCOT siting map</title>
+  <meta name="description" content="A free map of public data for a first look at sites in ERCOT: pipelines, substations, the interconnection queue, air permits, floodplain and large parcels.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2317212b'/%3E%3Cpath d='M2 11h12' stroke='%23e07b2c' stroke-width='2'/%3E%3Ccircle cx='8' cy='6' r='3' fill='%23ffd23f'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="css/style.css">
@@ -12,9 +12,9 @@
 <body>
   <header class="bar">
     <button id="panelToggle" class="bar-btn" aria-controls="panel" aria-expanded="true">Layers and tools</button>
-    <h1>ERCOT gas plant siting map</h1>
-    <p class="bar-note">Public data for a first look at sites. It screens; it does not replace due diligence.</p>
+    <h1>ERCOT siting map</h1>
     <nav>
+      <button id="howtoOpen" class="bar-link" aria-controls="howto">How to use</button>
       <a href="about.html">About the data</a>
       <a href="https://github.com/ishaanmadhivanan/ercot-siting-screen">GitHub</a>
     </nav>
@@ -32,7 +32,6 @@
         <div id="layerList"></div>
         <div class="block">
           <h3>Download what's on the map</h3>
-          <p class="hint">The plants, substations, queue projects, airports and LNG terminals showing in the current map view, with your legend choices applied.</p>
           <div class="btn-row">
             <button class="btn" data-export-points="csv">CSV</button>
             <button class="btn" data-export-points="kmz">KMZ</button>
@@ -42,7 +41,6 @@
       </section>
 
       <section id="tab-parcels" class="tab-body" hidden>
-        <p class="hint">Parcels of 100 acres or more, from county appraisal records (TxGIO, 2025). Set what you need; the map and the list update together.</p>
         <form id="parcelForm" class="form">
           <label>Smallest parcel, acres
             <input type="number" name="minAc" min="100" step="50" value="100">
@@ -100,18 +98,12 @@
       </section>
 
       <section id="tab-score" class="tab-body" hidden>
-        <p class="hint">Build your own county score. Tick the factors you care about, set how much each one counts, and the counties are colored by the result. Nothing is scored until you tick something.</p>
         <div class="btn-row">
           <button class="btn" id="scorePreset">Use the gas plant starter</button>
           <button class="btn" id="scoreClear">Clear</button>
         </div>
         <div id="scoreFactors"></div>
         <div id="scoreResult"></div>
-        <details class="how">
-          <summary>How the score is worked out</summary>
-          <p>Each factor is put on a 0 to 100 scale across the 195 ERCOT counties: the best county gets 100 and the worst gets 0. Factors with a few very large values (MW, miles, counts) use a log scale so those counties don't flatten the rest. Where a county has nothing to measure, the factor is left blank and skipped.</p>
-          <p>A category's score is the weighted average of its ticked factors. The county score is the weighted average of the categories.</p>
-        </details>
       </section>
     </aside>
 
@@ -130,6 +122,56 @@
       <div id="detailBody"></div>
     </aside>
   </main>
+
+  <div id="howto" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="howtoTitle">
+    <div class="overlay-tools"><button class="btn" id="howtoClose">Back to the map</button></div>
+    <article class="overlay-body">
+      <h1 id="howtoTitle">How to use the map</h1>
+      <p>The map puts public data for a first look at sites in ERCOT in one place. Use it to narrow down where to look, then check what you find with the people who own the data. Sources and dates for everything are on <a href="about.html">About the data</a>.</p>
+
+      <h2>Layers</h2>
+      <ul>
+        <li><b>Turn layers on and off</b> with the box next to each name. Layers are grouped by theme: Grid, Gas, Air, Land, Constraints and Counties.</li>
+        <li><b>Filter inside a layer</b> with the boxes in its legend. Untick 230 kV, 138 kV and 69 to 115 kV to see only 345 kV power lines, or untick everything but Gas to see only gas plants. "Show all" and "Hide all" reset a legend quickly.</li>
+        <li><b>Click anything on the map</b> for its details: a plant's size and fuel, a pipeline's operator and diameter, a county's air permit rules and queue. If several things are under the pointer, the others are listed at the bottom of the card.</li>
+        <li><b>Some layers only draw when you zoom in</b>, because they are too detailed for the whole state: parcels, floodplain, gathering lines, wetlands, private airports, and power lines and substations under 200 kV. The yellow bar at the top says what is waiting for you to zoom in.</li>
+        <li><b>Color the counties</b> by any county number (queued MW, miles of large pipe, population density and more) with "Color counties by" under Counties.</li>
+        <li><b>Switch to aerial photos</b> with the button at the bottom left. Plants, substations and parcels also have links that open the spot in Google Maps or Google Earth.</li>
+        <li><b>Download what's on the map</b> at the bottom of the Layers tab: the plants, substations, queued projects, airports and LNG terminals showing in the current view, with your legend filters applied. CSV opens in Excel, KMZ opens in Google Earth, GeoJSON opens in GIS software.</li>
+      </ul>
+
+      <h3>Terms used on the map</h3>
+      <dl class="terms">
+        <dt>Queued projects</dt><dd>Proposed power plants and batteries that have applied to ERCOT to connect to the grid but are not built yet. They are planned, not running; once a project starts operating it leaves the queue. Under Substations, "Queued projects" shows only the substations where projects plan to connect. A lot of queued MW at one substation means competition for that connection. Many projects drop out before they are built.</dd>
+        <dt>kV (kilovolts)</dt><dd>The voltage of a power line or substation. Higher voltage lines carry more power over longer distances; a large power plant usually needs 138 kV or, more often, 345 kV.</dd>
+        <dt>Gas transmission and gathering lines</dt><dd>Transmission lines carry processed gas long distances and can supply a power plant. Gathering lines carry raw gas from wells and cannot. Pipe diameter stands in for capacity, which pipelines inside Texas do not publish.</dd>
+        <dt>Ozone nonattainment</dt><dd>Counties the EPA says have too much ozone. A new plant there needs a harder air permit and has to buy emission credits (NOx offsets) to make up for its emissions. Click a county to see the offset ratio and credit price.</dd>
+        <dt>100-year floodplain</dt><dd>Land FEMA expects to flood with a 1% chance in any year. Some counties have no digital FEMA map; there the floodplain is unknown, not zero.</dd>
+      </dl>
+
+      <h2>Parcel finder</h2>
+      <ul>
+        <li><b>What it lists:</b> every parcel of 100 acres or more from the county appraisal districts, about 290,000 of them. Each one comes with its distance to the nearest gas line, substation, main road, town and public airport, and how much of it is in the floodplain.</li>
+        <li><b>Set your limits:</b> smallest size, how close it must be to a gas line of 20 inches or more, how close to a substation (pick the voltage), how far from towns, how much floodplain you will accept, and owner type. The map and the list update as you type. Leave a box empty to ignore it.</li>
+        <li><b>Choose where to look</b> with "List parcels in": one county, or whatever the map is showing. The list can cover up to 15 counties at once; zoom in or pick a county if the view is larger.</li>
+        <li><b>Sort the list</b> by clicking a column heading. <b>Click a row</b> to fly to that parcel and see its details.</li>
+        <li><b>Site summary:</b> from a parcel's details, open a one-page summary with a map, distances, constraints, nearby substations and plants, and county facts. "Print or save as PDF" gives you a copy to share.</li>
+        <li><b>Download the list</b> as CSV, KMZ or GeoJSON. Each parcel is one point at its center with all its numbers.</li>
+        <li><b>Owners:</b> the map shows owner type only, and names only for companies and government bodies. To find an owner, look up the parcel ID with the county appraisal district (the details card links to a search).</li>
+        <li><b>Distances are straight lines</b> from the parcel's edge, not road or pipe routes.</li>
+      </ul>
+
+      <h2>County score</h2>
+      <ul>
+        <li><b>Optional.</b> It colors the counties by a score you build, and nothing is scored until you tick something.</li>
+        <li><b>Tick the factors</b> you care about. Each one gets a weight slider (0 to 10) and a direction: whether a higher or lower value is better for you.</li>
+        <li><b>Weight the categories</b> (Gas supply, Grid connection, Site control, Air permit, Community) with the slider at the top of each. 0 leaves a category out.</li>
+        <li><b>"Use the gas plant starter"</b> ticks every factor with equal weights, the same set-up as the Power BI version of this project. "Clear" starts over.</li>
+        <li><b>Read the result</b> in the list of highest-scoring counties below the factors, or on the map, which switches to coloring counties by your score. Click a county in the list to zoom to it.</li>
+        <li><b>How it works:</b> each factor is scored 0 to 100 across the 195 ERCOT counties, best county 100 and worst 0. A category's score is the weighted average of its ticked factors, and the county score is the weighted average of the categories. More on the <a href="about.html#score">About page</a>.</li>
+      </ul>
+    </article>
+  </div>
 
   <div id="summary" hidden>
     <div class="summary-tools">
