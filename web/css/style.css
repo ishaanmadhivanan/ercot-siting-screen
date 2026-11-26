@@ -69,7 +69,12 @@ main { flex: 1; min-height: 0; display: flex; position: relative; }
 .legend svg { flex: none; }
 .legend.ramp .chip { width: 22px; height: 12px; display: inline-block; border: 1px solid rgba(0,0,0,.15); }
 .legend.ramp .chip.none { background: repeating-linear-gradient(45deg, #fff, #fff 3px, #e3e7ea 3px, #e3e7ea 6px); }
-.source { font-size: 13px; color: var(--slate); margin: 0; }
+.legend li.pick label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.legend li.pick input { width: 15px; height: 15px; margin: 0; accent-color: var(--ink); flex: none; }
+.legend li.pick input:not(:checked) ~ svg, .legend li.pick input:not(:checked) ~ span { opacity: .45; }
+.legend li.pick.extra { margin-top: 5px; padding-top: 5px; border-top: 1px dotted var(--rule); }
+.legend li.legend-all { gap: 14px; padding-left: 23px; font-size: 13px; }
+.source-note { font-size: 13px; color: var(--slate); margin: 16px 0 0; }
 .asof { white-space: nowrap; }
 .layer-option { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 4px 0 8px; }
 .layer-option select { flex: 1; min-width: 0; }

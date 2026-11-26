@@ -3,21 +3,23 @@ import { toCsv, toKml, toKmz, download } from "./util.js";
 
 const POINT_LAYERS = { plants: "Operating power plant", plants_proposed: "Proposed power plant", substations: "Substation",
   queue: "Queue project", airports: "Airport", lng: "LNG terminal" };
-const cache = {};
 
 export async function exportPoints(state, kind) {
-  const b = state.map.getBounds();
+  // Exactly what is drawn: switched-on layers, legend classes that are ticked, inside the current view.
+  const map = state.map;
   const rows = [];
+  const seen = new Set();
   for (const [id, label] of Object.entries(POINT_LAYERS)) {
-    if (!state.on.has(id)) continue;
-    cache[id] ||= await fetch(state.ctx.dataUrl(`${id}.geojson`)).then((r) => r.json());
-    for (const f of cache[id].features) {
+    if (!state.on.has(id) || !map.getLayer(`${id}-dot`)) continue;
+    for (const f of map.queryRenderedFeatures({ layers: [`${id}-dot`] })) {
       const [lon, lat] = f.geometry.coordinates;
-      if (lon < b.getWest() || lon > b.getEast() || lat < b.getSouth() || lat > b.getNorth()) continue;
+      const key = `${id}|${lon}|${lat}|${f.properties.id ?? f.properties.inr ?? f.properties.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
       rows.push({ layer: label, ...f.properties, latitude: lat, longitude: lon });
     }
   }
-  if (!rows.length) { alert("No points from the switched-on layers are inside the map view. Switch on plants, substations, queue projects, airports or LNG, or zoom out."); return; }
+  if (!rows.length) { alert("No points from the switched-on layers are showing in the map view. Switch on plants, substations, queue projects, airports or LNG, or zoom out."); return; }
   const keys = [...new Set(rows.flatMap((r) => Object.keys(r)))];
   const stamp = new Date().toISOString().slice(0, 10);
   if (kind === "csv") download(`map_points_${stamp}.csv`, toCsv(rows, keys.map((k) => [k, k])), "text/csv");

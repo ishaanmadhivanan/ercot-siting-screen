@@ -1,5 +1,5 @@
 // Map set-up, the layer panel, base map switch and click handling.
-import { $, $$, esc, monthYear } from "./util.js";
+import { $, $$, esc } from "./util.js";
 import { LAYERS, GROUPS, PIPE_STYLES } from "./layers.js";
 import { describe, setDetailContext } from "./details.js";
 import { initParcels } from "./parcels.js";
@@ -13,7 +13,7 @@ const STREET_STYLE = "https://tiles.openfreemap.org/styles/positron";
 const AERIAL_TILES = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}";
 const NAIP_CATALOG = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/query";
 
-const state = { on: new Set(), added: new Set(), app: null, map: null };
+const state = { on: new Set(), added: new Set(), app: null, map: null, legend: {}, pipeStyle: "diameter" };
 
 // ---------------------------------------------------------------- start-up
 async function start() {
@@ -128,6 +128,7 @@ function ensureAdded(def) {
     map.addLayer(full, later);
   }
   state.added.add(def.id);
+  applyLegend(def);
 }
 
 async function addCountyLabels(map) {
@@ -180,18 +181,75 @@ function updateZoomHint() {
 }
 
 // ---------------------------------------------------------------- layer panel
-function swatch([kind, color, size, label]) {
+function swatchSvg(kind, color, size) {
   let svg;
   if (kind === "line") svg = `<line x1="1" y1="8" x2="27" y2="8" stroke="${color}" stroke-width="${size}" stroke-linecap="round"/>`;
   else if (kind === "dot") svg = `<circle cx="14" cy="8" r="${Math.min(size, 7)}" fill="${color}" stroke="#fff" stroke-width="1"/>`;
   else if (kind === "ring") svg = `<circle cx="14" cy="8" r="${Math.min(size, 6)}" fill="#fff" stroke="${color}" stroke-width="2"/>`;
   else if (kind === "faint") svg = `<circle cx="14" cy="8" r="${Math.min(size, 6)}" fill="${color}" fill-opacity="0.3" stroke="#17212b" stroke-width="0.6"/>`;
   else svg = `<rect x="3" y="2" width="22" height="12" fill="${color}" fill-opacity="${size}" stroke="${color}" stroke-width="1"/>`;
-  return `<li><svg width="28" height="16" aria-hidden="true">${svg}</svg><span>${esc(label)}</span></li>`;
+  return `<svg width="28" height="16" aria-hidden="true">${svg}</svg>`;
+}
+
+function swatch(item, id, i) {
+  const [kind, color, size, label, filter] = item;
+  if (!filter) return `<li>${swatchSvg(kind, color, size)}<span>${esc(label)}</span></li>`;
+  const checked = state.legend[id]?.[i] ?? true;
+  return `<li class="pick${item[5] ? " extra" : ""}"><label><input type="checkbox" data-legend-item="${id}:${i}" ${checked ? "checked" : ""}>
+    ${swatchSvg(kind, color, size)}<span>${esc(label)}</span></label></li>`;
+}
+
+// ---- legend filters: each class in a legend can be shown or hidden on its own
+function legendItems(def) {
+  if (def.id === "pipes") return PIPE_STYLES[state.pipeStyle || "diameter"].legend;
+  return def.legend;
+}
+
+function resetLegend(def) {
+  state.legend[def.id] = legendItems(def).map((it) => it[5] !== "only");
+}
+
+function legendFilter(def) {
+  const items = legendItems(def);
+  const on = state.legend[def.id];
+  if (!on || !items.some((it) => it[4])) return null;
+  const parts = [];
+  const classes = items.map((it, i) => [it, i]).filter(([it]) => it[4] && !it[5]);
+  if (classes.length && classes.some(([, i]) => !on[i])) {
+    const picked = classes.filter(([, i]) => on[i]).map(([it]) => it[4]);
+    parts.push(picked.length ? ["any", ...picked] : false);
+  }
+  items.forEach((it, i) => {
+    if (it[5] === "only" && on[i]) parts.push(it[4]);
+    if (it[5] === "keep" && !on[i]) parts.push(["!", it[4]]);
+  });
+  return parts.length ? ["all", ...parts] : null;
+}
+
+function applyLegend(def) {
+  const map = state.map;
+  // Layers without class checkboxes are left alone (the parcel finder sets the parcel filters itself).
+  if (!state.added.has(def.id) || !legendItems(def).some((it) => it[4])) return;
+  const extra = legendFilter(def);
+  for (const spec of def.layers) {
+    if (!map.getLayer(spec.id)) continue;
+    const parts = [spec.filter, extra].filter(Boolean);
+    map.setFilter(spec.id, parts.length === 0 ? null : parts.length === 1 ? parts[0] : ["all", ...parts]);
+  }
+  const row = $(`.layer[data-id="${def.id}"]`);
+  if (row) row.classList.toggle("filtered", Boolean(extra));
+}
+
+function drawLegend(def) {
+  const ul = $(`[data-legend="${def.id}"]`);
+  const items = legendItems(def);
+  const pickable = items.filter((it) => it[4] && !it[5]).length;
+  ul.innerHTML = items.map((it, i) => swatch(it, def.id, i)).join("") +
+    (pickable > 2 ? `<li class="legend-all"><button class="linkish" data-legend-all="${def.id}">Show all</button>
+      <button class="linkish" data-legend-none="${def.id}">Hide all</button></li>` : "");
 }
 
 function buildPanel() {
-  const meta = state.app.meta;
   const list = $("#layerList");
   list.innerHTML = GROUPS.map((g) => {
     const rows = LAYERS.filter((d) => d.group === g).map((d) => {
@@ -201,23 +259,39 @@ function buildPanel() {
       return `<div class="layer${d.on ? " on" : ""}" data-id="${d.id}">
         <label class="layer-head"><input type="checkbox" ${d.on ? "checked" : ""} ${d.locked ? "disabled" : ""}> <span>${esc(d.label)}</span></label>
         <div class="layer-body">
-          <ul class="legend" data-legend="${d.id}">${d.legend.map(swatch).join("")}</ul>
-          ${option}${extra}
-          <p class="source">${esc(d.src)} <span class="asof">${d.date(meta) === "live" ? "Live data." : `Data as of ${esc(monthYear(d.date(meta)))}.`}</span></p>
+          ${option}
+          <ul class="legend" data-legend="${d.id}"></ul>
+          ${extra}
         </div>
       </div>`;
     }).join("");
     return `<section class="group"><h2>${g}</h2>${rows}</section>`;
-  }).join("");
+  }).join("") + `<p class="source-note">Where each layer comes from and how current it is: <a href="about.html#layers">About the data</a>.</p>`;
+  for (const d of LAYERS) { resetLegend(d); drawLegend(d); }
 
   list.addEventListener("change", (e) => {
     const row = e.target.closest(".layer");
     if (e.target.matches(".layer-head input")) toggleLayer(row.dataset.id, e.target.checked);
     if (e.target.matches("[data-option=pipes]")) {
-      const s = PIPE_STYLES[e.target.value];
-      state.map.setPaintProperty("pipes-line", "line-color", s.color);
-      $("[data-legend=pipes]").innerHTML = s.legend.map(swatch).join("");
+      state.pipeStyle = e.target.value;
+      state.map.setPaintProperty("pipes-line", "line-color", PIPE_STYLES[state.pipeStyle].color);
+      const def = layerDef("pipes");
+      resetLegend(def); drawLegend(def); applyLegend(def);
     }
+    if (e.target.matches("[data-legend-item]")) {
+      const [id, i] = e.target.dataset.legendItem.split(":");
+      state.legend[id][Number(i)] = e.target.checked;
+      applyLegend(layerDef(id));
+    }
+  });
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-legend-all], [data-legend-none]");
+    if (!b) return;
+    const id = b.dataset.legendAll || b.dataset.legendNone;
+    const def = layerDef(id);
+    const show = Boolean(b.dataset.legendAll);
+    state.legend[id] = legendItems(def).map((it, i) => (it[5] ? state.legend[id][i] : show));
+    drawLegend(def); applyLegend(def);
   });
 
   // tabs
