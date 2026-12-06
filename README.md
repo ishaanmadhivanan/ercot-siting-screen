@@ -6,7 +6,7 @@ Ranks all 195 counties on the ERCOT grid for building a new gas-fired power plan
 
 ## Web map
 
-**[Open the map](https://ishaanmadhivanan.github.io/ercot-siting-screen/)** (nothing to install).
+**[Open the map](https://ishaanmadhivanan.github.io/ercot-siting-screen/)** 
 
 The web version is a map with the public data for a first look at sites in one place: gas pipelines, substations and power lines, the interconnection queue matched to substations, power plants, ozone areas, FEMA floodplain, airports, and every parcel of 100 acres or more with its distance to pipe and substations. You can filter parcels, download the list (CSV, KMZ, GeoJSON), print a one-page site summary, and build your own county score. The [About page](https://ishaanmadhivanan.github.io/ercot-siting-screen/about.html) lists every source, date and limit. It is a screening tool, not due diligence.
 
