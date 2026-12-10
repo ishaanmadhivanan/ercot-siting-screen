@@ -1,0 +1,675 @@
+// The connector's tools: definitions (what Claude sees) and handlers.
+
+import {
+  getMeta, getRegion, getTable, getCountyIndex, getCounty, getParcels, getParcelText,
+  getPointCell, getPipeCell, ringKeys, getJSON,
+} from "./data.js";
+import { milesBetween, milesToLine, pointInRing, round1 } from "./geo.js";
+
+const OWNER_LABEL = { G: "government", C: "company", T: "trust_or_estate", I: "individual", U: "not_listed" };
+const OWNER_FROM_LABEL = Object.fromEntries(Object.entries(OWNER_LABEL).map(([k, v]) => [v, k]));
+const KV_COL = { 69: "ds69", 138: "ds138", 345: "ds345" };
+const STATE_PROP = { type: "string", description: "Two-letter state code. Only TX (ERCOT) is covered in this version.", default: "TX" };
+const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+// Column order of rows inside grid cells (same as the build script).
+const COLS = {
+  substations: ["id", "name", "operator", "kv", "kv_text", "kind", "fips", "lat", "lon", "queue_n", "queue_mw", "queue_gas_n", "queue_gas_mw", "tap_n", "tap_mw"],
+  plants: ["eia_id", "name", "status", "fuel", "mw", "mix", "tech", "first_year", "fips", "lat", "lon"],
+  airports: ["faa_id", "name", "city", "use", "lat", "lon"],
+  towns: ["name", "kind", "lat", "lon"],
+};
+const rowObj = (kind, r) => Object.fromEntries(COLS[kind].map((c, i) => [c, r[i]]));
+
+// ------------------------------------------------------------------ shared helpers
+function mapsLink(lat, lon) {
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+}
+
+function appraisalSearch(countyName) {
+  return `https://www.google.com/search?q=${encodeURIComponent(`${countyName} County Appraisal District property search`)}`;
+}
+
+async function resolveCounty(region, input) {
+  const { byFips, byName } = await getCountyIndex(region);
+  const s = String(input ?? "").trim();
+  const c = byFips.get(s) || byName.get(s.toLowerCase().replace(/\s+county$/, ""));
+  if (!c) throw new Error(`Unknown county "${input}". Use a county name such as "Reeves" or a 5-digit FIPS code such as "48389".`);
+  return c;
+}
+
+async function countyAt(region, lat, lon) {
+  const cell = await getPointCell(region, ringKeys(region, lon, lat, 0)[0]);
+  for (const [fips, rings] of cell.counties || []) if (rings.some((r) => pointInRing(lon, lat, r))) return fips;
+  return null;
+}
+
+// Point layers from the grid cells around a site, out to `ring` cells.
+async function pointsNear(region, lat, lon, ring) {
+  const keys = [];
+  for (let k = 0; k <= ring; k++) keys.push(...ringKeys(region, lon, lat, k));
+  const cells = await Promise.all(keys.map((k) => getPointCell(region, k)));
+  const out = { substations: [], plants: [], airports: [], towns: [] };
+  for (const c of cells) for (const kind of Object.keys(out)) for (const r of c[kind] || []) out[kind].push(rowObj(kind, r));
+  return out;
+}
+
+function checkLatLon(lat, lon) {
+  if (typeof lat !== "number" || typeof lon !== "number" || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+    throw new Error("Give lat and lon as decimal degrees, for example lat 31.42, lon -103.49.");
+}
+
+// Small max-heap of size k on a score (keeps the k smallest scores).
+function topK(indices, score, k) {
+  const heap = [];
+  const up = (i) => {
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heap[p][0] >= heap[i][0]) break;
+      [heap[p], heap[i]] = [heap[i], heap[p]];
+      i = p;
+    }
+  };
+  const down = (i) => {
+    for (;;) {
+      const l = 2 * i + 1, r = l + 1;
+      let m = i;
+      if (l < heap.length && heap[l][0] > heap[m][0]) m = l;
+      if (r < heap.length && heap[r][0] > heap[m][0]) m = r;
+      if (m === i) break;
+      [heap[m], heap[i]] = [heap[i], heap[m]];
+      i = m;
+    }
+  };
+  for (const idx of indices) {
+    const s = score(idx);
+    if (heap.length < k) {
+      heap.push([s, idx]);
+      up(heap.length - 1);
+    } else if (s < heap[0][0]) {
+      heap[0] = [s, idx];
+      down(0);
+    }
+  }
+  return heap.sort((a, b) => a[0] - b[0]).map((h) => h[1]);
+}
+
+async function parcelRecord(region, P, i) {
+  const c = P.cols;
+  const fips = region.county_fips[c.county[i]];
+  const county = { name: region.county_names[c.county[i]] };
+  const local = c.local[i];
+  const text = await getParcelText(region, fips, local);
+  const ot = region.parcels.owner_codes[c.owner_type[i]];
+  const d = (k) => (c[k][i] === region.parcels.missing_u16 ? null : c[k][i] / 10);
+  const lat = c.lat_e5[i] / 1e5, lon = c.lon_e5[i] / 1e5;
+  const rec = {
+    parcel_id: `${fips}-${local}`,
+    county: county?.name,
+    acres: c.acres[i],
+    owner_type: OWNER_LABEL[ot],
+    owner_name: ot === "G" || ot === "C" ? text.owner || null : null,
+    appraisal_parcel_id: text.pid || null,
+    geo_id: text.gid || null,
+    lat, lon,
+    miles_to: {
+      gas_pipeline_20in_plus: d("dp20"),
+      gas_pipeline_any: d("dpa"),
+      substation_69kv_plus: d("ds69"),
+      substation_138kv_plus: d("ds138"),
+      substation_345kv_plus: d("ds345"),
+      main_road: d("drd"),
+      town: d("dpl"),
+      public_airport: d("dair"),
+    },
+    floodplain_pct: c.flood_pct[i] === region.parcels.flood_missing ? null : c.flood_pct[i],
+    google_maps: mapsLink(lat, lon),
+  };
+  if (ot !== "G" && ot !== "C")
+    rec.owner_lookup = `Owner not published. Search parcel ID ${rec.appraisal_parcel_id} at the ${county?.name} County Appraisal District: ${appraisalSearch(county?.name)}`;
+  return rec;
+}
+
+// ------------------------------------------------------------------ tool: describe_data
+async function describeData() {
+  const meta = await getMeta();
+  return {
+    name: meta.name,
+    built: meta.built,
+    website: meta.website,
+    privacy: meta.privacy,
+    limits: meta.limits,
+    regions: meta.regions.map((r) => ({
+      state: r.state,
+      grid_operators: r.grid_operators,
+      note: r.note,
+      parcels: { count: r.parcels.n, min_acres: r.parcels.min_acres },
+      queue_match_quality: r.queue_match,
+      datasets: r.datasets,
+    })),
+    owner_types: Object.values(OWNER_LABEL),
+  };
+}
+
+// ------------------------------------------------------------------ tool: find_parcels
+async function findParcels(a) {
+  const region = await getRegion(a.state);
+  const P = await getParcels(region);
+  const c = P.cols;
+  const M = region.parcels.missing_u16;
+  const limit = Math.min(Math.max(a.limit ?? 10, 1), 50);
+
+  let countySet = null;
+  if (a.counties?.length) {
+    countySet = new Set();
+    for (const name of a.counties) {
+      const cty = await resolveCounty(region, name);
+      const idx = region.county_fips.indexOf(cty.fips);
+      if (idx >= 0) countySet.add(idx);
+    }
+  }
+  const kv = a.substation_min_kv ?? 69;
+  if (!KV_COL[kv]) throw new Error("substation_min_kv must be 69, 138 or 345.");
+  const subCol = c[KV_COL[kv]];
+  const lim = (v) => (v == null ? null : Math.round(v * 10));
+  const mxPipe20 = lim(a.max_miles_to_large_gas_pipeline);
+  const mxPipe = lim(a.max_miles_to_gas_pipeline);
+  const mxSub = lim(a.max_miles_to_substation);
+  const mxRoad = lim(a.max_miles_to_road);
+  const mnTown = lim(a.min_miles_from_town);
+  const mxTown = lim(a.max_miles_to_town);
+  const mnAir = lim(a.min_miles_from_public_airport);
+  const mxFlood = a.max_floodplain_pct;
+  let owners = null;
+  if (a.owner_types?.length) {
+    owners = new Set(a.owner_types.map((t) => {
+      const code = OWNER_FROM_LABEL[t];
+      if (!code) throw new Error(`Unknown owner type "${t}". Use: ${Object.values(OWNER_LABEL).join(", ")}.`);
+      return region.parcels.owner_codes.indexOf(code);
+    }));
+  }
+  let near = null;
+  if (a.near) {
+    checkLatLon(a.near.lat, a.near.lon);
+    const r = a.near.radius_mi ?? 25;
+    near = { lat: a.near.lat, lon: a.near.lon, r, dLat: r / 69.05, dLon: r / (69.17 * Math.cos(a.near.lat * Math.PI / 180)) };
+  }
+  const box = a.bbox?.length === 4 ? a.bbox.map((v) => Math.round(v * 1e5)) : null;
+  const minAc = a.min_acres ?? 0, maxAc = a.max_acres ?? Infinity;
+
+  const lat_e5 = c.lat_e5, lon_e5 = c.lon_e5, acres = c.acres, cty = c.county, ot = c.owner_type, fl = c.flood_pct;
+  const dp20 = c.dp20, dpa = c.dpa, drd = c.drd, dpl = c.dpl, dair = c.dair;
+  const hits = new Int32Array(P.n);
+  let nh = 0, totalAcres = 0;
+  const countyCount = new Uint32Array(region.county_fips.length);
+  const ownerCount = new Uint32Array(region.parcels.owner_codes.length);
+  const nearLat = near ? near.lat * 1e5 : 0, nearLon = near ? near.lon * 1e5 : 0;
+  const dLat = near ? near.dLat * 1e5 : 0, dLon = near ? near.dLon * 1e5 : 0;
+  for (let i = 0; i < P.n; i++) {
+    const ac = acres[i];
+    if (ac < minAc || ac > maxAc) continue;
+    if (countySet && !countySet.has(cty[i])) continue;
+    if (mxPipe20 != null && (dp20[i] === M || dp20[i] > mxPipe20)) continue;
+    if (mxPipe != null && (dpa[i] === M || dpa[i] > mxPipe)) continue;
+    if (mxSub != null && (subCol[i] === M || subCol[i] > mxSub)) continue;
+    if (mxRoad != null && (drd[i] === M || drd[i] > mxRoad)) continue;
+    if (mnTown != null && dpl[i] !== M && dpl[i] < mnTown) continue;
+    if (mxTown != null && (dpl[i] === M || dpl[i] > mxTown)) continue;
+    if (mnAir != null && dair[i] !== M && dair[i] < mnAir) continue;
+    if (mxFlood != null && fl[i] !== 255 && fl[i] > mxFlood) continue;
+    if (owners && !owners.has(ot[i])) continue;
+    if (box && (lon_e5[i] < box[0] || lat_e5[i] < box[1] || lon_e5[i] > box[2] || lat_e5[i] > box[3])) continue;
+    if (near) {
+      if (Math.abs(lat_e5[i] - nearLat) > dLat || Math.abs(lon_e5[i] - nearLon) > dLon) continue;
+      if (milesBetween(near.lat, near.lon, lat_e5[i] / 1e5, lon_e5[i] / 1e5) > near.r) continue;
+    }
+    hits[nh++] = i;
+    totalAcres += ac;
+    countyCount[cty[i]]++;
+    ownerCount[ot[i]]++;
+  }
+  const matched = hits.subarray(0, nh);
+
+  const sort = a.sort_by ?? (near ? "distance_from_point" : "acres_desc");
+  const score = {
+    acres_desc: (i) => -acres[i],
+    acres_asc: (i) => acres[i],
+    nearest_large_gas_pipeline: (i) => dp20[i],
+    nearest_substation: (i) => subCol[i],
+    distance_from_point: (i) => (near ? milesBetween(near.lat, near.lon, lat_e5[i] / 1e5, lon_e5[i] / 1e5) : 0),
+  }[sort];
+  if (!score) throw new Error("sort_by must be acres_desc, acres_asc, nearest_large_gas_pipeline, nearest_substation or distance_from_point.");
+  const top = topK(matched, score, limit);
+
+  const byOwner = {};
+  ownerCount.forEach((n, k) => { if (n) byOwner[OWNER_LABEL[region.parcels.owner_codes[k]]] = n; });
+  const topCounties = [...countyCount.entries()].filter(([, n]) => n).sort((x, y) => y[1] - x[1]).slice(0, 10)
+    .map(([ci, n]) => ({ county: region.county_names[ci], parcels: n }));
+
+  const results = await Promise.all(top.map((i) => parcelRecord(region, P, i)));
+  for (const r of results) {
+    if (near) r.miles_from_point = round1(milesBetween(near.lat, near.lon, r.lat, r.lon));
+  }
+  return {
+    matched_parcels: nh,
+    matched_acres: totalAcres,
+    sorted_by: sort,
+    showing: results.length,
+    substation_voltage_used: `${kv} kV and up`,
+    counties_with_most_matches: topCounties,
+    matches_by_owner_type: byOwner,
+    parcels: results,
+    notes: [
+      "Distances are straight-line miles from the parcel edge to the nearest feature.",
+      "Only parcels of 100 acres or more in ERCOT counties are included.",
+      "A nearby substation or pipeline does not mean spare capacity; this is a screen, not a capacity check.",
+    ],
+  };
+}
+
+// ------------------------------------------------------------------ tool: site_report
+async function findParcelIndex(region, P, parcelId) {
+  const [fips, localS] = String(parcelId).split("-");
+  const ci = region.county_fips.indexOf(fips);
+  const local = Number(localS);
+  if (ci < 0 || !Number.isInteger(local)) throw new Error(`Parcel ID "${parcelId}" is not in the form 48001-12.`);
+  const c = P.cols;
+  for (let i = 0; i < P.n; i++) if (c.county[i] === ci && c.local[i] === local) return i;
+  throw new Error(`No parcel ${parcelId} in the data.`);
+}
+
+// Gas lines near a point: the 3x3 cells around it (about 15 miles out), then one
+// more ring (about 30 miles) if no 20-inch-plus line turned up.
+async function nearbyPipes(region, lat, lon) {
+  const ops = await getJSON(`${region.path}/pipe_operators.json`);
+  const best = new Map();
+  let reach = 0;
+  for (const ring of [0, 1, 2]) {
+    if (ring === 2 && [...best.values()].some((p) => p.diameter_in >= 20)) break;
+    const cells = await Promise.all(ringKeys(region, lon, lat, ring).map((k) => getPipeCell(region, k)));
+    for (const segs of cells) {
+      for (const [op, diam, inter, sys, flat] of segs) {
+        const d = milesToLine(lat, lon, flat);
+        const key = `${op}|${diam}|${inter}`;
+        const prev = best.get(key);
+        if (!prev || d < prev.miles) best.set(key, { operator: ops[op], diameter_in: Math.round(diam * 100) / 100, interstate: !!inter, system: sys || null, miles: d });
+      }
+    }
+    reach = ring;
+  }
+  // Only distances inside the searched square are certain.
+  const certain = region.cell_deg * reach * 69.05 * Math.cos(lat * Math.PI / 180) * 0.999 + 1e-9;
+  const list = [...best.values()].filter((p) => p.miles <= Math.max(certain, 0.1)).sort((x, y) => x.miles - y.miles);
+  for (const p of list) p.miles = round1(p.miles);
+  return { list, searched_miles: round1(certain) };
+}
+
+function nearest(rows, lat, lon, filter = () => true, k = 1, maxMiles = Infinity) {
+  const out = [];
+  for (const r of rows) {
+    if (!filter(r)) continue;
+    const d = milesBetween(lat, lon, r.lat, r.lon);
+    if (d <= maxMiles) out.push([d, r]);
+  }
+  out.sort((x, y) => x[0] - y[0]);
+  return out.slice(0, k).map(([d, r]) => ({ ...r, miles: round1(d) }));
+}
+
+async function siteReport(a) {
+  const region = await getRegion(a.state);
+  let lat = a.lat, lon = a.lon, parcel = null, fips;
+  if (a.parcel_id) {
+    const P = await getParcels(region);
+    const i = await findParcelIndex(region, P, a.parcel_id);
+    parcel = await parcelRecord(region, P, i);
+    lat = parcel.lat; lon = parcel.lon;
+    fips = region.county_fips[P.cols.county[i]];
+  } else {
+    checkLatLon(lat, lon);
+    fips = await countyAt(region, lat, lon);
+    if (!fips) throw new Error("That point is outside Texas, the only state covered so far.");
+  }
+
+  const [county, pts, subs345, lng, pipes] = await Promise.all([
+    getCounty(region, fips), pointsNear(region, lat, lon, 1), getTable(region, "substations_345.json"),
+    getTable(region, "lng.json"), nearbyPipes(region, lat, lon),
+  ]);
+  // Point layers searched within the 3x3 cells: certain out to about 15 miles.
+  const reach = round1(region.cell_deg * 69.05 * Math.cos(lat * Math.PI / 180));
+  const subOut = (s) => ({
+    name: s.name || "(unnamed in OpenStreetMap)", operator: s.operator || null, kv: s.kv, kind: s.kind, miles: s.miles,
+    queue_projects: s.queue_n, queue_mw: s.queue_mw, queue_gas_projects: s.queue_gas_n, id: s.id,
+  });
+  // Same voltage cut-offs as the parcel distances (60 and 130 kV catch 69 and 138 kV equipment).
+  const substations = {
+    "69kv_plus": nearest(pts.substations, lat, lon, (s) => (s.kv ?? 0) >= 60, 3, reach).map(subOut),
+    "138kv_plus": nearest(pts.substations, lat, lon, (s) => (s.kv ?? 0) >= 130, 3, reach).map(subOut),
+    "345kv_plus": nearest(subs345, lat, lon, () => true, 3, 60).map(subOut),
+  };
+  const pipe20 = pipes.list.find((p) => p.diameter_in >= 20) || null;
+
+  const at = county.attributes || {};
+  const report = {
+    location: { lat, lon, county: county.name, county_fips: county.fips, in_ercot: county.ercot, google_maps: mapsLink(lat, lon) },
+    parcel,
+    grid: {
+      nearest_substations: substations,
+      substation_search_note: `69 and 138 kV substations are searched within about ${reach} miles, 345 kV within 60 miles; an empty list means none that close.`,
+      power_plants_within_10mi: nearest(pts.plants, lat, lon, () => true, 15, 10)
+        .map((p) => ({ name: p.name, status: p.status, fuel: p.fuel, mw: p.mw, miles: p.miles })),
+      county_queue_by_fuel: Object.fromEntries(Object.entries(county.queue_by_fuel || {}).map(([f, [n, mw]]) => [f, { projects: n, mw }])),
+    },
+    gas: {
+      nearest_transmission_line: pipes.list[0] || null,
+      nearest_20in_plus_line: pipe20,
+      lines_within_5mi: pipes.list.filter((p) => p.miles <= 5).slice(0, 10),
+      search_note: `Gas transmission lines searched within about ${pipes.searched_miles} miles; null means none found that close.`,
+      nearest_lng_terminal: nearest(lng, lat, lon, () => true, 1, 150)[0] || null,
+    },
+    air_permit: {
+      ozone_status: county.ozone || at.ozone_classification || null,
+      nox_offset_ratio: at.nox_offset_ratio ?? null,
+      nox_offset_cost_per_tpy: at.nox_offset_cost_per_tpy ?? null,
+    },
+    surroundings: {
+      nearest_town_center: nearest(pts.towns, lat, lon, () => true, 1, reach)[0] || null,
+      nearest_public_airport: nearest(pts.airports, lat, lon, (x) => x.use === "Public", 1, reach)[0] || null,
+      nearest_airport_any: nearest(pts.airports, lat, lon, () => true, 1, reach)[0] || null,
+      search_note: `Towns (measured to a point inside the town) and airports are searched within about ${reach} miles; null means none that close.${parcel ? " For distances from the parcel edge to a town boundary, see parcel.miles_to." : ""}`,
+    },
+  };
+
+  // Flags use the parcel's edge distances when there is a parcel, else distances from the point.
+  const pm = parcel?.miles_to;
+  const subD = (k) => report.grid.nearest_substations[k][0]?.miles ?? Infinity;
+  const v = (x) => (x == null ? Infinity : x);
+  const d345 = pm ? v(pm.substation_345kv_plus) : subD("345kv_plus");
+  const d138 = pm ? v(pm.substation_138kv_plus) : subD("138kv_plus");
+  const dGas = pm ? v(pm.gas_pipeline_20in_plus) : v(pipe20?.miles);
+  const dAir = pm ? v(pm.public_airport) : v(report.surroundings.nearest_public_airport?.miles);
+  const dTown = pm ? v(pm.town) : v(report.surroundings.nearest_town_center?.miles);
+  const flags = [];
+  if (d345 > 20) flags.push("No 345 kV substation within 20 miles (large loads and plants usually need 345 kV).");
+  if (d138 > 10) flags.push("No 138 kV+ substation within 10 miles.");
+  if (dGas > 10) flags.push("No 20-inch-plus gas transmission line within 10 miles.");
+  if (dAir < 3) flags.push("Within 3 miles of a public-use airport: check FAA height limits (Form 7460-1).");
+  if (dTown < 1) flags.push(pm ? "Within 1 mile of a town boundary: expect noise limits and community review." : "Within 1 mile of a town center: expect noise limits and community review.");
+  if (parcel?.floodplain_pct > 0) flags.push(`${parcel.floodplain_pct}% of the parcel is in FEMA's 1% annual-chance floodplain.`);
+  if (!parcel) flags.push("Floodplain not checked for a bare point; use a parcel ID or the website's flood layer.");
+  const oz = String(report.air_permit.ozone_status || "");
+  if (oz && !/^attainment/i.test(oz)) flags.push(`County is in ozone nonattainment (${oz}): new gas generation needs NOx offsets.`);
+  if (!county.ercot) flags.push("County is outside ERCOT.");
+  report.screening_flags = flags;
+  report.flag_note = "Flags use this connector's rule-of-thumb thresholds for a first screen. They are not regulatory determinations.";
+  return report;
+}
+
+// ------------------------------------------------------------------ tool: substations
+async function substations(a) {
+  const region = await getRegion(a.state);
+  const rows = await getTable(region, "substations.json");
+  const limit = Math.min(Math.max(a.limit ?? 10, 1), 50);
+  const minKv = a.min_kv ?? 0;
+  let fips = null;
+  if (a.county) fips = (await resolveCounty(region, a.county)).fips;
+  const name = a.name ? String(a.name).toLowerCase() : null;
+  if (a.near) checkLatLon(a.near.lat, a.near.lon);
+  let list = rows.filter((s) =>
+    (s.kv ?? 0) >= minKv - 0.5 &&
+    (!fips || s.fips === fips) &&
+    (!name || s.name.toLowerCase().includes(name) || s.id === a.name) &&
+    (!a.with_queue_only || s.queue_n > 0 || s.tap_n > 0));
+  if (a.near) {
+    const r = a.near.radius_mi ?? 25;
+    list = list.map((s) => ({ ...s, miles: milesBetween(a.near.lat, a.near.lon, s.lat, s.lon) })).filter((s) => s.miles <= r);
+  }
+  const sort = a.sort_by ?? (a.near ? "distance" : "queue_mw");
+  list.sort(sort === "distance" ? (x, y) => x.miles - y.miles : sort === "kv" ? (x, y) => (y.kv ?? 0) - (x.kv ?? 0) : (x, y) => y.queue_mw - x.queue_mw);
+  const shown = list.slice(0, limit);
+  const sq = await getJSON(`${region.path}/sub_queue.json`);
+  const withProjects = a.include_projects ?? shown.length <= 3;
+  const proj = (p) => ({ inr: p[0], name: p[1], fuel: p[2], mw: p[3], expected_online: p[4], match_confidence: p[5] });
+  return {
+    matched: list.length,
+    showing: shown.length,
+    substations: shown.map((s) => ({
+      id: s.id, name: s.name || "(unnamed in OpenStreetMap)", operator: s.operator || null, kv: s.kv, kv_text: s.kv_text, kind: s.kind,
+      county_fips: s.fips, lat: s.lat, lon: s.lon, miles: s.miles != null ? round1(s.miles) : undefined,
+      queue: { direct_projects: s.queue_n, direct_mw: s.queue_mw, gas_projects: s.queue_gas_n, gas_mw: s.queue_gas_mw, tap_projects: s.tap_n, tap_mw: s.tap_mw },
+      projects: withProjects && sq[s.id] ? { direct: (sq[s.id].direct || []).map(proj), on_lines_tapped_nearby: (sq[s.id].tap || []).map(proj) } : undefined,
+      google_maps: mapsLink(s.lat, s.lon),
+    })),
+    notes: [
+      "Substations and voltages come from OpenStreetMap. Queue projects are matched to substations by connection-point name and voltage, so counts are a floor.",
+      "'Tap' projects connect on a line near this substation, not at it.",
+      "Queue load shows competition for grid capacity; it does not show how much capacity is left.",
+    ],
+  };
+}
+
+// ------------------------------------------------------------------ tool: county_profile
+async function countyProfile(a) {
+  const region = await getRegion(a.state);
+  const idx = await resolveCounty(region, a.county);
+  const [cty, metrics] = await Promise.all([getCounty(region, idx.fips), getJSON(`${region.path}/metrics.json`)]);
+  const mIdx = new Map(metrics.map((m) => [m.metric_key, m]));
+  const factors = Object.entries(cty.factors || {}).map(([k, v]) => ({
+    key: k, label: mIdx.get(k)?.label || k, value: v, unit: mIdx.get(k)?.unit || null,
+    score_0_100: cty.scores?.[k] ?? null, better: mIdx.get(k)?.better_direction || null, category: mIdx.get(k)?.category || null,
+  }));
+  return {
+    county: cty.name, fips: cty.fips, in_ercot: cty.ercot, population: cty.pop, square_miles: cty.sqmi,
+    ozone_status: cty.ozone,
+    attributes: cty.attributes,
+    factors,
+    score_note: "Scores are 0-100 against the other ERCOT counties (best county = 100); blank where there is nothing to measure.",
+    operating_mw_by_fuel: cty.plants_operating_mw || {},
+    proposed_mw_by_fuel_eia: cty.plants_proposed_mw || {},
+    interconnection_queue_by_fuel: Object.fromEntries(Object.entries(cty.queue_by_fuel || {}).map(([f, [k, mw]]) => [f, { projects: k, mw }])),
+    largest_gas_pipeline_operators: (cty.top_pipe_operators || []).map(([op, miles, diam]) => ({ operator: op, miles, largest_diameter_in: diam })),
+    parcels_100ac_plus: cty.parcel_stats || null,
+    floodplain_mapped: cty.flood_mapped,
+  };
+}
+
+// ------------------------------------------------------------------ tool: rank_counties
+async function rankCounties(a) {
+  const region = await getRegion(a.state);
+  const [{ list }, scores, metrics] = await Promise.all([
+    getCountyIndex(region), getJSON(`${region.path}/county_scores.json`), getJSON(`${region.path}/metrics.json`),
+  ]);
+  const scored = new Set(Object.values(scores).flatMap((s) => Object.keys(s)));
+  const weights = a.weights || {};
+  const keys = Object.keys(weights).filter((k) => weights[k] > 0);
+  const bad = keys.filter((k) => !scored.has(k));
+  if (!keys.length || bad.length)
+    throw new Error(`Give weights for one or more of: ${[...scored].join(", ")}.${bad.length ? ` Unknown: ${bad.join(", ")}.` : ""}`);
+  const ercotOnly = a.ercot_only ?? true;
+  const ranked = list.filter((c) => !ercotOnly || c.ercot).map((c) => {
+    const sc = scores[c.fips] || {};
+    let sw = 0, s = 0;
+    for (const k of keys) {
+      const v = sc[k];
+      if (v == null) continue;
+      s += v * weights[k]; sw += weights[k];
+    }
+    return { county: c.name, fips: c.fips, score: sw ? Math.round((s / sw) * 10) / 10 : null,
+             factor_scores: Object.fromEntries(keys.map((k) => [k, sc[k] ?? null])) };
+  }).filter((r) => r.score != null).sort((x, y) => y.score - x.score);
+  const labels = Object.fromEntries(metrics.filter((m) => keys.includes(m.metric_key)).map((m) => [m.metric_key, m.label]));
+  return {
+    method: "Weighted average of the chosen factors' 0-100 scores; a factor with nothing to measure in a county is skipped for that county.",
+    factors_used: labels,
+    counties_ranked: ranked.length,
+    top: ranked.slice(0, Math.min(a.limit ?? 15, 50)),
+  };
+}
+
+// ------------------------------------------------------------------ tool: queue_projects
+async function queueProjects(a) {
+  const region = await getRegion(a.state);
+  const rows = await getTable(region, "queue.json");
+  let fips = null;
+  if (a.county) fips = (await resolveCounty(region, a.county)).fips;
+  const fuel = a.fuel ? String(a.fuel).toLowerCase() : null;
+  const sub = a.substation_id || null;
+  if (a.near) checkLatLon(a.near.lat, a.near.lon);
+  let list = rows.filter((q) =>
+    (!fips || q.fips === fips) &&
+    (!fuel || String(q.fuel).toLowerCase().includes(fuel)) &&
+    (a.min_mw == null || q.mw >= a.min_mw) &&
+    (!sub || q.substation_id === sub) &&
+    (!a.name || `${q.name} ${q.poi_text}`.toLowerCase().includes(String(a.name).toLowerCase())));
+  if (a.near) {
+    const r = a.near.radius_mi ?? 25;
+    list = list.map((q) => ({ ...q, miles: milesBetween(a.near.lat, a.near.lon, q.lat, q.lon) })).filter((q) => q.miles <= r);
+    list.sort((x, y) => x.miles - y.miles);
+  } else list.sort((x, y) => (y.mw || 0) - (x.mw || 0));
+  const totalMw = list.reduce((s, q) => s + (q.mw || 0), 0);
+  const byFuel = {};
+  for (const q of list) byFuel[q.fuel] = Math.round(((byFuel[q.fuel] || 0) + (q.mw || 0)) * 10) / 10;
+  return {
+    matched_projects: list.length,
+    total_mw: Math.round(totalMw * 10) / 10,
+    mw_by_fuel: byFuel,
+    projects: list.slice(0, Math.min(a.limit ?? 15, 50)).map((q) => ({
+      inr: q.inr, name: q.name, fuel: q.fuel, mw: q.mw, expected_online: q.cod, phase: q.phase, county: q.county,
+      connection_point: q.poi_text, kv: q.kv, location_confidence: q.match, substation_id: q.substation_id,
+      miles: q.miles != null ? round1(q.miles) : undefined,
+    })),
+    notes: [
+      "Source: ERCOT GIS report (generation interconnection queue). Most queued projects are never built.",
+      "location_confidence 'none' means the connection point could not be placed; those projects sit at the county center.",
+    ],
+  };
+}
+
+// ------------------------------------------------------------------ definitions
+const NEAR = {
+  type: "object", description: "Limit to a circle around a point.",
+  properties: { lat: { type: "number" }, lon: { type: "number" }, radius_mi: { type: "number", default: 25 } },
+  required: ["lat", "lon"],
+};
+
+export const TOOLS = [
+  {
+    name: "describe_data",
+    title: "What data this connector has",
+    description: "Coverage, sources, data dates, limits and privacy rules of the siting data. Call this first when unsure what can be answered, and to cite sources and dates.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: READ_ONLY,
+    handler: describeData,
+  },
+  {
+    name: "find_parcels",
+    title: "Find land parcels by siting criteria",
+    description:
+      "Search every land parcel of 100+ acres in Texas ERCOT counties (about 290,000) by size, distance to gas transmission pipelines and substations by voltage, roads, towns, airports, floodplain share, owner type, county or area. Returns the number of matches, where they are, and the top parcels with distances, owner type, business or government owner names, parcel IDs for the county appraisal district, and map links. Use for questions like 'find 500-acre sites within 2 miles of a 345 kV substation and a 20-inch gas line'.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: STATE_PROP,
+        counties: { type: "array", items: { type: "string" }, description: "County names or 5-digit FIPS codes." },
+        near: NEAR,
+        bbox: { type: "array", items: { type: "number" }, description: "[west, south, east, north] in degrees." },
+        min_acres: { type: "number" },
+        max_acres: { type: "number" },
+        max_miles_to_large_gas_pipeline: { type: "number", description: "Gas transmission line of 20 inches or more." },
+        max_miles_to_gas_pipeline: { type: "number", description: "Any gas transmission line." },
+        substation_min_kv: { type: "integer", enum: [69, 138, 345], default: 69, description: "Voltage class used by max_miles_to_substation and nearest_substation sorting." },
+        max_miles_to_substation: { type: "number" },
+        max_miles_to_road: { type: "number", description: "Main road (OpenStreetMap primary/secondary/trunk)." },
+        min_miles_from_town: { type: "number" },
+        max_miles_to_town: { type: "number" },
+        min_miles_from_public_airport: { type: "number" },
+        max_floodplain_pct: { type: "number", description: "Largest share of the parcel in FEMA's 1% floodplain (0 = none). Parcels in counties without a FEMA map are kept." },
+        owner_types: { type: "array", items: { type: "string", enum: ["government", "company", "trust_or_estate", "individual", "not_listed"] } },
+        sort_by: { type: "string", enum: ["acres_desc", "acres_asc", "nearest_large_gas_pipeline", "nearest_substation", "distance_from_point"] },
+        limit: { type: "integer", default: 10, maximum: 50 },
+      },
+    },
+    annotations: READ_ONLY,
+    handler: findParcels,
+  },
+  {
+    name: "site_report",
+    title: "Screening report for one site",
+    description:
+      "Everything near one site: nearest substations at 69, 138 and 345 kV with their interconnection-queue load, nearest gas transmission lines (operator, diameter, interstate), power plants within 10 miles, county queue, ozone status and NOx offset cost, nearest town and airports, and screening flags. Give a parcel_id from find_parcels (adds acres, owner type and floodplain share) or a lat/lon.",
+    inputSchema: {
+      type: "object",
+      properties: { state: STATE_PROP, parcel_id: { type: "string", description: "Like 48389-102." }, lat: { type: "number" }, lon: { type: "number" } },
+    },
+    annotations: READ_ONLY,
+    handler: siteReport,
+  },
+  {
+    name: "substations",
+    title: "Substations and their queue load",
+    description:
+      "Find substations by name, county, area or minimum voltage, with the interconnection-queue projects matched to each (direct and on lines tapped nearby). Use to check grid competition at a connection point.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: STATE_PROP,
+        name: { type: "string", description: "Part of the substation name, or its id." },
+        county: { type: "string" },
+        near: NEAR,
+        min_kv: { type: "number" },
+        with_queue_only: { type: "boolean", default: false },
+        include_projects: { type: "boolean", description: "List each queued project. Default: only when 3 or fewer substations match." },
+        sort_by: { type: "string", enum: ["queue_mw", "distance", "kv"] },
+        limit: { type: "integer", default: 10, maximum: 50 },
+      },
+    },
+    annotations: READ_ONLY,
+    handler: substations,
+  },
+  {
+    name: "county_profile",
+    title: "County siting profile",
+    description:
+      "One county's siting factors (gas pipe miles, grid capacity, queue, land, ozone, population) with 0-100 scores against other ERCOT counties, operating and proposed plants by fuel, queue by fuel, largest pipeline operators, and parcel counts.",
+    inputSchema: { type: "object", properties: { state: STATE_PROP, county: { type: "string" } }, required: ["county"] },
+    annotations: READ_ONLY,
+    handler: countyProfile,
+  },
+  {
+    name: "rank_counties",
+    title: "Rank counties with your own weights",
+    description:
+      "Rank ERCOT counties by a weighted average of 0-100 factor scores. Factor keys: gas_pipe_miles, gas_pipe_large_miles, gas_pipe_interstate_miles, gas_pipe_operators, gas_gathering_miles, installed_mw, capacity_factor, generation_trend, queue_congestion, aging_thermal_mw, land_large_tract_share, land_owner_density, land_parcels_500ac, ozone_severity, pop_density. Higher score is always better (directions already applied).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: STATE_PROP,
+        weights: { type: "object", additionalProperties: { type: "number" }, description: "Factor key -> weight, e.g. {\"gas_pipe_large_miles\": 3, \"queue_congestion\": 2}." },
+        ercot_only: { type: "boolean", default: true },
+        limit: { type: "integer", default: 15, maximum: 50 },
+      },
+      required: ["weights"],
+    },
+    annotations: READ_ONLY,
+    handler: rankCounties,
+  },
+  {
+    name: "queue_projects",
+    title: "Interconnection queue projects",
+    description:
+      "Search ERCOT's generation interconnection queue by county, fuel, size, area, substation or name, with total MW by fuel.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        state: STATE_PROP,
+        county: { type: "string" },
+        fuel: { type: "string", description: "Gas, Solar, Wind, Battery, ..." },
+        min_mw: { type: "number" },
+        near: NEAR,
+        substation_id: { type: "string" },
+        name: { type: "string", description: "Part of the project name or connection point." },
+        limit: { type: "integer", default: 15, maximum: 50 },
+      },
+    },
+    annotations: READ_ONLY,
+    handler: queueProjects,
+  },
+];

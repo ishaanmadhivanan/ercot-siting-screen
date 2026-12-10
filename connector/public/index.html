@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERCOT siting connector</title>
+<style>
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1.25rem; color: #17212b; }
+  h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+  code { background: #eef2f5; padding: .1rem .35rem; border-radius: 4px; }
+  .url { font-size: 1.05rem; }
+  li { margin: .3rem 0; }
+  a { color: #0b5cad; }
+</style>
+</head>
+<body>
+<h1>ERCOT siting connector</h1>
+<p>A free connector that lets Claude answer siting questions from public Texas (ERCOT) data: land parcels of 100+ acres with distances to gas pipelines and substations, substations with interconnection-queue load, gas transmission lines, power plants, ozone and NOx offsets, and county factors. The same data powers the <a href="https://ishaanmadhivanan.github.io/ercot-siting-screen/">ERCOT siting map</a>.</p>
+
+<h2>Add it to Claude</h2>
+<ol>
+  <li>In Claude, open Settings, then Connectors, and choose <b>Add custom connector</b>.</li>
+  <li>Name it <b>ERCOT siting</b> and paste this URL: <span class="url"><code id="mcp-url">/mcp</code></span></li>
+  <li>Leave authentication off and choose Add. Then turn it on in a chat from the + menu.</li>
+</ol>
+<p>Then ask something like: <i>"Find parcels of 500+ acres within 2 miles of a 345 kV substation and a 20-inch gas line in the Permian, and give me a screening report on the best one."</i></p>
+
+<h2>What it can't do</h2>
+<ul>
+  <li>It is a first screen, not due diligence.</li>
+  <li>It can't confirm grid capacity, gas supply or pressure, or whether land is for sale.</li>
+  <li>Individual landowners' names and addresses are not included. Use the parcel ID at the county appraisal district.</li>
+</ul>
+<p>Source code and methods: <a href="https://github.com/ishaanmadhivanan/ercot-siting-screen">github.com/ishaanmadhivanan/ercot-siting-screen</a></p>
+<script>document.getElementById("mcp-url").textContent = location.origin + "/mcp";</script>
+</body>
+</html>

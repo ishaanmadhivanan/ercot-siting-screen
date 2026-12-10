@@ -1,0 +1,306 @@
+"""
+build_data.py  --  data files for the siting connector (Claude / MCP)
+
+Packs what the website build already produced into small files that the
+connector (connector/, a Cloudflare Worker) reads at request time. Nothing
+here is recomputed; distances, queue matches and county factors come from
+the website build so the map and the connector always agree.
+
+Layout is national-ready: everything sits under connector/public/data/<state>/
+and meta.json lists the regions. Version 1 covers Texas (ERCOT).
+
+PRIVACY. Owner names are written only for government bodies and registered
+businesses (owner type G or C), exactly as on the website. No individual,
+trust or estate names and no addresses.
+
+    python scripts/connector/build_data.py
+"""
+from __future__ import annotations
+
+import csv
+import glob
+import json
+import math
+import zipfile
+from pathlib import Path
+
+import numpy as np
+import pyogrio
+import shapely
+
+REPO = Path(__file__).resolve().parents[2]
+WEB = REPO / "web" / "data"
+RAWWEB = REPO / "data" / "raw" / "web"
+OUT = REPO / "connector" / "public" / "data"
+STATE = "tx"
+SOUT = OUT / STATE
+CELL = 0.25         # degrees, grid cell for pipelines and point layers (about 17 by 15 miles)
+TEXT_CHUNK = 256    # parcels per owner/ID text file
+OWNER_CODES = ["G", "C", "T", "I", "U"]   # government, company, trust/estate, individual, not listed
+MISSING16 = 65535
+
+
+def dump(path: Path, obj) -> int:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    s = json.dumps(obj, separators=(",", ":"), ensure_ascii=False)
+    path.write_text(s, encoding="utf-8")
+    return len(s.encode())
+
+
+def r5(x):
+    return None if x is None else round(float(x), 5)
+
+
+def main() -> None:
+    app = json.loads((WEB / "app_data.json").read_text())
+    sizes = {}
+
+    # ---------------------------------------------------------------- counties
+    cgeo = json.loads((WEB / "counties.geojson").read_text())["features"]
+    counties, shapes = [], []
+    for ft in cgeo:
+        p = ft["properties"]
+        a = app["counties"].get(p["fips"], {})
+        g = shapely.geometry.shape(ft["geometry"]).simplify(0.002)
+        rp = g.representative_point()
+        counties.append({
+            "fips": p["fips"], "name": a.get("name", p["name"]), "ercot": bool(a.get("ercot", p.get("ercot"))),
+            "ozone": p.get("ozone"), "pop": a.get("pop"), "sqmi": a.get("sqmi"),
+            "lat": r5(rp.y), "lon": r5(rp.x),
+            "factors": a.get("f", {}), "scores": a.get("s", {}), "attributes": a.get("a", {}),
+            "flood_mapped": a.get("flood_mapped"), "top_pipe_operators": a.get("pipes", []),
+            "queue_by_fuel": a.get("queue", {}),
+        })
+        polys = [g] if g.geom_type == "Polygon" else list(g.geoms)
+        shapes.append({"fips": p["fips"], "bbox": [r5(v) for v in g.bounds],
+                       "rings": [[[r5(x), r5(y)] for x, y in poly.exterior.coords] for poly in polys]})
+    fips_list = [c["fips"] for c in counties]
+    fips_idx = {f: i for i, f in enumerate(fips_list)}
+    sizes["county_index.json"] = dump(SOUT / "county_index.json",
+        [[c["fips"], c["name"], c["ercot"], c["ozone"]] for c in counties])
+    for c in counties:
+        sizes.setdefault("counties/*", 0)
+        sizes["counties/*"] += dump(SOUT / "counties" / f"{c['fips']}.json", c)
+    sizes["county_scores.json"] = dump(SOUT / "county_scores.json",
+        {c["fips"]: c["scores"] for c in counties if c["scores"]})
+    sizes["metrics.json"] = dump(SOUT / "metrics.json", app["metrics"])
+    cells = {}   # point grid: counties, substations, plants, airports, towns
+
+    def cell_of(lon, lat):
+        return f"{math.floor(lon / CELL)}_{math.floor(lat / CELL)}"
+
+    def put(kind, lon, lat, row):
+        cells.setdefault(cell_of(lon, lat), {}).setdefault(kind, []).append(row)
+
+    for s_ in shapes:
+        w, so, e, n_ = s_["bbox"]
+        for i in range(math.floor(w / CELL), math.floor(e / CELL) + 1):
+            for j in range(math.floor(so / CELL), math.floor(n_ / CELL) + 1):
+                cells.setdefault(f"{i}_{j}", {}).setdefault("counties", []).append([s_["fips"], s_["rings"]])
+
+    # ---------------------------------------------------------------- parcels (binary, column-major)
+    rows = []
+    for f in sorted(glob.glob(str(WEB / "parcels" / "*.csv"))):
+        with open(f, newline="", encoding="utf-8") as fh:
+            rows.extend(csv.DictReader(fh))
+    n = len(rows)
+
+    def d16(v):
+        return MISSING16 if v in ("", None) else min(int(round(float(v) * 10)), MISSING16 - 1)
+
+    cols_i32 = {"lat_e5": [], "lon_e5": [], "acres": []}
+    cols_u16 = {k: [] for k in ["county", "local", "dp20", "dpa", "ds69", "ds138", "ds345", "drd", "dpl", "dair"]}
+    cols_u8 = {"owner_type": [], "flood_pct": [], "n_owner_records": []}
+    text = {}
+    for r in rows:
+        fips, local = r["id"].split("-")
+        local = int(local)
+        cols_i32["lat_e5"].append(round(float(r["lat"]) * 1e5))
+        cols_i32["lon_e5"].append(round(float(r["lon"]) * 1e5))
+        cols_i32["acres"].append(int(round(float(r["ac"]))))
+        cols_u16["county"].append(fips_idx[fips])
+        cols_u16["local"].append(local)
+        for k in ["dp20", "dpa", "ds69", "ds138", "ds345", "drd", "dpl", "dair"]:
+            cols_u16[k].append(d16(r[k]))
+        ot = r["ot"] if r["ot"] in OWNER_CODES else "U"
+        cols_u8["owner_type"].append(OWNER_CODES.index(ot))
+        cols_u8["flood_pct"].append(255 if r["fl"] in ("", None) or float(r["fl"]) < 0 else min(int(float(r["fl"])), 100))
+        cols_u8["n_owner_records"].append(min(int(r["no"] or 0), 254))
+        t = text.setdefault(fips, {"pid": [], "gid": [], "owner": []})
+        while len(t["pid"]) <= local:
+            t["pid"].append(""); t["gid"].append(""); t["owner"].append("")
+        t["pid"][local] = r["pid"]
+        t["gid"][local] = r["gid"]
+        t["owner"][local] = r["on"] if ot in ("G", "C") else ""   # privacy: businesses and government only
+
+    layout, chunks, off = [], [], 0
+    for typ, cols, size in (("i32", cols_i32, 4), ("u16", cols_u16, 2), ("u8", cols_u8, 1)):
+        dt = {"i32": np.int32, "u16": np.uint16, "u8": np.uint8}[typ]
+        for name, vals in cols.items():
+            arr = np.asarray(vals, dtype=dt)
+            layout.append({"name": name, "type": typ, "offset": off})
+            chunks.append(arr.tobytes()); off += arr.nbytes
+    (SOUT / "parcels.bin").write_bytes(b"".join(chunks))
+    sizes["parcels.bin"] = off
+    for fips, t in text.items():
+        for k in range(0, len(t["pid"]), TEXT_CHUNK):
+            part = {key: vals[k:k + TEXT_CHUNK] for key, vals in t.items()}
+            sizes.setdefault("parcel_text/*", 0)
+            sizes["parcel_text/*"] += dump(SOUT / "parcel_text" / f"{fips}_{k // TEXT_CHUNK}.json", part)
+
+    # ---------------------------------------------------------------- grid: substations, queue, plants
+    subs = json.loads((WEB / "substations.geojson").read_text())["features"]
+    sub_rows = []
+    for ft in subs:
+        p = ft["properties"]; x, y = ft["geometry"]["coordinates"]
+        sub_rows.append([p["id"], p.get("name") or "", p.get("op") or "", p.get("kv"), p.get("kvs") or "", p.get("kind") or "",
+                         p.get("fips") or "", r5(y), r5(x), p.get("q_n", 0), p.get("q_mw", 0), p.get("q_gas_n", 0),
+                         p.get("q_gas_mw", 0), p.get("tap_n", 0), p.get("tap_mw", 0)])
+    sizes["substations.json"] = dump(SOUT / "substations.json", {
+        "columns": ["id", "name", "operator", "kv", "kv_text", "kind", "fips", "lat", "lon", "queue_n", "queue_mw",
+                    "queue_gas_n", "queue_gas_mw", "tap_n", "tap_mw"], "rows": sub_rows})
+    sub_cols = ["id", "name", "operator", "kv", "kv_text", "kind", "fips", "lat", "lon", "queue_n", "queue_mw",
+                "queue_gas_n", "queue_gas_mw", "tap_n", "tap_mw"]
+    sizes["substations_345.json"] = dump(SOUT / "substations_345.json",
+        {"columns": sub_cols, "rows": [r for r in sub_rows if (r[3] or 0) >= 340]})
+    for r in sub_rows:
+        put("substations", r[8], r[7], r)
+    sizes["sub_queue.json"] = dump(SOUT / "sub_queue.json", app["sub_queue"])
+
+    q = json.loads((WEB / "queue.geojson").read_text())["features"]
+    q_rows = []
+    for ft in q:
+        p = ft["properties"]; x, y = ft["geometry"]["coordinates"]
+        q_rows.append([p["inr"], p["name"], p["fuel"], p.get("mw"), p.get("cod"), p.get("phase"), p.get("fips"),
+                       p.get("county"), p.get("poi"), p.get("kv"), p.get("match"), p.get("sub"), r5(y), r5(x)])
+    sizes["queue.json"] = dump(SOUT / "queue.json", {
+        "columns": ["inr", "name", "fuel", "mw", "cod", "phase", "fips", "county", "poi_text", "kv", "match", "substation_id",
+                    "lat", "lon"], "rows": q_rows})
+
+    pl_rows = []
+    for fname, status in (("plants.geojson", "operating"), ("plants_proposed.geojson", "proposed")):
+        for ft in json.loads((WEB / fname).read_text())["features"]:
+            p = ft["properties"]; x, y = ft["geometry"]["coordinates"]
+            pl_rows.append([p["id"], p["name"], status, p.get("fuel"), p.get("mw"), p.get("mix"), p.get("tech"),
+                            p.get("first"), p.get("fips"), r5(y), r5(x)])
+    for r in pl_rows:
+        put("plants", r[10], r[9], r)
+    sizes["plants.json"] = dump(SOUT / "plants.json", {
+        "columns": ["eia_id", "name", "status", "fuel", "mw", "mix", "tech", "first_year", "fips", "lat", "lon"], "rows": pl_rows})
+
+    # ---------------------------------------------------------------- points: airports, LNG, towns
+    air = []
+    for ft in json.loads((WEB / "airports.geojson").read_text())["features"]:
+        p = ft["properties"]; x, y = ft["geometry"]["coordinates"]
+        air.append([p["id"], p["name"], p.get("city"), p.get("use"), r5(y), r5(x)])
+    for r in air:
+        put("airports", r[5], r[4], r)
+    sizes["airports.json"] = dump(SOUT / "airports.json", {"columns": ["faa_id", "name", "city", "use", "lat", "lon"], "rows": air})
+    lng = []
+    for ft in json.loads((WEB / "lng.geojson").read_text())["features"]:
+        p = ft["properties"]; x, y = ft["geometry"]["coordinates"]
+        lng.append([p["name"], p.get("status"), p.get("county"), r5(y), r5(x)])
+    sizes["lng.json"] = dump(SOUT / "lng.json", {"columns": ["name", "status", "county", "lat", "lon"], "rows": lng})
+
+    meta, _, geom, fields = pyogrio.raw.read(f"/vsizip/{RAWWEB / 'cb_2023_48_place_500k.zip'}", columns=["NAME", "LSAD"])
+    towns = []
+    for g, nm, lsad in zip(shapely.from_wkb(geom), fields[0], fields[1]):
+        pt = g.representative_point()
+        towns.append([nm, "census-designated place" if lsad == "57" else "city or town", r5(pt.y), r5(pt.x)])
+    for r in towns:
+        put("towns", r[3], r[2], r)
+    for k, v in cells.items():
+        sizes.setdefault("cells/*", 0)
+        sizes["cells/*"] += dump(SOUT / "cells" / f"{k}.json", v)
+    point_cells = sorted(cells)
+    sizes["towns.json"] = dump(SOUT / "towns.json", {"columns": ["name", "kind", "lat", "lon"], "rows": towns})
+
+    # ---------------------------------------------------------------- gas transmission pipelines, gridded
+    ops, op_idx, pcells = [], {}, {}
+    for f in sorted(glob.glob(str(RAWWEB / "rrc_ngt" / "page_*.geojson"))):
+        for ft in json.loads(open(f).read())["features"]:
+            g = ft.get("geometry")
+            if not g:
+                continue
+            p = ft["properties"]
+            op = (p.get("OPER_NM") or "").strip().title()
+            if op not in op_idx:
+                op_idx[op] = len(ops); ops.append(op)
+            shp = shapely.geometry.shape(g).simplify(0.0003)
+            parts = [shp] if shp.geom_type == "LineString" else list(getattr(shp, "geoms", []))
+            for part in parts:
+                cs = list(part.coords)
+                if len(cs) < 2:
+                    continue
+                flat = []
+                for x, y in cs:
+                    flat += [round(x * 1e5), round(y * 1e5)]
+                seg = [op_idx[op], p.get("DIAMETER") or 0, 1 if p.get("INTERSTATE") == "Y" else 0, (p.get("SYS_NM") or "").strip(), flat]
+                x0, y0, x1, y1 = part.bounds
+                for i in range(math.floor(x0 / CELL), math.floor(x1 / CELL) + 1):
+                    for j in range(math.floor(y0 / CELL), math.floor(y1 / CELL) + 1):
+                        pcells.setdefault(f"{i}_{j}", []).append(seg)
+    sizes["pipe_operators.json"] = dump(SOUT / "pipe_operators.json", ops)
+    for k, segs in pcells.items():
+        sizes.setdefault("pipes/*", 0)
+        sizes["pipes/*"] += dump(SOUT / "pipes" / f"{k}.json", segs)
+
+    # ---------------------------------------------------------------- county summaries (so a county question reads one small file)
+    acres_arr = np.asarray(cols_i32["acres"]); cty_arr = np.asarray(cols_u16["county"])
+    for ci, c in enumerate(counties):
+        sel = cty_arr == ci
+        c["parcel_stats"] = {"count": int(sel.sum()), "total_acres": int(acres_arr[sel].sum()),
+                             "count_500ac_plus": int((sel & (acres_arr >= 500)).sum())}
+        op, pr = {}, {}
+        for r in pl_rows:
+            if r[8] == c["fips"]:
+                t = op if r[2] == "operating" else pr
+                t[r[3]] = round(t.get(r[3], 0) + (r[4] or 0), 1)
+        c["plants_operating_mw"], c["plants_proposed_mw"] = op, pr
+        dump(SOUT / "counties" / f"{c['fips']}.json", c)
+
+    # ---------------------------------------------------------------- meta
+    am = app["meta"]
+    vint = sorted({c["attributes"].get("land_parcel_vintage") for c in counties if c["attributes"].get("land_parcel_vintage")})
+    region = {
+        "state": "TX", "path": STATE, "grid_operators": ["ERCOT"],
+        "note": "Texas counties inside ERCOT. Parcels cover the ERCOT counties only (194 of 254).",
+        "parcels": {"n": n, "min_acres": 100, "layout": layout, "owner_codes": OWNER_CODES,
+                    "missing_u16": MISSING16, "distance_scale": 0.1, "flood_missing": 255},
+        "county_fips": fips_list, "county_names": [c["name"] for c in counties],
+        "cell_deg": CELL, "text_chunk": TEXT_CHUNK, "pipe_cells": sorted(pcells), "point_cells": point_cells,
+        "datasets": [
+            {"layer": "Parcels of 100+ acres", "source": "TxGIO StratMap Land Parcels (county appraisal districts)",
+             "as_of": f"parcel files {vint[0][:4]}-{vint[-1][:4]}" if vint else "2025",
+             "notes": "Acres recomputed from the shapes. Harris County's file is incomplete. Distances measured from the parcel edge, in miles."},
+            {"layer": "Gas transmission pipelines", "source": "Railroad Commission of Texas pipeline map (NGT lines)", "as_of": am.get("pipes"),
+             "notes": "Location, diameter, operator, interstate flag. No capacity, pressure or flow."},
+            {"layer": "Substations and power lines", "source": "OpenStreetMap", "as_of": am.get("osm"),
+             "notes": "Voltage where tagged. OpenStreetMap is volunteer-mapped: good coverage of large substations, gaps in small ones."},
+            {"layer": "Interconnection queue", "source": "ERCOT Generation Interconnection Status (GIS) Report", "as_of": am.get("queue"),
+             "notes": "Projects matched to substations by connection-point name and voltage; match confidence is reported. Queue counts at a substation are a floor."},
+            {"layer": "Power plants", "source": "EIA Form 860 / 923", "as_of": str(am.get("eia"))},
+            {"layer": "Airports", "source": "FAA", "as_of": am.get("airports")},
+            {"layer": "Floodplain share", "source": "FEMA National Flood Hazard Layer (1% annual chance zone)", "as_of": am.get("fema"),
+             "notes": "Measured per parcel only. Some counties have no digital FEMA map."},
+            {"layer": "Ozone nonattainment and NOx offsets", "source": "EPA Green Book; TCEQ emission credit trades", "as_of": "2026"},
+            {"layer": "County factors", "source": "Project database (see docs/methodology.md)", "as_of": am.get("built")},
+            {"layer": "Towns", "source": "US Census Bureau places, 2023", "as_of": "2023"},
+        ],
+        "queue_match": am.get("queue_match"),
+    }
+    dump(OUT / "meta.json", {
+        "name": "ERCOT siting connector", "built": am.get("built"), "version": 1,
+        "website": "https://ishaanmadhivanan.github.io/ercot-siting-screen/",
+        "privacy": "Owner names are given only for government bodies and registered businesses. Individuals', trusts' and estates' names and all addresses are never included; use the parcel ID at the county appraisal district.",
+        "limits": ["Screening only, not due diligence.",
+                   "Cannot confirm grid capacity: ERCOT's detailed grid models are restricted.",
+                   "Cannot confirm gas supply, pressure or capacity on a pipeline.",
+                   "Cannot confirm that land is for sale, its price or its zoning."],
+        "regions": [region]})
+    total = sum(sizes.values())
+    print(json.dumps(sizes, indent=1)); print("parcels:", n, "total bytes:", total)
+
+
+if __name__ == "__main__":
+    main()

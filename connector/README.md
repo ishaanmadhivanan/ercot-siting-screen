@@ -1,0 +1,59 @@
+# ERCOT siting connector (for Claude)
+
+A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
+
+## Tools
+
+| Tool | What it answers |
+| --- | --- |
+| `describe_data` | What the data covers, sources and dates, limits, privacy rules |
+| `find_parcels` | Parcels of 100+ acres by size, distance to 20 in+ gas lines and substations (69/138/345 kV), roads, towns, airports, floodplain, owner type, county or area |
+| `site_report` | Everything near one parcel or point: substations with queue load, gas lines (operator, diameter), plants, ozone and NOx offsets, towns, airports, screening flags |
+| `substations` | Substations by name, county, area or voltage, with the queue projects matched to each |
+| `county_profile` | One county's 17 siting factors with 0-100 scores, plants, queue, pipeline operators, parcel counts |
+| `rank_counties` | Rank ERCOT counties with your own factor weights |
+| `queue_projects` | ERCOT generation interconnection queue by county, fuel, size, area or substation |
+
+Owner names are only given for government bodies and registered businesses, as on the website. Individuals', trusts' and estates' names and all addresses are never included.
+
+## Deploy (one time)
+
+From a command prompt, with Node.js installed:
+
+```
+cd D:\sql\ercot-siting-screen\connector
+npm install
+npx wrangler login
+npx wrangler deploy
+```
+
+`wrangler login` opens a browser to sign in to (or create) a free Cloudflare account. `wrangler deploy` prints the address, for example `https://ercot-siting-connector.<your-name>.workers.dev`. The connector URL is that address plus `/mcp`.
+
+## Add it to Claude
+
+Settings > Connectors > Add custom connector. Name: `ERCOT siting`. URL: the address above ending in `/mcp`. No authentication. Then switch it on in a chat from the + menu.
+
+## Refresh the data
+
+The data files in `public/data/` are built from the website's data, so refresh the website first (see the main README), then:
+
+```
+python scripts/connector/build_data.py
+cd connector
+npx wrangler deploy
+```
+
+## Test locally
+
+```
+cd connector
+npx wrangler dev
+node test/run.mjs          (in a second window: calls every tool)
+node test/cpu.mjs          (CPU time per tool, cold and warm)
+```
+
+## How it fits the free plan
+
+Cloudflare's free plan allows 100,000 requests a day and about 10 ms of CPU time per request. The data ships as static files with the Worker (free and unlimited to read) and is split so each question reads only what it needs: parcels as one binary file of number columns, owner and ID text in small chunks, and points and pipelines in grid cells of 0.25 degrees. Once warm, most calls use 0.3 to 6 ms of CPU.
+
+Layout is ready for more states: each state's files go in `public/data/<state>/` and are listed in `public/data/meta.json`.
