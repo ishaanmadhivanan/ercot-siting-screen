@@ -358,6 +358,19 @@ def core() -> None:
         by = g.groupby("fuel").agg(n=("mw", "size"), mw=("mw", "sum"))
         counties[f]["queue"] = {k: [int(v.n), round(float(v.mw), 1)] for k, v in by.iterrows()}
 
+    # --- data center campuses and interconnection facilities (scripts/datacenters/build_datacenters.py)
+    dpath = PROC / "datacenters.json"
+    if dpath.exists():
+        dj = json.loads(dpath.read_text())
+        dfe = [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [x["lon"], x["lat"]]},
+                "properties": {"kind": "campus", "name": x["name"], "dev": x["developer"], "tenant": x["tenant_or_partner"], "mw": x["mw"],
+                               "mwnote": x["mw_note"], "power": x["power"], "status": x["status"], "asof": x["status_as_of"],
+                               "placed": x["location"], "src": x["source_url"], "county": x["county"]}} for x in dj["campuses"]]
+        dfe += [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [x["lon"], x["lat"]]},
+                 "properties": {"kind": "facility", "name": x["name"], "dev": x["operator"], "city": x["city"], "nets": x["networks"]}}
+                for x in dj["facilities"]]
+        write_json(OUT / "datacenters.geojson", {"type": "FeatureCollection", "features": dfe})
+
     # --- LNG terminals
     lng = pd.read_csv(SEED / "lng_terminals.csv", dtype=str).merge(pd.read_csv(SEED / "lng_terminal_locations.csv"), on="terminal")
     write_json(OUT / "lng.geojson", {"type": "FeatureCollection", "features": [

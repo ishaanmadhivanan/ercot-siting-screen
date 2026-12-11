@@ -242,6 +242,21 @@ export const LAYERS = [
     date: (m) => Object.entries(m.queue_as_of || {}).map(([g, d]) => `${g} ${d}`).join(", ") || m.queue,
   },
   {
+    id: "datacenters", group: "Grid", label: "Data centers: announced campuses and network hubs", on: false,
+    source: { type: "geojson", data: data("datacenters.geojson") },
+    layers: [{ id: "dc-dot", type: "circle", paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"],
+        5, ["case", ["==", ["get", "kind"], "campus"], ["max", 5, ["*", 0.09, ["sqrt", ["coalesce", ["get", "mw"], 300]]]], 3],
+        10, ["case", ["==", ["get", "kind"], "campus"], ["max", 9, ["*", 0.16, ["sqrt", ["coalesce", ["get", "mw"], 300]]]], 5]],
+      "circle-color": ["match", ["get", "kind"], "campus", "#7b3fbf", "#ffffff"], "circle-opacity": 0.85,
+      "circle-stroke-color": "#3d1f66", "circle-stroke-width": 1.5 } }],
+    click: ["dc-dot"],
+    legend: [["dot", "#7b3fbf", 8, "Announced or building campus (size grows with MW)", ["==", get("kind"), "campus"]],
+      ["ring", "#3d1f66", 5, "Interconnection facility (where networks meet)", ["==", get("kind"), "facility"]]],
+    src: "Campuses compiled from company announcements and news, one source each; most sites are not published, so many sit at a town or county center. Facilities from PeeringDB, a stand-in for fiber access.",
+    date: () => "Dec 2026",
+  },
+  {
     id: "airports", group: "Constraints", label: "Airports", on: false,
     source: { type: "geojson", data: data("airports.geojson") },
     layers: [{ id: "airports-dot", type: "circle", filter: ["any", [">=", ["zoom"], 8], ["==", ["get", "use"], "Public"]],

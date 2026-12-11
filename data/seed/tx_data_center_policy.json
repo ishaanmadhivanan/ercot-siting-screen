@@ -1,0 +1,68 @@
+{
+ "policy": [
+  {
+   "date": "2026-06-10",
+   "event": "Governor's directive: data centers must fully fund the electric infrastructure built to serve them.",
+   "source": "https://www.dlapiper.com/en-be/insights/publications/2026/09/governor-abbott-expands-data-center-permitting-pause"
+  },
+  {
+   "date": "2026-08-03",
+   "event": "Governor's directive: PUCT and ERCOT to verify and audit all data centers in the interconnection process. ERCOT paused the Batch Zero study and approvals to energize data centers and crypto mines of 75 MW or more.",
+   "source": "https://www.ercot.com/files/docs/2026/09/11/14-Batch-Zero-Update.pdf"
+  },
+  {
+   "date": "2026-09-14",
+   "event": "Governor directed TWDB to enforce water-use reporting by major water users, including data centers.",
+   "source": "https://www.dlapiper.com/en-be/insights/publications/2026/09/governor-abbott-expands-data-center-permitting-pause"
+  },
+  {
+   "date": "2026-09-21",
+   "event": "Governor directed TCEQ to pause all permits for data center projects until ERCOT finishes its review; this can reach co-located and behind-the-meter generation serving data centers.",
+   "source": "https://www.texastribune.org/2026/09/21/texas-data-center-moratorium-water-energy/"
+  },
+  {
+   "date": "2026-10-19",
+   "event": "TCEQ told the Governor it had paused all permits for infrastructure directly supporting data centers.",
+   "source": "https://www.tceq.texas.gov/downloads/response/tceq-response-gov-abbott-dc-directive.pdf"
+  },
+  {
+   "date": "2026-11",
+   "event": "TCEQ resumed reviewing data center permits (the Governor lost re-election on Nov. 3). A resumed permit review does not by itself lift ERCOT's energization pause.",
+   "source": "https://www.route-fifty.com/infrastructure/2026/11/texas-regulators-are-resuming-environmental-permits-data-centers/417300/"
+  },
+  {
+   "date": "2026-12-03",
+   "event": "ERCOT asked the PUCT to resume energization approvals for nine data centers (about 5 GW combined peak demand).",
+   "source": "https://blockspace.media/insight/ercot-texas-data-center-energization/"
+  },
+  {
+   "date": "2026-12-10",
+   "event": "ERCOT's Batch Zero eligibility verification report and community impact review report due to the PUCT.",
+   "source": "https://www.ercot.com/files/docs/2026/11/05/ERCOT-Verification-RFI-Update.pdf"
+  }
+ ],
+ "large_load": {
+  "note": "ERCOT publishes large-load requests only as totals, not by site.",
+  "points": [
+   {
+    "as_of": "2026-03-26",
+    "gw": 410,
+    "data_center_share": "about 87%",
+    "source": "https://www.ercot.com/files/docs/2026/04/13/9-Interconnection-and-Grid-Analysis-Update.pdf"
+   },
+   {
+    "as_of": "2026-06",
+    "gw": 438,
+    "data_center_share": "nearly 89%",
+    "source": "https://www.ercot.com/files/docs/2026/05/24/8-Interconnection-and-Grid-Analysis-Update.pdf"
+   },
+   {
+    "as_of": "2026-07-28",
+    "gw": 205,
+    "data_center_share": null,
+    "what": "eligible for Batch Zero based on existing studies",
+    "source": "https://www.ercot.com/files/docs/2026/08/19/ERCOTPanel1DataCenters.pdf"
+   }
+  ]
+ }
+}

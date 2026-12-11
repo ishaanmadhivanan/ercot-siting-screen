@@ -14,6 +14,7 @@ A free connector that lets Claude answer siting questions from the same public d
 | `rank_counties` | Rank the 195 counties of the ERCOT county screen with your own factor weights |
 | `queue_projects` | Interconnection queues of every Texas grid (ERCOT, SPP, MISO, El Paso Electric) in one format, by grid, county, fuel, size, area or substation |
 | `power_prices` | ERCOT hub and load zone prices by year (average, on-peak, hours at or below $0) and gas prices (Henry Hub, Texas power plants) |
+| `data_centers` | Announced data center campuses (one source each), interconnection facilities as a fiber stand-in, ERCOT large-load totals, Texas data-center policy timeline |
 
 Owner names are only given for government bodies and registered businesses, as on the website. Individuals', trusts' and estates' names and all addresses are never included.
 
@@ -42,6 +43,7 @@ The data files in `public/data/` are built from the website's data, so refresh t
 python scripts/queues/build_queues.py      (after downloading new queue files, see that script)
 python scripts/prices/build_prices.py      (new ERCOT and EIA price files in data/raw/prices)
 python scripts/water/build_water.py        (TWDB files in data/raw/water)
+python scripts/datacenters/build_datacenters.py   (campus list in data/seed, PeeringDB files in data/raw/datacenters)
 python scripts/county_grid.py
 python scripts/web/build_layers.py core
 python scripts/connector/build_data.py

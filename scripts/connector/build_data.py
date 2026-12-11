@@ -278,6 +278,7 @@ def main() -> None:
                                 {"name": "gcd", "type": "u16", "offset": len(blobs[0]) + len(blobs[1])}]}
     sizes["water.json"] = dump(SOUT / "water.json", water)
     sizes["water_grid.bin"] = sum(len(b) for b in blobs)
+    sizes["datacenters.json"] = dump(SOUT / "datacenters.json", json.loads((PROC / "datacenters.json").read_text()))
     prices = json.loads((PROC / "prices.json").read_text())
     sizes["prices.json"] = dump(SOUT / "prices.json", prices)
 
@@ -320,6 +321,10 @@ def main() -> None:
             {"layer": "Gas prices", "source": "EIA: Henry Hub daily spot; Texas natural gas price to electric power (monthly)",
              "as_of": ", ".join(f"{k} {v['last_date']}" for k, v in prices.get("gas", {}).items()),
              "notes": "West Texas (Waha) and Houston Ship Channel prices are sold by price reporters and are not included."},
+            {"layer": "Data center campuses (announced)", "source": "Compiled from company announcements and news, one source URL per campus",
+             "as_of": "2026-12-11", "notes": "21 large campuses; not complete. Sites mostly not published, so many are placed at a town or county center."},
+            {"layer": "Interconnection facilities (fiber proxy)", "source": "PeeringDB", "as_of": "2026-12-11",
+             "notes": "No free long-haul fiber map exists; carrier-neutral facilities where networks meet stand in for access to fiber backbone."},
             {"layer": "Water", "source": "; ".join(water["sources"].values()), "as_of": "2026 (plan); aquifers TWDB; districts Nov 2019",
              "notes": "A county 'need' is the plan's projected shortfall in a drought of record before new projects. Aquifer and district are read at the parcel's center, or from a 2 km grid for a bare point."},
         ],

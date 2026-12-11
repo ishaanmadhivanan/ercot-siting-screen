@@ -88,6 +88,7 @@ export function waterCodesAt(w, lon, lat) {
 }
 
 export const getPrices = (region) => getJSON(`${region.path}/prices.json`);
+export const getDataCenters = (region) => getJSON(`${region.path}/datacenters.json`);
 
 // Owner name and parcel IDs for one parcel, from a small chunk file.
 export async function getParcelText(region, fips, local) {

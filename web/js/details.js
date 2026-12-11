@@ -196,6 +196,17 @@ export function describe(f, lngLat, short = false) {
       `<p class="muted">From OpenStreetMap, mapped by volunteers.</p>`;
   }
 
+  if (layer === "dc-dot") {
+    if (short) return p.name;
+    if (p.kind === "facility")
+      return title("Interconnection facility", p.name) + facts([["Operator", esc(p.dev)], ["City", esc(p.city)], ["Networks present", num(p.nets)]]) +
+        `<p class="muted">From PeeringDB. Carrier-neutral facilities sit on major fiber routes; there is no free map of long-haul fiber.</p>`;
+    return title("Data center campus", p.name) + facts([["Developer", esc(p.dev)], ["Tenant or partner", esc(p.tenant || "")],
+      ["Size", p.mw ? `${num(p.mw)} MW` : "Not disclosed"], ["Size note", esc(p.mwnote || "")], ["Power", esc(p.power)],
+      ["Status", `${esc(p.status)} (${esc(p.asof)})`], ["County", esc(p.county)], ["Drawn at", esc(p.placed)]]) +
+      `<p><a href="${esc(p.src)}" target="_blank" rel="noopener">Source</a></p>`;
+  }
+
   if (layer === "water-aquifer" || layer === "water-district") {
     if (short) return p.name;
     return title(p.kind === "aquifer" ? "Major aquifer" : "Groundwater conservation district", p.name) +

@@ -2,7 +2,7 @@
 
 import {
   getMeta, getRegion, getTable, getCountyIndex, getCounty, getParcels, getParcelText,
-  getPointCell, getPipeCell, ringKeys, getJSON, getWater, waterCodesAt, getPrices,
+  getPointCell, getPipeCell, ringKeys, getJSON, getWater, waterCodesAt, getPrices, getDataCenters,
 } from "./data.js";
 import { milesBetween, milesToLine, pointInRing, round1 } from "./geo.js";
 
@@ -457,6 +457,17 @@ async function siteReport(a) {
   report.water = { at_site: here, at_site_note: parcel ? "Read at the parcel's center." : "Read from a 2 km grid; check boundaries near a district or aquifer edge.",
     county: countyWater(W, county.fips) };
   report.power_prices = countyPrices(PR, county.fips, county);
+  const DC = await getDataCenters(region);
+  const near50 = DC.campuses.map((x) => ({ ...x, miles: round1(milesBetween(lat, lon, x.lat, x.lon)) }))
+    .filter((x) => x.miles <= 50).sort((p, q) => p.miles - q.miles);
+  const fac = DC.facilities.map((x) => ({ ...x, miles: round1(milesBetween(lat, lon, x.lat, x.lon)) })).sort((p, q) => p.miles - q.miles)[0];
+  report.data_centers = {
+    announced_campuses_within_50mi: near50.map((x) => ({ name: x.name, developer: x.developer, mw: x.mw, status: x.status, miles: x.miles,
+      placed_at: x.location, source: x.source_url })),
+    nearest_interconnection_facility: fac ? { name: fac.name, city: fac.city, networks: fac.networks, miles: fac.miles,
+      note: "Carrier-neutral facility where networks meet (PeeringDB); a stand-in for access to fiber backbone." } : null,
+    policy_note: "Texas paused data-center grid energization (ERCOT, Aug 2026) and TCEQ permits (Sept to Nov 2026); call data_centers for the dated timeline.",
+  };
 
   // Flags use the parcel's edge distances when there is a parcel, else distances from the point.
   const pm = parcel?.miles_to;
@@ -486,6 +497,8 @@ async function siteReport(a) {
   if (cw?.shortfall_pct_of_demand?.[2050] >= 10)
     flags.push(`County water plan projects a ${cw.shortfall_pct_of_demand[2050]}% shortfall by 2050 in a drought: plan for water supply early (or dry cooling).`);
   if (!here.major_aquifer && !here.minor_aquifer) flags.push("No mapped aquifer under the site: groundwater supply is unlikely; look for surface water or a utility contract.");
+  const big = near50.filter((x) => x.miles <= 25 && (x.mw || 0) >= 500);
+  if (big.length) flags.push(`Large announced data-center campus within 25 miles (${big.map((x) => `${x.name}, ${x.mw} MW`).join("; ")}): expect competition for grid capacity, gas, water and labor.`);
   if (here.groundwater_district) flags.push(`Inside ${here.groundwater_district}: wells need its permit and follow its pumping limits.`);
   report.screening_flags = flags;
   report.flag_note = "Flags use this connector's rule-of-thumb thresholds for a first screen. They are not regulatory determinations.";
@@ -789,7 +802,49 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
     handler: powerPrices,
   },
+  {
+    name: "data_centers",
+    title: "Data center campuses, network hubs and Texas data-center policy",
+    description:
+      "Announced and under-construction large data center campuses in Texas (developer, tenant, MW, power plan, status, one source link each), carrier-neutral interconnection facilities as a stand-in for fiber access, ERCOT's large-load totals, and a dated timeline of Texas policy actions on data centers (energization pause, permit pause). Filter by county or by distance from a point.",
+    inputSchema: { type: "object", properties: {
+      state: STATE_PROP, county: { type: "string" }, near: NEAR, min_mw: { type: "number" },
+      include: { type: "array", items: { type: "string", enum: ["campuses", "facilities", "policy", "large_load"] }, description: "Default: all." },
+    } },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    handler: dataCenters,
+  },
 ];
+
+async function dataCenters(a) {
+  const region = await getRegion(a.state);
+  const DC = await getDataCenters(region);
+  const want = new Set(a.include?.length ? a.include : ["campuses", "facilities", "policy", "large_load"]);
+  let fips = null;
+  if (a.county) fips = (await resolveCounty(region, a.county)).fips;
+  if (a.near) checkLatLon(a.near.lat, a.near.lon);
+  const r = a.near?.radius_mi ?? 50;
+  const dist = (x) => (a.near ? round1(milesBetween(a.near.lat, a.near.lon, x.lat, x.lon)) : undefined);
+  const keep = (x) => (!fips || x.fips === fips) && (!a.near || dist(x) <= r);
+  const out = {};
+  if (want.has("campuses")) {
+    out.campuses = DC.campuses.filter((x) => keep(x) && (a.min_mw == null || (x.mw || 0) >= a.min_mw))
+      .map((x) => ({ name: x.name, developer: x.developer, tenant_or_partner: x.tenant_or_partner || null, county: x.county, mw: x.mw,
+        mw_note: x.mw_note, power: x.power, status: x.status, status_as_of: x.status_as_of, placed_at: x.location,
+        lat: x.lat, lon: x.lon, miles: dist(x), notes: x.notes || null, source: x.source_url }))
+      .sort((p, q) => (a.near ? p.miles - q.miles : (q.mw || 0) - (p.mw || 0)));
+    out.campus_note = DC.sources.campuses;
+  }
+  if (want.has("facilities")) {
+    out.interconnection_facilities = DC.facilities.filter((x) => !fips && (!a.near || dist(x) <= Math.max(r, 100)))
+      .map((x) => ({ ...x, miles: dist(x) })).sort((p, q) => (a.near ? p.miles - q.miles : (q.networks || 0) - (p.networks || 0))).slice(0, 15);
+    out.internet_exchanges = a.near ? undefined : DC.exchanges;
+    out.facility_note = "PeeringDB carrier-neutral facilities, a stand-in for fiber backbone access; no free long-haul fiber map exists.";
+  }
+  if (want.has("policy")) out.policy_timeline = DC.policy;
+  if (want.has("large_load")) out.ercot_large_load = DC.large_load;
+  return out;
+}
 
 async function powerPrices(a) {
   const region = await getRegion(a.state);
