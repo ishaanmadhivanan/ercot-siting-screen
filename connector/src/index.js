@@ -1,15 +1,16 @@
-// ERCOT siting connector: a stateless MCP server (Streamable HTTP, JSON responses)
+// Texas siting connector (ERCOT and the rest of Texas): a stateless MCP server (Streamable HTTP, JSON responses)
 // running on Cloudflare Workers. Data files live in ../public/data and are read
 // through the ASSETS binding.
 
 import { setAssets, getMeta } from "./data.js";
 import { TOOLS } from "./tools.js";
 
-const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "1.0.0" };
+const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "2.0.0" };
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS = [
-  "Public siting data for Texas (ERCOT): land parcels of 100+ acres with distances to gas pipelines and substations,",
-  "substations with interconnection-queue load, gas transmission lines, power plants, ozone and NOx offsets, and county factors.",
+  "Public siting data for all of Texas (ERCOT plus the parts of Texas on the SPP, MISO and western/WECC grids): land parcels of 100+ acres",
+  "with distances to gas pipelines and substations, substations with interconnection-queue load from every Texas grid operator,",
+  "gas transmission lines, power plants, which grid each county is on, ozone and NOx offsets, and county factors.",
   "It is a first screen, not due diligence: it cannot confirm grid capacity, gas supply, or whether land is for sale.",
   "Cite the data source and date from describe_data when giving numbers.",
   "Individual landowners' names and addresses are deliberately not included; point users to the county appraisal district with the parcel ID.",

@@ -1,0 +1,255 @@
+county_fips,county_name,main_grid,grids,main_grid_from
+48001,Anderson,ERCOT,ERCOT,interconnection queue requests
+48003,Andrews,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48005,Angelina,ERCOT,ERCOT;MISO,power plant capacity (EIA-860)
+48007,Aransas,ERCOT,ERCOT,utilities serving the county (EIA-861 2025)
+48009,Archer,ERCOT,ERCOT,power plant capacity (EIA-860)
+48011,Armstrong,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48013,Atascosa,ERCOT,ERCOT,power plant capacity (EIA-860)
+48015,Austin,ERCOT,ERCOT,power plant capacity (EIA-860)
+48017,Bailey,SPP,SPP,power plant capacity (EIA-860)
+48019,Bandera,ERCOT,ERCOT,interconnection queue requests
+48021,Bastrop,ERCOT,ERCOT,power plant capacity (EIA-860)
+48023,Baylor,SPP,ERCOT;SPP,power plant capacity (EIA-860)
+48025,Bee,ERCOT,ERCOT,power plant capacity (EIA-860)
+48027,Bell,ERCOT,ERCOT,power plant capacity (EIA-860)
+48029,Bexar,ERCOT,ERCOT,power plant capacity (EIA-860)
+48031,Blanco,ERCOT,ERCOT,interconnection queue requests
+48033,Borden,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48035,Bosque,ERCOT,ERCOT,power plant capacity (EIA-860)
+48037,Bowie,SPP,SPP,interconnection queue requests
+48039,Brazoria,ERCOT,ERCOT,power plant capacity (EIA-860)
+48041,Brazos,ERCOT,ERCOT;MISO,power plant capacity (EIA-860)
+48043,Brewster,ERCOT,ERCOT,power plant capacity (EIA-860)
+48045,Briscoe,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48047,Brooks,ERCOT,ERCOT,power plant capacity (EIA-860)
+48049,Brown,ERCOT,ERCOT,power plant capacity (EIA-860)
+48051,Burleson,ERCOT,ERCOT;MISO,interconnection queue requests
+48053,Burnet,ERCOT,ERCOT,power plant capacity (EIA-860)
+48055,Caldwell,ERCOT,ERCOT,interconnection queue requests
+48057,Calhoun,ERCOT,ERCOT,power plant capacity (EIA-860)
+48059,Callahan,ERCOT,ERCOT,power plant capacity (EIA-860)
+48061,Cameron,ERCOT,ERCOT,power plant capacity (EIA-860)
+48063,Camp,SPP,SPP,utilities serving the county (EIA-861 2025)
+48065,Carson,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48067,Cass,SPP,SPP,power plant capacity (EIA-860)
+48069,Castro,SPP,ERCOT;SPP,power plant capacity (EIA-860)
+48071,Chambers,ERCOT,ERCOT;MISO,power plant capacity (EIA-860)
+48073,Cherokee,ERCOT,ERCOT,power plant capacity (EIA-860)
+48075,Childress,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48077,Clay,ERCOT,ERCOT,power plant capacity (EIA-860)
+48079,Cochran,SPP,SPP,power plant capacity (EIA-860)
+48081,Coke,ERCOT,ERCOT,power plant capacity (EIA-860)
+48083,Coleman,ERCOT,ERCOT,interconnection queue requests
+48085,Collin,ERCOT,ERCOT,power plant capacity (EIA-860)
+48087,Collingsworth,SPP,SPP,utilities serving the county (EIA-861 2025)
+48089,Colorado,ERCOT,ERCOT,power plant capacity (EIA-860)
+48091,Comal,ERCOT,ERCOT,power plant capacity (EIA-860)
+48093,Comanche,ERCOT,ERCOT,power plant capacity (EIA-860)
+48095,Concho,ERCOT,ERCOT,power plant capacity (EIA-860)
+48097,Cooke,ERCOT,ERCOT,power plant capacity (EIA-860)
+48099,Coryell,ERCOT,ERCOT,interconnection queue requests
+48101,Cottle,ERCOT,ERCOT;SPP,interconnection queue requests
+48103,Crane,ERCOT,ERCOT,power plant capacity (EIA-860)
+48105,Crockett,ERCOT,ERCOT,power plant capacity (EIA-860)
+48107,Crosby,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48109,Culberson,ERCOT,ERCOT;WECC,power plant capacity (EIA-860)
+48111,Dallam,SPP,SPP,interconnection queue requests
+48113,Dallas,ERCOT,ERCOT,power plant capacity (EIA-860)
+48115,Dawson,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48117,Deaf Smith,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48119,Delta,ERCOT,ERCOT,interconnection queue requests
+48121,Denton,ERCOT,ERCOT,power plant capacity (EIA-860)
+48123,DeWitt,ERCOT,ERCOT,interconnection queue requests
+48125,Dickens,ERCOT,ERCOT,power plant capacity (EIA-860)
+48127,Dimmit,ERCOT,ERCOT,power plant capacity (EIA-860)
+48129,Donley,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48131,Duval,ERCOT,ERCOT,interconnection queue requests
+48133,Eastland,ERCOT,ERCOT,power plant capacity (EIA-860)
+48135,Ector,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48137,Edwards,ERCOT,ERCOT,utilities serving the county (EIA-861 2025)
+48139,Ellis,ERCOT,ERCOT,power plant capacity (EIA-860)
+48141,El Paso,WECC,ERCOT;WECC,power plant capacity (EIA-860)
+48143,Erath,ERCOT,ERCOT,power plant capacity (EIA-860)
+48145,Falls,ERCOT,ERCOT;MISO,power plant capacity (EIA-860)
+48147,Fannin,ERCOT,ERCOT,power plant capacity (EIA-860)
+48149,Fayette,ERCOT,ERCOT,power plant capacity (EIA-860)
+48151,Fisher,ERCOT,ERCOT,power plant capacity (EIA-860)
+48153,Floyd,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48155,Foard,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48157,Fort Bend,ERCOT,ERCOT;MISO,power plant capacity (EIA-860)
+48159,Franklin,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48161,Freestone,ERCOT,ERCOT,power plant capacity (EIA-860)
+48163,Frio,ERCOT,ERCOT,power plant capacity (EIA-860)
+48165,Gaines,SPP,ERCOT;SPP,utilities serving the county (EIA-861 2025)
+48167,Galveston,ERCOT,ERCOT;MISO,power plant capacity (EIA-860)
+48169,Garza,SPP,SPP,utilities serving the county (EIA-861 2025)
+48171,Gillespie,ERCOT,ERCOT,interconnection queue requests
+48173,Glasscock,ERCOT,ERCOT,power plant capacity (EIA-860)
+48175,Goliad,ERCOT,ERCOT,power plant capacity (EIA-860)
+48177,Gonzales,ERCOT,ERCOT,power plant capacity (EIA-860)
+48179,Gray,ERCOT,ERCOT;SPP,interconnection queue requests
+48181,Grayson,ERCOT,ERCOT,power plant capacity (EIA-860)
+48183,Gregg,SPP,SPP,power plant capacity (EIA-860)
+48185,Grimes,ERCOT,ERCOT;MISO,power plant capacity (EIA-860)
+48187,Guadalupe,ERCOT,ERCOT,power plant capacity (EIA-860)
+48189,Hale,SPP,ERCOT;SPP,power plant capacity (EIA-860)
+48191,Hall,,ERCOT;SPP,"utilities serving the county (EIA-861 2025); split, main grid unknown"
+48193,Hamilton,ERCOT,ERCOT,power plant capacity (EIA-860)
+48195,Hansford,SPP,SPP,power plant capacity (EIA-860)
+48197,Hardeman,ERCOT,ERCOT,power plant capacity (EIA-860)
+48199,Hardin,MISO,MISO,power plant capacity (EIA-860)
+48201,Harris,ERCOT,ERCOT;MISO,power plant capacity (EIA-860)
+48203,Harrison,SPP,SPP,power plant capacity (EIA-860)
+48205,Hartley,SPP,SPP,utilities serving the county (EIA-861 2025)
+48207,Haskell,ERCOT,ERCOT,power plant capacity (EIA-860)
+48209,Hays,ERCOT,ERCOT,power plant capacity (EIA-860)
+48211,Hemphill,SPP,SPP,utilities serving the county (EIA-861 2025)
+48213,Henderson,ERCOT,ERCOT,power plant capacity (EIA-860)
+48215,Hidalgo,ERCOT,ERCOT,power plant capacity (EIA-860)
+48217,Hill,ERCOT,ERCOT,power plant capacity (EIA-860)
+48219,Hockley,SPP,SPP,interconnection queue requests
+48221,Hood,ERCOT,ERCOT,power plant capacity (EIA-860)
+48223,Hopkins,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48225,Houston,ERCOT,ERCOT;SPP;MISO,interconnection queue requests
+48227,Howard,ERCOT,ERCOT,power plant capacity (EIA-860)
+48229,Hudspeth,WECC,ERCOT;WECC,interconnection queue requests
+48231,Hunt,ERCOT,ERCOT,power plant capacity (EIA-860)
+48233,Hutchinson,SPP,ERCOT;SPP,power plant capacity (EIA-860)
+48235,Irion,ERCOT,ERCOT,power plant capacity (EIA-860)
+48237,Jack,ERCOT,ERCOT,power plant capacity (EIA-860)
+48239,Jackson,ERCOT,ERCOT,power plant capacity (EIA-860)
+48241,Jasper,MISO,MISO,power plant capacity (EIA-860)
+48243,Jeff Davis,ERCOT,ERCOT,utilities serving the county (EIA-861 2025)
+48245,Jefferson,MISO,ERCOT;MISO,power plant capacity (EIA-860)
+48247,Jim Hogg,ERCOT,ERCOT,power plant capacity (EIA-860)
+48249,Jim Wells,ERCOT,ERCOT,power plant capacity (EIA-860)
+48251,Johnson,ERCOT,ERCOT,power plant capacity (EIA-860)
+48253,Jones,ERCOT,ERCOT,power plant capacity (EIA-860)
+48255,Karnes,ERCOT,ERCOT,power plant capacity (EIA-860)
+48257,Kaufman,ERCOT,ERCOT,power plant capacity (EIA-860)
+48259,Kendall,ERCOT,ERCOT,interconnection queue requests
+48261,Kenedy,ERCOT,ERCOT,power plant capacity (EIA-860)
+48263,Kent,ERCOT,ERCOT,power plant capacity (EIA-860)
+48265,Kerr,ERCOT,ERCOT,interconnection queue requests
+48267,Kimble,ERCOT,ERCOT,power plant capacity (EIA-860)
+48269,King,ERCOT,ERCOT,interconnection queue requests
+48271,Kinney,ERCOT,ERCOT,power plant capacity (EIA-860)
+48273,Kleberg,ERCOT,ERCOT,interconnection queue requests
+48275,Knox,ERCOT,ERCOT,power plant capacity (EIA-860)
+48277,Lamar,ERCOT,ERCOT,power plant capacity (EIA-860)
+48279,Lamb,SPP,SPP,power plant capacity (EIA-860)
+48281,Lampasas,ERCOT,ERCOT,interconnection queue requests
+48283,La Salle,ERCOT,ERCOT,power plant capacity (EIA-860)
+48285,Lavaca,ERCOT,ERCOT,interconnection queue requests
+48287,Lee,ERCOT,ERCOT,utilities serving the county (EIA-861 2025)
+48289,Leon,ERCOT,ERCOT;MISO,interconnection queue requests
+48291,Liberty,MISO,ERCOT;MISO,power plant capacity (EIA-860)
+48293,Limestone,ERCOT,ERCOT;MISO,power plant capacity (EIA-860)
+48295,Lipscomb,SPP,SPP,utilities serving the county (EIA-861 2025)
+48297,Live Oak,ERCOT,ERCOT,interconnection queue requests
+48299,Llano,ERCOT,ERCOT,power plant capacity (EIA-860)
+48301,Loving,ERCOT,ERCOT,interconnection queue requests
+48303,Lubbock,SPP,ERCOT;SPP,power plant capacity (EIA-860)
+48305,Lynn,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48307,McCulloch,ERCOT,ERCOT,power plant capacity (EIA-860)
+48309,McLennan,ERCOT,ERCOT,power plant capacity (EIA-860)
+48311,McMullen,ERCOT,ERCOT,interconnection queue requests
+48313,Madison,ERCOT,ERCOT;MISO,interconnection queue requests
+48315,Marion,SPP,SPP,power plant capacity (EIA-860)
+48317,Martin,ERCOT,ERCOT,power plant capacity (EIA-860)
+48319,Mason,ERCOT,ERCOT,power plant capacity (EIA-860)
+48321,Matagorda,ERCOT,ERCOT,power plant capacity (EIA-860)
+48323,Maverick,ERCOT,ERCOT,power plant capacity (EIA-860)
+48325,Medina,ERCOT,ERCOT,interconnection queue requests
+48327,Menard,ERCOT,ERCOT,power plant capacity (EIA-860)
+48329,Midland,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48331,Milam,ERCOT,ERCOT;MISO,power plant capacity (EIA-860)
+48333,Mills,ERCOT,ERCOT,power plant capacity (EIA-860)
+48335,Mitchell,ERCOT,ERCOT,power plant capacity (EIA-860)
+48337,Montague,ERCOT,ERCOT,interconnection queue requests
+48339,Montgomery,MISO,ERCOT;MISO,power plant capacity (EIA-860)
+48341,Moore,SPP,SPP,power plant capacity (EIA-860)
+48343,Morris,SPP,ERCOT;SPP,interconnection queue requests
+48345,Motley,ERCOT,ERCOT;SPP,interconnection queue requests
+48347,Nacogdoches,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48349,Navarro,ERCOT,ERCOT,power plant capacity (EIA-860)
+48351,Newton,MISO,MISO,power plant capacity (EIA-860)
+48353,Nolan,ERCOT,ERCOT,power plant capacity (EIA-860)
+48355,Nueces,ERCOT,ERCOT,power plant capacity (EIA-860)
+48357,Ochiltree,SPP,SPP,power plant capacity (EIA-860)
+48359,Oldham,SPP,ERCOT;SPP,power plant capacity (EIA-860)
+48361,Orange,MISO,MISO,power plant capacity (EIA-860)
+48363,Palo Pinto,ERCOT,ERCOT,power plant capacity (EIA-860)
+48365,Panola,SPP,SPP,utilities serving the county (EIA-861 2025)
+48367,Parker,ERCOT,ERCOT,power plant capacity (EIA-860)
+48369,Parmer,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48371,Pecos,ERCOT,ERCOT,power plant capacity (EIA-860)
+48373,Polk,MISO,MISO,power plant capacity (EIA-860)
+48375,Potter,SPP,SPP,power plant capacity (EIA-860)
+48377,Presidio,ERCOT,ERCOT,power plant capacity (EIA-860)
+48379,Rains,ERCOT,ERCOT;SPP,interconnection queue requests
+48381,Randall,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48383,Reagan,ERCOT,ERCOT,power plant capacity (EIA-860)
+48385,Real,ERCOT,ERCOT,power plant capacity (EIA-860)
+48387,Red River,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48389,Reeves,ERCOT,ERCOT,power plant capacity (EIA-860)
+48391,Refugio,ERCOT,ERCOT,power plant capacity (EIA-860)
+48393,Roberts,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48395,Robertson,ERCOT,ERCOT;MISO,power plant capacity (EIA-860)
+48397,Rockwall,ERCOT,ERCOT,interconnection queue requests
+48399,Runnels,ERCOT,ERCOT,interconnection queue requests
+48401,Rusk,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48403,Sabine,SPP,SPP;MISO,interconnection queue requests
+48405,San Augustine,,ERCOT;SPP,"utilities serving the county (EIA-861 2025); split, main grid unknown"
+48407,San Jacinto,MISO,MISO,power plant capacity (EIA-860)
+48409,San Patricio,ERCOT,ERCOT,power plant capacity (EIA-860)
+48411,San Saba,ERCOT,ERCOT,utilities serving the county (EIA-861 2025)
+48413,Schleicher,ERCOT,ERCOT,power plant capacity (EIA-860)
+48415,Scurry,ERCOT,ERCOT,power plant capacity (EIA-860)
+48417,Shackelford,ERCOT,ERCOT,power plant capacity (EIA-860)
+48419,Shelby,SPP,SPP,utilities serving the county (EIA-861 2025)
+48421,Sherman,SPP,SPP,power plant capacity (EIA-860)
+48423,Smith,ERCOT,ERCOT;SPP,interconnection queue requests
+48425,Somervell,ERCOT,ERCOT,power plant capacity (EIA-860)
+48427,Starr,ERCOT,ERCOT,power plant capacity (EIA-860)
+48429,Stephens,ERCOT,ERCOT,interconnection queue requests
+48431,Sterling,ERCOT,ERCOT,power plant capacity (EIA-860)
+48433,Stonewall,ERCOT,ERCOT,interconnection queue requests
+48435,Sutton,ERCOT,ERCOT,interconnection queue requests
+48437,Swisher,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48439,Tarrant,ERCOT,ERCOT,power plant capacity (EIA-860)
+48441,Taylor,ERCOT,ERCOT,power plant capacity (EIA-860)
+48443,Terrell,ERCOT,ERCOT,utilities serving the county (EIA-861 2025)
+48445,Terry,SPP,ERCOT;SPP,interconnection queue requests
+48447,Throckmorton,ERCOT,ERCOT,power plant capacity (EIA-860)
+48449,Titus,SPP,ERCOT;SPP,power plant capacity (EIA-860)
+48451,Tom Green,ERCOT,ERCOT,power plant capacity (EIA-860)
+48453,Travis,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48455,Trinity,MISO,ERCOT;MISO,interconnection queue requests
+48457,Tyler,MISO,MISO,power plant capacity (EIA-860)
+48459,Upshur,SPP,SPP,power plant capacity (EIA-860)
+48461,Upton,ERCOT,ERCOT,power plant capacity (EIA-860)
+48463,Uvalde,ERCOT,ERCOT,power plant capacity (EIA-860)
+48465,Val Verde,ERCOT,ERCOT,power plant capacity (EIA-860)
+48467,Van Zandt,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48469,Victoria,ERCOT,ERCOT,power plant capacity (EIA-860)
+48471,Walker,MISO,MISO,interconnection queue requests
+48473,Waller,ERCOT,ERCOT;MISO,interconnection queue requests
+48475,Ward,ERCOT,ERCOT,power plant capacity (EIA-860)
+48477,Washington,ERCOT,ERCOT;MISO,utilities serving the county (EIA-861 2025)
+48479,Webb,ERCOT,ERCOT,power plant capacity (EIA-860)
+48481,Wharton,ERCOT,ERCOT,power plant capacity (EIA-860)
+48483,Wheeler,ERCOT,ERCOT;SPP,interconnection queue requests
+48485,Wichita,ERCOT,ERCOT,power plant capacity (EIA-860)
+48487,Wilbarger,ERCOT,ERCOT;SPP,power plant capacity (EIA-860)
+48489,Willacy,ERCOT,ERCOT,power plant capacity (EIA-860)
+48491,Williamson,ERCOT,ERCOT,power plant capacity (EIA-860)
+48493,Wilson,ERCOT,ERCOT,power plant capacity (EIA-860)
+48495,Winkler,ERCOT,ERCOT,power plant capacity (EIA-860)
+48497,Wise,ERCOT,ERCOT,power plant capacity (EIA-860)
+48499,Wood,ERCOT,ERCOT;SPP,utilities serving the county (EIA-861 2025)
+48501,Yoakum,SPP,SPP,power plant capacity (EIA-860)
+48503,Young,ERCOT,ERCOT,power plant capacity (EIA-860)
+48505,Zapata,ERCOT,ERCOT,power plant capacity (EIA-860)
+48507,Zavala,ERCOT,ERCOT,interconnection queue requests

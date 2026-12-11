@@ -1,18 +1,18 @@
 # ERCOT siting connector (for Claude)
 
-A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
+A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers all 254 Texas counties: ERCOT plus the parts of Texas on the SPP, MISO and western (WECC, El Paso Electric) grids. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
 
 ## Tools
 
 | Tool | What it answers |
 | --- | --- |
 | `describe_data` | What the data covers, sources and dates, limits, privacy rules |
-| `find_parcels` | Parcels of 100+ acres by size, distance to 20 in+ gas lines and substations (69/138/345 kV), roads, towns, airports, floodplain, owner type, county or area |
-| `site_report` | Everything near one parcel or point: substations with queue load, gas lines (operator, diameter), plants, ozone and NOx offsets, towns, airports, screening flags |
+| `find_parcels` | Parcels of 100+ acres (about 375,000) by grid, size, distance to 20 in+ gas lines and substations (69/138/345 kV), roads, towns, airports, floodplain, owner type, county or area |
+| `site_report` | Everything near one parcel or point: which grid, substations with queue load, gas lines (operator, diameter), plants, ozone and NOx offsets, towns, airports, screening flags |
 | `substations` | Substations by name, county, area or voltage, with the queue projects matched to each |
-| `county_profile` | One county's 17 siting factors with 0-100 scores, plants, queue, pipeline operators, parcel counts |
-| `rank_counties` | Rank ERCOT counties with your own factor weights |
-| `queue_projects` | ERCOT generation interconnection queue by county, fuel, size, area or substation |
+| `county_profile` | One county's grid (and whether it is split), 17 siting factors with 0-100 scores (ERCOT screen counties), plants, queue, pipeline operators, parcel counts |
+| `rank_counties` | Rank the 195 counties of the ERCOT county screen with your own factor weights |
+| `queue_projects` | Interconnection queues of every Texas grid (ERCOT, SPP, MISO, El Paso Electric) in one format, by grid, county, fuel, size, area or substation |
 
 Owner names are only given for government bodies and registered businesses, as on the website. Individuals', trusts' and estates' names and all addresses are never included.
 
@@ -38,6 +38,9 @@ Settings > Connectors > Add custom connector. Name: `ERCOT siting`. URL: the add
 The data files in `public/data/` are built from the website's data, so refresh the website first (see the main README), then:
 
 ```
+python scripts/queues/build_queues.py      (after downloading new queue files, see that script)
+python scripts/county_grid.py
+python scripts/web/build_layers.py core
 python scripts/connector/build_data.py
 cd connector
 npx wrangler deploy

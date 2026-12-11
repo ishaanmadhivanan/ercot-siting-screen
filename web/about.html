@@ -15,7 +15,7 @@
 
   <main>
     <h1>About this map</h1>
-    <p class="lede">A free map for the first stage of finding a site for a power plant or other large project in ERCOT, the grid that covers most of Texas. It puts the public data a developer checks first in one place. It started as a screen for gas-fired plants, which is why gas supply and air permits get the most detail.</p>
+    <p class="lede">A free map for the first stage of finding a site for a power plant or other large project in Texas: all of ERCOT, the grid that covers most of the state, plus the parts of Texas on the Southwest Power Pool (SPP), MISO and western (WECC) grids. It puts the public data a developer checks first in one place. It started as a screen for gas-fired plants, which is why gas supply and air permits get the most detail.</p>
 
     <h2>What it's for</h2>
     <ul>
@@ -28,7 +28,7 @@
     <h2>What it can't tell you</h2>
     <p>This is a screening tool. Public data can point to a promising area, but it can't confirm any of these:</p>
     <ul>
-      <li><b>Grid capacity.</b> Whether a substation or line has room for a new plant comes from ERCOT's interconnection studies. ERCOT's detailed grid models are restricted.</li>
+      <li><b>Grid capacity.</b> Whether a substation or line has room for a new plant comes from the grid operator's interconnection studies (ERCOT, SPP, MISO or El Paso Electric). Detailed grid models are restricted.</li>
       <li><b>Gas supply.</b> A big pipeline nearby means a plant could connect. It doesn't mean the pipeline has spare capacity or will sell it. Capacity and pressure aren't public for pipelines inside Texas.</li>
       <li><b>Whether land is for sale,</b> who really controls it, or what it costs.</li>
       <li><b>Permits, title, survey, wetlands, soils</b> or anything else found in the field.</li>
@@ -60,12 +60,13 @@
     </ul>
 
     <h2 id="queue">How queue projects are placed</h2>
+    <p>Each grid publishes its queue differently: ERCOT as a monthly Excel report, SPP as a CSV, MISO through a web API and El Paso Electric as a PDF. They are decoded into one table with the same columns (grid, ID, county, MW, fuel, status, expected online date, connection point). Withdrawn projects and projects already running are left out. SPP gives the nearest town rather than the county, so the town is placed with Census boundaries. MISO hides the location of its newest requests, so some MISO projects in Texas are missing. Which grid each county is on comes from where its power plants report (EIA-860), its utilities (EIA-861) and its queue projects; several counties are split between two grids.</p>
     <p>ERCOT's monthly report lists each project's connection point as text, such as "7043 Hays 345kV" or "Tap 345kV 3109 Stryker to 3100 Martin Lake", with no coordinates. Each project is matched to OpenStreetMap substations by name inside its county (then in the area around it), and checked against the voltage. A project that taps a line is placed halfway between the two ends.</p>
     <div class="table-wrap"><table id="matchTable"><thead><tr><th>Match</th><th>Meaning</th><th>Projects</th><th>MW</th></tr></thead><tbody></tbody></table></div>
     <p>A substation's queue count includes only the projects matched to it, so it is a floor. County totals include every active project. ERCOT's report leaves out projects that haven't asked for a full interconnection study yet.</p>
 
     <h2 id="score">How the optional county score works</h2>
-    <p>Each factor is put on a 0 to 100 scale across the 195 ERCOT counties: the best county gets 100 and the worst gets 0. Factors where a few counties dwarf the rest (MW, miles, counts) use a log scale first. Where a county has nothing to measure, such as no gas plants, the factor is left blank instead of scored 0.</p>
+    <p>Each factor is put on a 0 to 100 scale across the 195 ERCOT counties (counties on other grids are not scored): the best county gets 100 and the worst gets 0. Factors where a few counties dwarf the rest (MW, miles, counts) use a log scale first. Where a county has nothing to measure, such as no gas plants, the factor is left blank instead of scored 0.</p>
     <p>A category's score is the weighted average of the factors you ticked in it. The county score is the weighted average of the categories. You can flip the direction of any factor. The website's scores were checked against the project's database: all 2,965 factor scores agree to within 0.01 point.</p>
 
     <h2 id="catalog">County numbers and where they come from</h2>
@@ -82,7 +83,7 @@
     </ul>
 
     <h2>Credits</h2>
-    <p>Built by Ishaan Madhivanan with public data from EIA, ERCOT, EPA, TCEQ, the Railroad Commission of Texas, TxGIO, FEMA, the US Census Bureau, FAA, USFWS, USGS, USDA and OpenStreetMap contributors (ODbL). Map drawn with MapLibre GL JS and PMTiles. Nothing here is advice; check everything before you rely on it.</p>
+    <p>Built by Ishaan Madhivanan with public data from EIA, ERCOT, SPP, MISO, El Paso Electric, EPA, TCEQ, the Railroad Commission of Texas, TxGIO, FEMA, the US Census Bureau, FAA, USFWS, USGS, USDA and OpenStreetMap contributors (ODbL). Map drawn with MapLibre GL JS and PMTiles. Nothing here is advice; check everything before you rely on it.</p>
   </main>
 
   <script type="module" src="js/about.js"></script>

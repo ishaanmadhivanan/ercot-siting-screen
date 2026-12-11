@@ -50,7 +50,7 @@ export const getTable = (region, name) => once(`${region.path}/${name}:table`, a
 export const getCountyIndex = (region) =>
   once(`${region.path}/county_index`, async () => {
     const rows = await getJSON(`${region.path}/county_index.json`);
-    const list = rows.map(([fips, name, ercot, ozone]) => ({ fips, name, ercot, ozone }));
+    const list = rows.map(([fips, name, ercot, ozone, grid, grids]) => ({ fips, name, ercot, ozone, grid, grids: grids || [] }));
     return { list, byFips: new Map(list.map((c) => [c.fips, c])), byName: new Map(list.map((c) => [c.name.toLowerCase(), c])) };
   });
 

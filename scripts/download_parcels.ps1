@@ -11,12 +11,14 @@ TxGIO API, collection 0fa04328-872e-481c-b453-126a74777593).
 Usage, from the repo folder:
   powershell -ExecutionPolicy Bypass -File scripts\download_parcels.ps1 -Fips 48475,48161
   powershell -ExecutionPolicy Bypass -File scripts\download_parcels.ps1 -ErcotOnly
+  powershell -ExecutionPolicy Bypass -File scripts\download_parcels.ps1 -All   (all 254 counties)
 
 Files already downloaded are skipped, so it is safe to re-run after a failure.
 #>
 param(
     [string[]]$Fips,
-    [switch]$ErcotOnly
+    [switch]$ErcotOnly,
+    [switch]$All
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,14 +29,16 @@ $list = Import-Csv (Join-Path $repo 'data\seed\parcel_downloads.csv')
 $out  = Join-Path $repo 'data\raw\parcels'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
-if ($ErcotOnly) {
+if ($All) {
+    $todo = $list | Where-Object { $_.county_fips.Length -eq 5 }   # every county file, not the 2.8 GB statewide file
+} elseif ($ErcotOnly) {
     $ercot = Import-Csv (Join-Path $repo 'data\seed\ercot_counties.csv') | ForEach-Object { $_.county_fips }
     $todo = $list | Where-Object { $ercot -contains $_.county_fips }
 } elseif ($Fips) {
     $wanted = $Fips | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() }
     $todo = $list | Where-Object { $wanted -contains $_.county_fips }
 } else {
-    Write-Host 'Give -Fips 48475,48161 or -ErcotOnly'
+    Write-Host 'Give -Fips 48475,48161, -ErcotOnly or -All'
     exit 1
 }
 

@@ -41,12 +41,15 @@ function queueTable(list) {
 }
 
 // ---------------------------------------------------------------- county
+const GRID_NAMES = { ERCOT: "ERCOT", SPP: "Southwest Power Pool (SPP)", MISO: "MISO", WECC: "Western grid (WECC), El Paso Electric" };
+function gridText(c) {
+  const all = c.grids || [];
+  const main = GRID_NAMES[c.grid] || c.grid || "Not known";
+  return all.length > 1 ? `${esc(main)} <span class="muted">(split: ${esc(all.join(", "))}; check with the local utility)</span>` : esc(main);
+}
 export function countyHtml(fips) {
   const c = ctx.app.counties[fips];
   if (!c) return "";
-  if (!c.ercot) {
-    return title("County", `${c.name} County`) + `<p>This county is not on the ERCOT grid, so the county figures stop at the boundary. The map layers (pipelines, power lines, flood zones) still cover it.</p>`;
-  }
   const a = c.a || {}, metrics = ctx.app.metrics;
   const q = c.queue || {};
   const qRows = Object.entries(q).sort((x, y) => y[1][1] - x[1][1]).map(([fuel, v]) => [esc(fuel), num(v[0]), num(v[1])]);
@@ -74,7 +77,7 @@ export function countyHtml(fips) {
   } else air.push(["NOx offsets", "None needed. A new plant still needs pollution controls."]);
   const nParcels = ctx.app.parcelIndex?.[fips];
   return title("County", `${c.name} County`) +
-    facts([["Population", num(c.pop)], ["Land area", `${num(c.sqmi)} sq mi`],
+    facts([["Power grid", gridText(c)], ["Population", num(c.pop)], ["Land area", `${num(c.sqmi)} sq mi`],
       ["Parcels of 100+ acres", nParcels !== undefined ? num(nParcels) : "No parcel file"],
       ["FEMA flood map", c.flood_mapped ? "Countywide digital map" : "No countywide digital map"],
       ["LNG terminals", esc(a.lng_terminals || "")]]) +
@@ -85,7 +88,8 @@ export function countyHtml(fips) {
     (plants.length ? `<p>${num(plants.length)} ${plants.length === 1 ? "plant" : "plants"}: ${Object.entries(byFuel).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${esc(k)} ${num(v)} MW`).join(", ")}.</p>` : `<p class="muted">None.</p>`) +
     `<h3>Gas pipeline operators</h3>` +
     (c.pipes?.length ? table(["Operator", "Miles", "Largest pipe (in)"], c.pipes.map((p) => [esc(p[0]), num(p[1], 1), num(p[2], 1)]), "mini") : `<p class="muted">No transmission pipe.</p>`) +
-    `<h3>County factors</h3>` + table(["Category", "Factor", "Value", "Unit"], factorRows, "mini") +
+    (factorRows.length ? `<h3>County factors</h3>` + table(["Category", "Factor", "Value", "Unit"], factorRows, "mini")
+      : `<p class="muted">This county is not in the ERCOT county score, so it has no factor table.</p>`) +
     `<p class="muted">Sources and dates for every factor are on the <a href="about.html#catalog">About page</a>.</p>`;
 }
 
@@ -141,7 +145,7 @@ export function describe(f, lngLat, short = false) {
       ? `<p><strong>${num(p.q_n)} projects, ${num(p.q_mw)} MW.</strong> Gas: ${num(p.q_gas_n)} projects, ${num(p.q_gas_mw)} MW.</p>` + queueTable(q.direct)
       : `<p class="muted">None matched to this substation.</p>`;
     if (q.tap.length) html += `<h3>Projects tapping a line from here</h3><p>${num(p.tap_n)} projects, ${num(p.tap_mw)} MW.</p>` + queueTable(q.tap);
-    html += `<p class="muted">Matched from ERCOT's connection-point text by station name. A project that could not be matched is counted in its county only, so treat this as a floor.</p>`;
+    html += `<p class="muted">Matched from the grid operator's connection-point text by station name. A project that could not be matched is counted in its county only, so treat this as a floor.</p>`;
     return html + mapLinks(lat, lon) + `<p>${countyLink(p.fips)}</p>`;
   }
 
@@ -149,8 +153,9 @@ export function describe(f, lngLat, short = false) {
     if (short) return `Queue project: ${p.name}`;
     return title("Interconnection queue project", p.name) +
       facts([["Fuel", `${esc(p.fuel)} (${esc(p.tech)})`], ["Capacity", `${num(p.mw, 1)} MW`], ["Planned online", esc(p.cod)],
-        ["Study status", esc(p.phase)], ["ERCOT ID", esc(p.inr)], ["County", esc(p.county)],
-        ["Connection point (ERCOT's words)", esc(p.poi)], ["Where it is drawn", esc(p.how)]]) +
+        ["Grid", esc(GRID_NAMES[p.grid] || p.grid)], ["Status", esc(p.status)], ["Study", esc(p.phase)], ["Queue ID", esc(p.inr)],
+        ["County", esc(p.county)], ["Connection point (grid operator's words)", esc(p.poi)], ["Where it is drawn", esc(p.how)],
+        ["Queue data as of", esc(p.as_of)]]) +
       (p.match === "none" ? "" : mapLinks(lat, lon)) + `<p>${countyLink(p.fips)}</p>`;
   }
 

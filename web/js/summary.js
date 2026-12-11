@@ -54,7 +54,7 @@ export function initSummary(ctx) {
           subs.map((s) => [esc(s.p.name || "Not named"), esc(s.p.kvs || ""), num(s.d, 1), num(s.p.q_n), num(s.p.q_mw)]), "mini") +
         `<h3>Operating plants within 10 miles</h3>` +
         (plants.length ? table(["Plant", "Fuel", "MW", "Miles"], plants.map((s) => [esc(s.p.name), esc(s.p.fuel), num(s.p.mw), num(s.d, 1)]), "mini") : `<p class="small">None.</p>`) +
-        `<p class="small">Queue figures count only projects whose connection point could be matched to a substation by name, so they are a floor. Whether a substation has room is decided by ERCOT and utility studies, not by this map.</p>`;
+        `<p class="small">Queue figures count only projects whose connection point could be matched to a substation by name, so they are a floor. Whether a substation has room is decided by the grid operator's and utility studies, not by this map.</p>`;
     },
     constraints(r, c) {
       const flood = r.fl < 0 ? "Unknown: FEMA has no countywide digital flood map here" : r.fl === 0 ? "None of the parcel" : `About ${num(r.fl)}% of the parcel`;
@@ -75,7 +75,7 @@ export function initSummary(ctx) {
     dates() {
       const m = app.meta;
       return `<h2>Data dates</h2><p class="small">Parcels: TxGIO 2025. Gas pipelines: Railroad Commission of Texas, ${esc(m.pipes)}. Substations and power lines: OpenStreetMap, ${esc(m.osm)}.
-        Queue: ERCOT GIS Report, ${esc(m.queue)}. Plants: EIA-860, ${esc(m.eia)}. Floodplain: FEMA NFHL, ${esc(m.fema)}. Ozone: EPA Green Book, Aug 2026. NOx credits: TCEQ, Sep 2026.</p>
+        Queue: ${esc(Object.entries(m.queue_as_of || {}).map(([g, d]) => `${g} ${d}`).join(", ") || m.queue)}. Plants: EIA-860, ${esc(m.eia)}. Floodplain: FEMA NFHL, ${esc(m.fema)}. Ozone: EPA Green Book, Aug 2026. NOx credits: TCEQ, Sep 2026.</p>
         <p class="small">This is a first-look screen made from public data. It cannot confirm grid capacity, gas supply, or that the land is for sale, and it does not replace title work, surveys, environmental studies or interconnection studies.</p>`;
     },
   };

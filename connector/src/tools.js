@@ -9,18 +9,25 @@ import { milesBetween, milesToLine, pointInRing, round1 } from "./geo.js";
 const OWNER_LABEL = { G: "government", C: "company", T: "trust_or_estate", I: "individual", U: "not_listed" };
 const OWNER_FROM_LABEL = Object.fromEntries(Object.entries(OWNER_LABEL).map(([k, v]) => [v, k]));
 const KV_COL = { 69: "ds69", 138: "ds138", 345: "ds345" };
-const STATE_PROP = { type: "string", description: "Two-letter state code. Only TX (ERCOT) is covered in this version.", default: "TX" };
+const STATE_PROP = { type: "string", description: "Two-letter state code. Only TX is covered so far (all 254 counties: ERCOT plus the parts of Texas on the SPP, MISO and western/WECC grids).", default: "TX" };
+const GRIDS = ["ERCOT", "SPP", "MISO", "WECC"];
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 // Column order of rows inside grid cells (same as the build script).
 const COLS = {
   substations: ["id", "name", "operator", "kv", "kv_text", "kind", "fips", "lat", "lon", "queue_n", "queue_mw", "queue_gas_n", "queue_gas_mw", "tap_n", "tap_mw"],
-  plants: ["eia_id", "name", "status", "fuel", "mw", "mix", "tech", "first_year", "fips", "lat", "lon"],
+  plants: ["eia_id", "name", "status", "fuel", "mw", "mix", "tech", "first_year", "fips", "lat", "lon", "grid"],
   airports: ["faa_id", "name", "city", "use", "lat", "lon"],
   towns: ["name", "kind", "lat", "lon"],
 };
 const rowObj = (kind, r) => Object.fromEntries(COLS[kind].map((c, i) => [c, r[i]]));
 
 // ------------------------------------------------------------------ shared helpers
+const GRID_NAME = { ERCOT: "ERCOT", SPP: "the Southwest Power Pool (SPP)", MISO: "MISO", WECC: "El Paso Electric on the western grid (WECC)" };
+function gridText(c) {
+  if (!c) return null;
+  const all = c.grids || [];
+  return { main: c.grid || null, all_in_county: all, split_county: all.length > 1 };
+}
 function mapsLink(lat, lon) {
   return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
 }
@@ -96,7 +103,8 @@ function topK(indices, score, k) {
 async function parcelRecord(region, P, i) {
   const c = P.cols;
   const fips = region.county_fips[c.county[i]];
-  const county = { name: region.county_names[c.county[i]] };
+  const { byFips } = await getCountyIndex(region);
+  const county = byFips.get(fips) || { name: region.county_names[c.county[i]] };
   const local = c.local[i];
   const text = await getParcelText(region, fips, local);
   const ot = region.parcels.owner_codes[c.owner_type[i]];
@@ -105,6 +113,7 @@ async function parcelRecord(region, P, i) {
   const rec = {
     parcel_id: `${fips}-${local}`,
     county: county?.name,
+    grid: gridText(county),
     acres: c.acres[i],
     owner_type: OWNER_LABEL[ot],
     owner_name: ot === "G" || ot === "C" ? text.owner || null : null,
@@ -166,6 +175,13 @@ async function findParcels(a) {
       const idx = region.county_fips.indexOf(cty.fips);
       if (idx >= 0) countySet.add(idx);
     }
+  }
+  if (a.grid) {
+    const g = String(a.grid).toUpperCase();
+    if (!GRIDS.includes(g)) throw new Error(`grid must be one of ${GRIDS.join(", ")}.`);
+    const { list } = await getCountyIndex(region);
+    const inGrid = new Set(list.filter((x) => x.grid === g).map((x) => region.county_fips.indexOf(x.fips)).filter((k) => k >= 0));
+    countySet = countySet ? new Set([...countySet].filter((k) => inGrid.has(k))) : inGrid;
   }
   const kv = a.substation_min_kv ?? 69;
   if (!KV_COL[kv]) throw new Error("substation_min_kv must be 69, 138 or 345.");
@@ -260,7 +276,8 @@ async function findParcels(a) {
     parcels: results,
     notes: [
       "Distances are straight-line miles from the parcel edge to the nearest feature.",
-      "Only parcels of 100 acres or more in ERCOT counties are included.",
+      "Only parcels of 100 acres or more are included, in every Texas county except Donley (no parcel file).",
+      ...(a.grid ? ["The grid filter uses each county's main grid; split counties are counted under their main grid only."] : []),
       "A nearby substation or pipeline does not mean spare capacity; this is a screen, not a capacity check.",
     ],
   };
@@ -349,7 +366,7 @@ async function siteReport(a) {
 
   const at = county.attributes || {};
   const report = {
-    location: { lat, lon, county: county.name, county_fips: county.fips, in_ercot: county.ercot, google_maps: mapsLink(lat, lon) },
+    location: { lat, lon, county: county.name, county_fips: county.fips, grid: gridText(county), google_maps: mapsLink(lat, lon) },
     parcel,
     grid: {
       nearest_substations: substations,
@@ -397,7 +414,11 @@ async function siteReport(a) {
   if (!parcel) flags.push("Floodplain not checked for a bare point; use a parcel ID or the website's flood layer.");
   const oz = String(report.air_permit.ozone_status || "");
   if (oz && !/^attainment/i.test(oz)) flags.push(`County is in ozone nonattainment (${oz}): new gas generation needs NOx offsets.`);
-  if (!county.ercot) flags.push("County is outside ERCOT.");
+  if ((county.grids || []).length > 1)
+    flags.push(`County is split between grids (${county.grids.join(", ")}): confirm with the local utility which grid serves this site.`);
+  if (county.grid && county.grid !== "ERCOT")
+    flags.push(`County's main grid is ${county.grid}, not ERCOT: interconnection runs through ${GRID_NAME[county.grid] || county.grid}.`);
+  if (!county.ozone && !at.ozone_classification) flags.push("Ozone status not in this data for this county; check EPA's Green Book.");
   report.screening_flags = flags;
   report.flag_note = "Flags use this connector's rule-of-thumb thresholds for a first screen. They are not regulatory determinations.";
   return report;
@@ -457,11 +478,13 @@ async function countyProfile(a) {
     score_0_100: cty.scores?.[k] ?? null, better: mIdx.get(k)?.better_direction || null, category: mIdx.get(k)?.category || null,
   }));
   return {
-    county: cty.name, fips: cty.fips, in_ercot: cty.ercot, population: cty.pop, square_miles: cty.sqmi,
+    county: cty.name, fips: cty.fips, grid: gridText(cty), population: cty.pop, square_miles: cty.sqmi,
     ozone_status: cty.ozone,
     attributes: cty.attributes,
     factors,
-    score_note: "Scores are 0-100 against the other ERCOT counties (best county = 100); blank where there is nothing to measure.",
+    score_note: Object.keys(cty.scores || {}).length
+      ? "Scores are 0-100 against the other 194 counties in the ERCOT screen (best county = 100); blank where there is nothing to measure."
+      : "No 0-100 scores: this county was not in the ERCOT county screen. The facts below still apply.",
     operating_mw_by_fuel: cty.plants_operating_mw || {},
     proposed_mw_by_fuel_eia: cty.plants_proposed_mw || {},
     interconnection_queue_by_fuel: Object.fromEntries(Object.entries(cty.queue_by_fuel || {}).map(([f, [k, mw]]) => [f, { projects: k, mw }])),
@@ -515,6 +538,7 @@ async function queueProjects(a) {
   if (a.near) checkLatLon(a.near.lat, a.near.lon);
   let list = rows.filter((q) =>
     (!fips || q.fips === fips) &&
+    (!a.grid || q.grid === String(a.grid).toUpperCase()) &&
     (!fuel || String(q.fuel).toLowerCase().includes(fuel)) &&
     (a.min_mw == null || q.mw >= a.min_mw) &&
     (!sub || q.substation_id === sub) &&
@@ -526,18 +550,27 @@ async function queueProjects(a) {
   } else list.sort((x, y) => (y.mw || 0) - (x.mw || 0));
   const totalMw = list.reduce((s, q) => s + (q.mw || 0), 0);
   const byFuel = {};
-  for (const q of list) byFuel[q.fuel] = Math.round(((byFuel[q.fuel] || 0) + (q.mw || 0)) * 10) / 10;
+  const byGrid = {};
+  for (const q of list) {
+    byFuel[q.fuel] = Math.round(((byFuel[q.fuel] || 0) + (q.mw || 0)) * 10) / 10;
+    byGrid[q.grid] = Math.round(((byGrid[q.grid] || 0) + (q.mw || 0)) * 10) / 10;
+  }
+  const meta = await getMeta();
+  const qds = meta.regions.find((r) => r.state === region.state)?.datasets.find((d) => d.layer === "Interconnection queue");
   return {
     matched_projects: list.length,
     total_mw: Math.round(totalMw * 10) / 10,
     mw_by_fuel: byFuel,
+    mw_by_grid: byGrid,
     projects: list.slice(0, Math.min(a.limit ?? 15, 50)).map((q) => ({
-      inr: q.inr, name: q.name, fuel: q.fuel, mw: q.mw, expected_online: q.cod, phase: q.phase, county: q.county,
+      queue_id: q.inr, grid: q.grid, name: q.name, fuel: q.fuel, technology: q.tech, mw: q.mw, expected_online: q.cod,
+      status: q.status, phase: q.phase, county: q.county,
       connection_point: q.poi_text, kv: q.kv, location_confidence: q.match, substation_id: q.substation_id,
       miles: q.miles != null ? round1(q.miles) : undefined,
     })),
     notes: [
-      "Source: ERCOT GIS report (generation interconnection queue). Most queued projects are never built.",
+      `Sources: ${qds?.source || "grid operators' interconnection queues"} (as of ${qds?.as_of || "see describe_data"}). Most queued projects are never built.`,
+      "MISO hides the location of its newest requests until later, so some MISO projects in Texas are missing.",
       "location_confidence 'none' means the connection point could not be placed; those projects sit at the county center.",
     ],
   };
@@ -563,12 +596,13 @@ export const TOOLS = [
     name: "find_parcels",
     title: "Find land parcels by siting criteria",
     description:
-      "Search every land parcel of 100+ acres in Texas ERCOT counties (about 290,000) by size, distance to gas transmission pipelines and substations by voltage, roads, towns, airports, floodplain share, owner type, county or area. Returns the number of matches, where they are, and the top parcels with distances, owner type, business or government owner names, parcel IDs for the county appraisal district, and map links. Use for questions like 'find 500-acre sites within 2 miles of a 345 kV substation and a 20-inch gas line'.",
+      "Search every land parcel of 100+ acres in Texas (about 375,000, all counties but Donley) by grid (ERCOT, SPP, MISO, WECC), size, distance to gas transmission pipelines and substations by voltage, roads, towns, airports, floodplain share, owner type, county or area. Returns the number of matches, where they are, and the top parcels with distances, owner type, business or government owner names, parcel IDs for the county appraisal district, and map links. Use for questions like 'find 500-acre sites within 2 miles of a 345 kV substation and a 20-inch gas line'.",
     inputSchema: {
       type: "object",
       properties: {
         state: STATE_PROP,
         counties: { type: "array", items: { type: "string" }, description: "County names or 5-digit FIPS codes." },
+        grid: { type: "string", enum: GRIDS, description: "Only counties whose main grid is this one." },
         near: NEAR,
         bbox: { type: "array", items: { type: "number" }, description: "[west, south, east, north] in degrees." },
         min_acres: { type: "number" },
@@ -594,7 +628,7 @@ export const TOOLS = [
     name: "site_report",
     title: "Screening report for one site",
     description:
-      "Everything near one site: nearest substations at 69, 138 and 345 kV with their interconnection-queue load, nearest gas transmission lines (operator, diameter, interstate), power plants within 10 miles, county queue, ozone status and NOx offset cost, nearest town and airports, and screening flags. Give a parcel_id from find_parcels (adds acres, owner type and floodplain share) or a lat/lon.",
+      "Everything near one site: nearest substations at 69, 138 and 345 kV with their interconnection-queue load, nearest gas transmission lines (operator, diameter, interstate), power plants within 10 miles, county queue, which grid the county is on, ozone status and NOx offset cost, nearest town and airports, and screening flags. Give a parcel_id from find_parcels (adds acres, owner type and floodplain share) or a lat/lon.",
     inputSchema: {
       type: "object",
       properties: { state: STATE_PROP, parcel_id: { type: "string", description: "Like 48389-102." }, lat: { type: "number" }, lon: { type: "number" } },
@@ -628,7 +662,7 @@ export const TOOLS = [
     name: "county_profile",
     title: "County siting profile",
     description:
-      "One county's siting factors (gas pipe miles, grid capacity, queue, land, ozone, population) with 0-100 scores against other ERCOT counties, operating and proposed plants by fuel, queue by fuel, largest pipeline operators, and parcel counts.",
+      "One Texas county's grid (ERCOT, SPP, MISO or WECC, and whether it is split), siting factors (gas pipe miles, grid capacity, queue, land, ozone, population) with 0-100 scores for the 195 counties in the ERCOT screen, operating and proposed plants by fuel, queue by fuel, largest pipeline operators, and parcel counts.",
     inputSchema: { type: "object", properties: { state: STATE_PROP, county: { type: "string" } }, required: ["county"] },
     annotations: READ_ONLY,
     handler: countyProfile,
@@ -637,7 +671,7 @@ export const TOOLS = [
     name: "rank_counties",
     title: "Rank counties with your own weights",
     description:
-      "Rank ERCOT counties by a weighted average of 0-100 factor scores. Factor keys: gas_pipe_miles, gas_pipe_large_miles, gas_pipe_interstate_miles, gas_pipe_operators, gas_gathering_miles, installed_mw, capacity_factor, generation_trend, queue_congestion, aging_thermal_mw, land_large_tract_share, land_owner_density, land_parcels_500ac, ozone_severity, pop_density. Higher score is always better (directions already applied).",
+      "Rank the 195 counties of the ERCOT county screen by a weighted average of 0-100 factor scores. Factor keys: gas_pipe_miles, gas_pipe_large_miles, gas_pipe_interstate_miles, gas_pipe_operators, gas_gathering_miles, installed_mw, capacity_factor, generation_trend, queue_congestion, aging_thermal_mw, land_large_tract_share, land_owner_density, land_parcels_500ac, ozone_severity, pop_density. Higher score is always better (directions already applied).",
     inputSchema: {
       type: "object",
       properties: {
@@ -655,12 +689,13 @@ export const TOOLS = [
     name: "queue_projects",
     title: "Interconnection queue projects",
     description:
-      "Search ERCOT's generation interconnection queue by county, fuel, size, area, substation or name, with total MW by fuel.",
+      "Search the generation interconnection queues of every grid in Texas (ERCOT, SPP, MISO and El Paso Electric on the western grid), decoded into one format, by grid, county, fuel, size, area, substation or name, with total MW by fuel and by grid.",
     inputSchema: {
       type: "object",
       properties: {
         state: STATE_PROP,
         county: { type: "string" },
+        grid: { type: "string", enum: GRIDS },
         fuel: { type: "string", description: "Gas, Solar, Wind, Battery, ..." },
         min_mw: { type: "number" },
         near: NEAR,

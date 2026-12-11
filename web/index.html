@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ERCOT siting map</title>
-  <meta name="description" content="A free map of public data for a first look at sites in ERCOT: pipelines, substations, the interconnection queue, air permits, floodplain and large parcels.">
+  <meta name="description" content="A free map of public data for a first look at sites in Texas: pipelines, substations, interconnection queues, air permits, floodplain and large parcels.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2317212b'/%3E%3Cpath d='M2 11h12' stroke='%23e07b2c' stroke-width='2'/%3E%3Ccircle cx='8' cy='6' r='3' fill='%23ffd23f'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="css/style.css">
@@ -127,7 +127,7 @@
     <div class="overlay-tools"><button class="btn" id="howtoClose">Back to the map</button></div>
     <article class="overlay-body">
       <h1 id="howtoTitle">How to use the map</h1>
-      <p>The map puts public data for a first look at sites in ERCOT in one place. Use it to narrow down where to look, then check what you find with the people who own the data. Sources and dates for everything are on <a href="about.html">About the data</a>.</p>
+      <p>The map puts public data for a first look at sites in Texas in one place: all of ERCOT, plus the parts of Texas on the SPP, MISO and western grids. Use it to narrow down where to look, then check what you find with the people who own the data. Sources and dates for everything are on <a href="about.html">About the data</a>.</p>
 
       <h2>Layers</h2>
       <ul>
@@ -142,7 +142,7 @@
 
       <h3>Terms used on the map</h3>
       <dl class="terms">
-        <dt>Queued projects</dt><dd>Proposed power plants and batteries that have applied to ERCOT to connect to the grid but are not built yet. They are planned, not running; once a project starts operating it leaves the queue. Under Substations, "Queued projects" shows only the substations where projects plan to connect. A lot of queued MW at one substation means competition for that connection. Many projects drop out before they are built.</dd>
+        <dt>Queued projects</dt><dd>Proposed power plants and batteries that have applied to their grid operator (ERCOT, SPP, MISO or El Paso Electric) to connect but are not built yet. They are planned, not running; once a project starts operating it leaves the queue. Under Substations, "Queued projects" shows only the substations where projects plan to connect. A lot of queued MW at one substation means competition for that connection. Many projects drop out before they are built.</dd>
         <dt>kV (kilovolts)</dt><dd>The voltage of a power line or substation. Higher voltage lines carry more power over longer distances; a large power plant usually needs 138 kV or, more often, 345 kV.</dd>
         <dt>Gas transmission and gathering lines</dt><dd>Transmission lines carry processed gas long distances and can supply a power plant. Gathering lines carry raw gas from wells and cannot. Pipe diameter stands in for capacity, which pipelines inside Texas do not publish.</dd>
         <dt>Ozone nonattainment</dt><dd>Counties the EPA says have too much ozone. A new plant there needs a harder air permit and has to buy emission credits (NOx offsets) to make up for its emissions. Click a county to see the offset ratio and credit price.</dd>
@@ -168,7 +168,7 @@
         <li><b>Weight the categories</b> (Gas supply, Grid connection, Site control, Air permit, Community) with the slider at the top of each. 0 leaves a category out.</li>
         <li><b>"Use the gas plant starter"</b> ticks every factor with equal weights, the same set-up as the Power BI version of this project. "Clear" starts over.</li>
         <li><b>Read the result</b> in the list of highest-scoring counties below the factors, or on the map, which switches to coloring counties by your score. Click a county in the list to zoom to it.</li>
-        <li><b>How it works:</b> each factor is scored 0 to 100 across the 195 ERCOT counties, best county 100 and worst 0. A category's score is the weighted average of its ticked factors, and the county score is the weighted average of the categories. More on the <a href="about.html#score">About page</a>.</li>
+        <li><b>How it works:</b> each factor is scored 0 to 100 across the 195 ERCOT counties (counties on other grids are not scored), best county 100 and worst 0. A category's score is the weighted average of its ticked factors, and the county score is the weighted average of the categories. More on the <a href="about.html#score">About page</a>.</li>
       </ul>
     </article>
   </div>

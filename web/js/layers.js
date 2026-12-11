@@ -59,12 +59,12 @@ export const LAYERS = [
     source: { type: "geojson", data: data("counties.geojson"), promoteId: "fips" },
     layers: [
       { id: "counties-fill", type: "fill", paint: { "fill-color": "rgba(0,0,0,0)", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.72, 10, 0.3] } },
-      { id: "counties-outside", type: "fill", filter: ["!", ["get", "ercot"]], paint: { "fill-color": "#3d4852", "fill-opacity": 0.16 } },
+      { id: "counties-outside", type: "fill", filter: ["!=", ["get", "grid"], "ERCOT"], paint: { "fill-color": "#3d4852", "fill-opacity": 0.16 } },
       { id: "counties-line", type: "line", paint: { "line-color": "#5b6773", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.4, 10, 1.2] } },
     ],
     click: ["counties-fill"],
-    legend: [["fill", "#3d4852", 0.25, "Outside ERCOT (no data)"]],
-    src: "US Census Bureau county boundaries, 2023. ERCOT membership from EIA-860 balancing authority.",
+    legend: [["fill", "#3d4852", 0.25, "Mainly on another grid (SPP, MISO or the western grid)"]],
+    src: "US Census Bureau county boundaries, 2023. Grid by county from EIA-860 plant balancing authorities, EIA-861 utility service areas and queue locations; several counties are split.",
     date: () => "2023",
   },
   {
@@ -210,7 +210,7 @@ export const LAYERS = [
     legend: [["dot", "#e34948", 7, "Gas", ["==", get("fuel"), "Gas"]], ["dot", "#2a78d6", 7, "Wind", ["==", get("fuel"), "Wind"]],
       ["dot", "#eda100", 7, "Solar", ["==", get("fuel"), "Solar"]], ["dot", "#1baf7a", 7, "Storage", ["==", get("fuel"), "Storage"]],
       ["dot", "#008300", 7, "Coal, nuclear and other", notOneOf(get("fuel"), FUELS)]],
-    src: "EIA Form 860, operating units in ERCOT counties. Circle size grows with MW; color is the plant's largest fuel.",
+    src: "EIA Form 860, operating units in Texas. Circle size grows with MW; color is the plant's largest fuel.",
     date: (m) => String(m.eia),
   },
   {
@@ -226,8 +226,8 @@ export const LAYERS = [
       ["dot", "#2a78d6", 7, "Wind", ["==", get("fuel"), "Wind"]], ["dot", "#1baf7a", 7, "Battery", ["==", get("fuel"), "Battery"]],
       ["dot", "#008300", 7, "Other", notOneOf(get("fuel"), ["Gas", "Solar", "Wind", "Battery"])],
       ["faint", "#8a94a0", 7, "Include projects not placed at a substation (faint, at the county center)", ["==", get("match"), "none"], "keep"]],
-    src: "ERCOT GIS Report, active projects. ERCOT gives the connection point as text, not coordinates; each project is placed at the substation its text names where that could be matched.",
-    date: (m) => m.queue,
+    src: "Active requests from every grid in Texas: ERCOT GIS Report, SPP and MISO interconnection queues, El Paso Electric's queue. Each gives the connection point as text, not coordinates; each project is placed at the substation its text names where that could be matched.",
+    date: (m) => Object.entries(m.queue_as_of || {}).map(([g, d]) => `${g} ${d}`).join(", ") || m.queue,
   },
   {
     id: "airports", group: "Constraints", label: "Airports", on: false,

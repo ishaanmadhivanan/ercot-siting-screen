@@ -41,7 +41,7 @@ from shapely import STRtree
 
 from common import METERS_PER_MILE, OUT, PROC, RAW, RAWWEB, SEED, WORK, read_sql_export, tippecanoe, to_albers, write_json
 
-GIS_REPORT = sorted(glob.glob(str(RAW / "*GIS_Report*.xlsx")))[-1]
+BA_GRID = {"ERCO": "ERCOT", "SWPP": "SPP", "MISO": "MISO", "EPE": "WECC"}
 
 
 # ----------------------------------------------------------------- shared loaders
@@ -81,9 +81,9 @@ def kv_list(tag: str | None) -> list[float]:
 # ----------------------------------------------------------------- queue parsing
 FUEL_LABEL = {"GAS": "Gas", "SOL": "Solar", "WIN": "Wind", "OIL": "Other", "WAT": "Other", "HYD": "Other",
               "NUC": "Other", "OTH": "Other", "BIO": "Other", "COA": "Other", "GEO": "Other"}
-STRIP_WORDS = (r"\b(SUBSTATION|SUB|SWITCHING STATION|SWITCH STATION|SWITCHING|SWITCHYARD|SWITCH|STATION|SW STA|SW|POI|POD|"
+STRIP_WORDS = (r"\b(SUBSTATION|SUB|SWITCHING STATION|SWITCH STATION|SWITCHING|SWITCHYARD|SWITCH|STATION|SW STA|SW|POI|POD|INTERCHANGE|"
                r"LINE|EXISTING|NEW|PROPOSED|NAME|BUS|NO|NUMBER|PSSE|THE|FROM|CKT|CIRCUIT|CKTS|KV|"
-               r"AEP|ONCOR|LCRA|TNMP|CNP|CENTERPOINT|STEC|BEPC|BRAZOS|ETT|WETT|LST|CPS|TMPA|SHARYLAND|RAYBURN|GSEC)\b")
+               r"AEP|ONCOR|LCRA|TNMP|CNP|CENTERPOINT|STEC|BEPC|BRAZOS|ETT|WETT|LST|CPS|TMPA|SHARYLAND|RAYBURN|GSEC|XCEL|SPS|SWEPCO|ENTERGY|EPE)\b")
 
 
 def norm_name(s: str) -> str:
@@ -101,10 +101,10 @@ def norm_name(s: str) -> str:
 def parse_poi(text: str) -> dict:
     """ERCOT 'POI Location' free text -> voltage, whether it taps a line, and 1-2 station names."""
     t = str(text).replace("\n", " ").strip()
-    up = t.upper()
+    up = re.sub(r"(\d{2,3})\.0\s*KV", r"\1 KV", t.upper())
     kv = None
     m = re.search(r"(\d{2,3})\s*-?\s*KV", up) or re.search(r"\b(345|138|69|115|230)\b\s*$", up)
-    if m and float(m.group(1)) in (69, 115, 138, 230, 345):
+    if m and float(m.group(1)) in (69, 115, 138, 161, 230, 345, 500):
         kv = float(m.group(1))
     body = re.sub(r"^\s*(TO THE|TAP(PING)?( OF| ON)?|TAPS?)\b", " ", up)
     parts = re.split(r"\s+(?:-+|–|—|TO|AND|&)\s+|\s*/\s*", body)
@@ -114,25 +114,12 @@ def parse_poi(text: str) -> dict:
 
 
 def read_queue() -> pd.DataFrame:
-    """Active projects from the ERCOT GIS report, large and small, with the connection point text."""
-    fips = dict(zip(*[pd.read_csv(SEED / "dim_county_tx.csv", dtype=str)[c] for c in ("match_key", "county_fips")]))
-    frames = []
-    for sheet, hdr, size in (("Project Details - Large Gen", 30, "Large"), ("Project Details - Small Gen", 14, "Small")):
-        df = pd.read_excel(GIS_REPORT, sheet_name=sheet, header=hdr, usecols="A:K")
-        df.columns = [re.sub(r"\s+", " ", str(c)).strip() for c in df.columns]
-        df = df[df["INR"].notna() & df["County"].notna()].copy()
-        df["phase"] = df.iloc[:, 2].astype(str) if size == "Large" else ""
-        df["size"] = size
-        frames.append(df)
-    q = pd.concat(frames, ignore_index=True)
-    key = (q["County"].astype(str).str.split(r"[,/]").str[0].str.lower().str.replace(r"\s+county$", "", regex=True)
-           .str.replace(r"[^a-z0-9]", "", regex=True))
-    q["fips"] = key.map(fips)
-    q["mw"] = pd.to_numeric(q["Capacity (MW)"], errors="coerce").fillna(0).clip(lower=0)   # repowers report net change
-    tech = q["Technology"].astype(str).str.upper()
-    q["fuel"] = np.where(tech.eq("BA"), "Battery", q["Fuel"].astype(str).str.upper().map(FUEL_LABEL).fillna("Other"))
-    q["cod"] = pd.to_datetime(q["Projected COD"], errors="coerce").dt.strftime("%Y-%m")
-    q["poi"] = q["POI Location"].astype(str).str.replace(r"\s+", " ", regex=True).str.strip()
+    """Active interconnection requests from every grid in Texas (ERCOT, SPP, MISO, El Paso Electric),
+    already put in one format by scripts/queues/build_queues.py."""
+    q = pd.read_csv(PROC / "queue_unified.csv", dtype={"fips": str, "queue_id": str, "name": str}, keep_default_na=False,
+                    na_values={"mw": [""]})
+    q["mw"] = q["mw"].astype(float)
+    q["fips"] = q["fips"].replace("", np.nan)
     return q[q["fips"].notna()].reset_index(drop=True)
 
 
@@ -232,6 +219,10 @@ def core() -> None:
 
     counties = {f: {"name": sqlc[f]["county_name"], "ercot": f in ercot, "pop": sqlc[f].get("population"),
                     "sqmi": sqlc[f].get("land_area_sqmi"), "f": {}, "s": {}, "a": {}} for f in fips}
+    grid = pd.read_csv(SEED / "county_grid.csv", dtype=str, keep_default_na=False).set_index("county_fips")
+    for f, c in counties.items():
+        c["grid"] = grid.at[f, "main_grid"] if f in grid.index else ""
+        c["grids"] = grid.at[f, "grids"].split(";") if f in grid.index and grid.at[f, "grids"] else []
     for r in rows:
         c = counties.get(r.get("county_fips"))
         if c is None:
@@ -242,6 +233,13 @@ def core() -> None:
                 c["s"][r["factor_key"]] = round(r["factor_score"], 2)     # Power BI's score, for checking
         elif r["t"] == "attr":
             c["a"][r["attribute_key"]] = r["value_text"] if r.get("value_text") else r.get("value_num")
+
+    # Counties outside the original ERCOT screen have no SQL attribute rows: take air and gas facts from the processed CSVs.
+    for name in ("county_air_attribute.csv", "county_gas_attribute.csv"):
+        for r in pd.read_csv(PROC / name, dtype={"county_fips": str}, keep_default_na=False).itertuples():
+            c = counties.get(r.county_fips)
+            if c is not None and r.attribute_key not in c["a"]:
+                c["a"][r.attribute_key] = r.value_text if r.value_text != "" else (None if r.value_num == "" else float(r.value_num))
 
     # FEMA: which counties have a countywide digital flood map
     ids_path = RAWWEB / "fema_sfha" / "_dfirm_ids.json"
@@ -259,7 +257,7 @@ def core() -> None:
 
     # --- power plants (operating, latest EIA-860), one point per plant
     gen = pd.read_csv(PROC / "fact_generator_capacity.csv", dtype={"county_fips": str})
-    gen = gen[(gen.data_vintage_year == gen.data_vintage_year.max()) & gen.county_fips.isin(ercot)]
+    gen = gen[(gen.data_vintage_year == gen.data_vintage_year.max()) & gen.county_fips.isin(counties.keys())]
     fuel = dict(pd.read_csv(SEED / "dim_fuel.csv")[["technology", "fuel_category"]].values)
     gen["fuel"] = gen.technology.map(fuel).fillna("Other")
     gen.loc[gen.fuel.isin(["Biomass", "Geothermal", "Oil", "Hydro"]), "fuel"] = "Other"
@@ -272,6 +270,7 @@ def core() -> None:
             feats.append({"type": "Feature",
                           "geometry": {"type": "Point", "coordinates": [round(float(g.longitude.iloc[0]), 5), round(float(g.latitude.iloc[0]), 5)]},
                           "properties": {"id": int(code), "name": g.plant_name.iloc[0], "fips": g.county_fips.iloc[0],
+                                         "grid": BA_GRID.get(g.balancing_authority.iloc[0], g.balancing_authority.iloc[0] or ""),
                                          "mw": round(float(g.nameplate_mw.sum()), 1), "fuel": by_fuel.index[0],
                                          "mix": "; ".join(f"{k} {v:,.0f} MW" for k, v in by_fuel.items()),
                                          "tech": "; ".join(sorted(set(g.technology))),
@@ -304,14 +303,14 @@ def core() -> None:
     sub_q = defaultdict(lambda: {"direct": [], "tap": []})
     qfeats = []
     for r in q.itertuples():
-        rec = [r.INR, str(r._2), r.fuel, round(r.mw, 1), r.cod if isinstance(r.cod, str) else "", r.match]
+        rec = [r.queue_id, r.name, r.fuel, round(r.mw, 1), r.cod if isinstance(r.cod, str) else "", r.match]
         if r.sub and not r.sub2:
             sub_q[r.sub]["direct" if "Taps" not in r.how else "tap"].append(rec)
         elif r.sub and r.sub2:
             sub_q[r.sub]["tap"].append(rec); sub_q[r.sub2]["tap"].append(rec)
         qfeats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [r.lon, r.lat]},
-                       "properties": {"inr": r.INR, "name": str(r._2), "fuel": r.fuel, "tech": str(r.Technology), "mw": round(r.mw, 1),
-                                      "cod": r.cod if isinstance(r.cod, str) else "", "phase": r.phase, "size": r.size,
+                       "properties": {"inr": r.queue_id, "grid": r.grid, "name": r.name, "fuel": r.fuel, "tech": r.tech, "mw": round(r.mw, 1),
+                                      "cod": r.cod, "phase": r.phase, "size": r.size, "status": r.status, "as_of": r.as_of,
                                       "fips": r.fips, "county": counties[r.fips]["name"], "poi": r.poi,
                                       "kv": None if pd.isna(r.kv) else r.kv, "match": r.match, "how": r.how,
                                       "sub": r.sub, "sub2": r.sub2}})
@@ -362,14 +361,16 @@ def core() -> None:
     simp = shapely.simplify(polys, 0.003, preserve_topology=True)
     cfeats = [{"type": "Feature", "id": int(f), "geometry": json.loads(shapely.to_geojson(shapely.set_precision(g, 0.0001))),
                "properties": {"fips": f, "name": counties[f]["name"], "ercot": counties[f]["ercot"],
+                              "grid": counties[f]["grid"], "grids": ";".join(counties[f]["grids"]),
                               "ozone": counties[f]["a"].get("ozone_classification", "")}}
               for f, g in zip(fips, simp)]
     write_json(OUT / "counties.geojson", {"type": "FeatureCollection", "features": cfeats})
 
     osm_date = json.loads((RAWWEB / "osm_subs.json").read_text())["osm3s"]["timestamp_osm_base"][:10]
     pipe_date = str(seg["download_date"].max()) if "download_date" in seg else ""
-    m = re.search(r"GIS_Report_([A-Za-z]+)(\d{4})", GIS_REPORT)
-    meta = {"built": today, "osm": osm_date, "pipes": pipe_date, "queue": f"{m.group(1)} {m.group(2)}" if m else "",
+    queue_dates = q.groupby("grid").as_of.max().to_dict()
+    erq = dt.date.fromisoformat(queue_dates.get("ERCOT", today)) - dt.timedelta(days=15)   # the report is dated after the month it covers
+    meta = {"built": today, "osm": osm_date, "pipes": pipe_date, "queue": erq.strftime("%B %Y"), "queue_as_of": queue_dates,
             "eia": int(gen.data_vintage_year.max()), "airports": eff.replace("/", "-"), "fema": today[:7],
             "queue_match": {k: {"n": int(v["n"]), "mw": float(v["mw"])} for k, v in stats.items()}}
     write_json(OUT / "app_data.json", {"meta": meta, "metrics": metrics, "counties": counties,

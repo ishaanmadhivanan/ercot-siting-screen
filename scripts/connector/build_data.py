@@ -7,7 +7,8 @@ here is recomputed; distances, queue matches and county factors come from
 the website build so the map and the connector always agree.
 
 Layout is national-ready: everything sits under connector/public/data/<state>/
-and meta.json lists the regions. Version 1 covers Texas (ERCOT).
+and meta.json lists the regions. Covers all of Texas: ERCOT and the parts on
+the SPP, MISO and western (WECC) grids.
 
 PRIVACY. Owner names are written only for government bodies and registered
 businesses (owner type G or C), exactly as on the website. No individual,
@@ -65,6 +66,7 @@ def main() -> None:
         rp = g.representative_point()
         counties.append({
             "fips": p["fips"], "name": a.get("name", p["name"]), "ercot": bool(a.get("ercot", p.get("ercot"))),
+            "grid": a.get("grid", ""), "grids": a.get("grids", []),
             "ozone": p.get("ozone"), "pop": a.get("pop"), "sqmi": a.get("sqmi"),
             "lat": r5(rp.y), "lon": r5(rp.x),
             "factors": a.get("f", {}), "scores": a.get("s", {}), "attributes": a.get("a", {}),
@@ -77,7 +79,7 @@ def main() -> None:
     fips_list = [c["fips"] for c in counties]
     fips_idx = {f: i for i, f in enumerate(fips_list)}
     sizes["county_index.json"] = dump(SOUT / "county_index.json",
-        [[c["fips"], c["name"], c["ercot"], c["ozone"]] for c in counties])
+        [[c["fips"], c["name"], c["ercot"], c["ozone"], c["grid"], c["grids"]] for c in counties])
     for c in counties:
         sizes.setdefault("counties/*", 0)
         sizes["counties/*"] += dump(SOUT / "counties" / f"{c['fips']}.json", c)
@@ -172,21 +174,22 @@ def main() -> None:
     for ft in q:
         p = ft["properties"]; x, y = ft["geometry"]["coordinates"]
         q_rows.append([p["inr"], p["name"], p["fuel"], p.get("mw"), p.get("cod"), p.get("phase"), p.get("fips"),
-                       p.get("county"), p.get("poi"), p.get("kv"), p.get("match"), p.get("sub"), r5(y), r5(x)])
+                       p.get("county"), p.get("poi"), p.get("kv"), p.get("match"), p.get("sub"), r5(y), r5(x),
+                       p.get("grid"), p.get("status"), p.get("tech")])
     sizes["queue.json"] = dump(SOUT / "queue.json", {
         "columns": ["inr", "name", "fuel", "mw", "cod", "phase", "fips", "county", "poi_text", "kv", "match", "substation_id",
-                    "lat", "lon"], "rows": q_rows})
+                    "lat", "lon", "grid", "status", "tech"], "rows": q_rows})
 
     pl_rows = []
     for fname, status in (("plants.geojson", "operating"), ("plants_proposed.geojson", "proposed")):
         for ft in json.loads((WEB / fname).read_text())["features"]:
             p = ft["properties"]; x, y = ft["geometry"]["coordinates"]
             pl_rows.append([p["id"], p["name"], status, p.get("fuel"), p.get("mw"), p.get("mix"), p.get("tech"),
-                            p.get("first"), p.get("fips"), r5(y), r5(x)])
+                            p.get("first"), p.get("fips"), r5(y), r5(x), p.get("grid", "")])
     for r in pl_rows:
         put("plants", r[10], r[9], r)
     sizes["plants.json"] = dump(SOUT / "plants.json", {
-        "columns": ["eia_id", "name", "status", "fuel", "mw", "mix", "tech", "first_year", "fips", "lat", "lon"], "rows": pl_rows})
+        "columns": ["eia_id", "name", "status", "fuel", "mw", "mix", "tech", "first_year", "fips", "lat", "lon", "grid"], "rows": pl_rows})
 
     # ---------------------------------------------------------------- points: airports, LNG, towns
     air = []
@@ -263,8 +266,11 @@ def main() -> None:
     am = app["meta"]
     vint = sorted({c["attributes"].get("land_parcel_vintage") for c in counties if c["attributes"].get("land_parcel_vintage")})
     region = {
-        "state": "TX", "path": STATE, "grid_operators": ["ERCOT"],
-        "note": "Texas counties inside ERCOT. Parcels cover the ERCOT counties only (194 of 254).",
+        "state": "TX", "path": STATE, "grid_operators": ["ERCOT", "SPP", "MISO", "WECC (El Paso Electric)"],
+        "note": (f"All 254 Texas counties: {sum(c['grid'] == 'ERCOT' for c in counties)} mainly on ERCOT, the rest on SPP "
+                 "(Panhandle, northeast), MISO (southeast) or WECC (El Paso area); several counties are split. "
+                 f"Parcels cover {len(text)} counties (Donley County has no parcel file). "
+                 "County 0-100 scores exist only for the 195 counties in the original ERCOT screen."),
         "parcels": {"n": n, "min_acres": 100, "layout": layout, "owner_codes": OWNER_CODES,
                     "missing_u16": MISSING16, "distance_scale": 0.1, "flood_missing": 255},
         "county_fips": fips_list, "county_names": [c["name"] for c in counties],
@@ -277,8 +283,11 @@ def main() -> None:
              "notes": "Location, diameter, operator, interstate flag. No capacity, pressure or flow."},
             {"layer": "Substations and power lines", "source": "OpenStreetMap", "as_of": am.get("osm"),
              "notes": "Voltage where tagged. OpenStreetMap is volunteer-mapped: good coverage of large substations, gaps in small ones."},
-            {"layer": "Interconnection queue", "source": "ERCOT Generation Interconnection Status (GIS) Report", "as_of": am.get("queue"),
-             "notes": "Projects matched to substations by connection-point name and voltage; match confidence is reported. Queue counts at a substation are a floor."},
+            {"layer": "Interconnection queue", "source": "ERCOT GIS Report; SPP active generation interconnection requests; MISO interconnection queue; El Paso Electric active queue",
+             "as_of": "; ".join(f"{k} {v}" for k, v in sorted((am.get("queue_as_of") or {}).items())),
+             "notes": "Each grid's queue decoded into one format. Projects matched to substations by connection-point name and voltage; match confidence is reported. Queue counts at a substation are a floor. MISO hides the location of its newest requests; those are not included."},
+            {"layer": "Grid by county", "source": "EIA-860 plant balancing authorities, EIA-861 utility service territories, queue locations",
+             "as_of": "2025", "notes": "Main grid and every grid present in the county. Split counties need a check with the local utility."},
             {"layer": "Power plants", "source": "EIA Form 860 / 923", "as_of": str(am.get("eia"))},
             {"layer": "Airports", "source": "FAA", "as_of": am.get("airports")},
             {"layer": "Floodplain share", "source": "FEMA National Flood Hazard Layer (1% annual chance zone)", "as_of": am.get("fema"),
@@ -290,11 +299,11 @@ def main() -> None:
         "queue_match": am.get("queue_match"),
     }
     dump(OUT / "meta.json", {
-        "name": "ERCOT siting connector", "built": am.get("built"), "version": 1,
+        "name": "ERCOT siting connector", "built": am.get("built"), "version": 2,
         "website": "https://ishaanmadhivanan.github.io/ercot-siting-screen/",
         "privacy": "Owner names are given only for government bodies and registered businesses. Individuals', trusts' and estates' names and all addresses are never included; use the parcel ID at the county appraisal district.",
         "limits": ["Screening only, not due diligence.",
-                   "Cannot confirm grid capacity: ERCOT's detailed grid models are restricted.",
+                   "Cannot confirm grid capacity: grid operators' detailed models are restricted.",
                    "Cannot confirm gas supply, pressure or capacity on a pipeline.",
                    "Cannot confirm that land is for sale, its price or its zoning."],
         "regions": [region]})
