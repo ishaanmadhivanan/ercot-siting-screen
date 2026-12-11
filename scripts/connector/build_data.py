@@ -35,6 +35,7 @@ RAWWEB = REPO / "data" / "raw" / "web"
 OUT = REPO / "connector" / "public" / "data"
 STATE = "tx"
 SOUT = OUT / STATE
+PROC = REPO / "data" / "processed"
 CELL = 0.25         # degrees, grid cell for pipelines and point layers (about 17 by 15 miles)
 TEXT_CHUNK = 256    # parcels per owner/ID text file
 OWNER_CODES = ["G", "C", "T", "I", "U"]   # government, company, trust/estate, individual, not listed
@@ -111,8 +112,9 @@ def main() -> None:
         return MISSING16 if v in ("", None) else min(int(round(float(v) * 10)), MISSING16 - 1)
 
     cols_i32 = {"lat_e5": [], "lon_e5": [], "acres": []}
-    cols_u16 = {k: [] for k in ["county", "local", "dp20", "dpa", "ds69", "ds138", "ds345", "drd", "dpl", "dair"]}
-    cols_u8 = {"owner_type": [], "flood_pct": [], "n_owner_records": []}
+    cols_u16 = {k: [] for k in ["county", "local", "dp20", "dpa", "ds69", "ds138", "ds345", "drd", "dpl", "dair", "gcd"]}
+    cols_u8 = {"owner_type": [], "flood_pct": [], "n_owner_records": [], "aq_major": [], "aq_minor": []}
+    water_of = {r["id"]: r for r in csv.DictReader(open(PROC / "parcel_water.csv", newline=""))}
     text = {}
     for r in rows:
         fips, local = r["id"].split("-")
@@ -128,6 +130,9 @@ def main() -> None:
         cols_u8["owner_type"].append(OWNER_CODES.index(ot))
         cols_u8["flood_pct"].append(255 if r["fl"] in ("", None) or float(r["fl"]) < 0 else min(int(float(r["fl"])), 100))
         cols_u8["n_owner_records"].append(min(int(r["no"] or 0), 254))
+        wtr = water_of.get(r["id"], {})
+        cols_u8["aq_major"].append(int(wtr.get("major", 0))); cols_u8["aq_minor"].append(int(wtr.get("minor", 0)))
+        cols_u16["gcd"].append(int(wtr.get("gcd", 0)))
         t = text.setdefault(fips, {"pid": [], "gid": [], "owner": []})
         while len(t["pid"]) <= local:
             t["pid"].append(""); t["gid"].append(""); t["owner"].append("")
@@ -262,6 +267,20 @@ def main() -> None:
         c["plants_operating_mw"], c["plants_proposed_mw"] = op, pr
         dump(SOUT / "counties" / f"{c['fips']}.json", c)
 
+    # ---------------------------------------------------------------- water and prices
+    water = json.loads((PROC / "water.json").read_text())
+    g = water.pop("grid")
+    import base64
+    blobs = [base64.b64decode(g[k]) for k in ("major", "minor", "gcd")]
+    (SOUT / "water_grid.bin").write_bytes(b"".join(blobs))
+    water["grid"] = {"origin": g["origin"], "cell_deg": g["cell_deg"], "cols": g["cols"], "rows": g["rows"],
+                     "layout": [{"name": "major", "type": "u8", "offset": 0}, {"name": "minor", "type": "u8", "offset": len(blobs[0])},
+                                {"name": "gcd", "type": "u16", "offset": len(blobs[0]) + len(blobs[1])}]}
+    sizes["water.json"] = dump(SOUT / "water.json", water)
+    sizes["water_grid.bin"] = sum(len(b) for b in blobs)
+    prices = json.loads((PROC / "prices.json").read_text())
+    sizes["prices.json"] = dump(SOUT / "prices.json", prices)
+
     # ---------------------------------------------------------------- meta
     am = app["meta"]
     vint = sorted({c["attributes"].get("land_parcel_vintage") for c in counties if c["attributes"].get("land_parcel_vintage")})
@@ -295,6 +314,14 @@ def main() -> None:
             {"layer": "Ozone nonattainment and NOx offsets", "source": "EPA Green Book; TCEQ emission credit trades", "as_of": "2026"},
             {"layer": "County factors", "source": "Project database (see docs/methodology.md)", "as_of": am.get("built")},
             {"layer": "Towns", "source": "US Census Bureau places, 2023", "as_of": "2023"},
+            {"layer": "Power prices", "source": "ERCOT historical day-ahead and real-time hub and load zone prices (reports 13060, 13061)",
+             "as_of": "; ".join(f"{m.upper()} 2024 to {max(prices[m][max(prices[m])][p]['last_day'] for p in prices[m][max(prices[m])])}" for m in ("dam", "rtm")),
+             "notes": "ERCOT counties only, by hub; the county's hub comes from ERCOT's CDR reporting zone. Node prices are not published with locations. No prices for the SPP, MISO or El Paso parts of Texas yet."},
+            {"layer": "Gas prices", "source": "EIA: Henry Hub daily spot; Texas natural gas price to electric power (monthly)",
+             "as_of": ", ".join(f"{k} {v['last_date']}" for k, v in prices.get("gas", {}).items()),
+             "notes": "West Texas (Waha) and Houston Ship Channel prices are sold by price reporters and are not included."},
+            {"layer": "Water", "source": "; ".join(water["sources"].values()), "as_of": "2026 (plan); aquifers TWDB; districts Nov 2019",
+             "notes": "A county 'need' is the plan's projected shortfall in a drought of record before new projects. Aquifer and district are read at the parcel's center, or from a 2 km grid for a bare point."},
         ],
         "queue_match": am.get("queue_match"),
     }

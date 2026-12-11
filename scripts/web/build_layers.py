@@ -17,6 +17,7 @@ Steps
     gath     gas gathering pipe     -> gathering.pmtiles
     places   cities and towns       -> places.pmtiles
     flood    FEMA flood zones       -> flood.pmtiles
+    water    aquifers and groundwater districts -> water.pmtiles
     ref      distance reference shapes for build_parcels.py (not published)
 
 Small layers are plain GeoJSON. Big ones are PMTiles (vector tiles in one
@@ -241,6 +242,27 @@ def core() -> None:
             if c is not None and r.attribute_key not in c["a"]:
                 c["a"][r.attribute_key] = r.value_text if r.value_text != "" else (None if r.value_num == "" else float(r.value_num))
 
+    # Water (scripts/water/build_water.py) and power prices (scripts/prices/build_prices.py), when built
+    wpath, ppath = PROC / "water.json", PROC / "prices.json"
+    if wpath.exists():
+        wj = json.loads(wpath.read_text())
+        for f, w in wj["counties"].items():
+            if f in counties:
+                counties[f]["water"] = {"regions": [f"{r} ({wj['regions'].get(r, '')})" for r in w.get("planning_regions", [])],
+                                        "need_2030": w.get("need_2030_af"), "need_2050": w.get("need_2050_af"),
+                                        "share_2050": w.get("need_share_2050"), "demand_2050": w.get("demand_2050_af"),
+                                        "aq": [k for k, v in (w.get("major_aquifers") or {}).items() if v >= 0.05],
+                                        "minor": [k for k, v in (w.get("minor_aquifers") or {}).items() if v >= 0.05],
+                                        "gcd": [k.title() for k, v in (w.get("groundwater_districts") or {}).items() if v >= 0.05]}
+    if ppath.exists():
+        pj = json.loads(ppath.read_text())
+        full = max(y for y in pj["dam"] if pj["dam"][y]["HB_WEST"]["last_day"].endswith("12-31"))
+        for f, hub in pj["county_hub"].items():
+            if f in counties:
+                lz = pj["hub_zone"][hub]
+                counties[f]["price"] = {"hub": hub, "year": full, "dam": pj["dam"][full][hub]["avg"], "dam_on": pj["dam"][full][hub]["on_peak"],
+                                        "neg": pj["rtm"][full][hub]["share_at_or_below_zero"], "lz": lz, "lz_rt": pj["rtm"][full][lz]["avg"]}
+
     # FEMA: which counties have a countywide digital flood map
     ids_path = RAWWEB / "fema_sfha" / "_dfirm_ids.json"
     dfirm = set(json.loads(ids_path.read_text())) if ids_path.exists() else set()
@@ -425,6 +447,23 @@ def places() -> None:
     tippecanoe(OUT / "places.pmtiles", ["-l", "places", "-Z5", "-z11", "--coalesce-densest-as-needed", "--simplification=4", str(dst)])
 
 
+def water() -> None:
+    """Major aquifers and groundwater conservation districts (TWDB) -> water.pmtiles."""
+    raw = RAW / "water"
+    feats = []
+    for z, kind, col in (("major_aquifers.zip", "aquifer", "AQ_NAME"), ("GCD_Shapefiles.zip", "district", "DISTNAME")):
+        df = pyogrio.read_dataframe(f"/vsizip/{raw / z}").to_crs(4326)
+        if kind == "aquifer":
+            df = df[df.AQUIFER != 0]
+        for name, g in zip(df[col], shapely.make_valid(df.geometry.values)):
+            feats.append({"type": "Feature", "geometry": json.loads(shapely.to_geojson(shapely.simplify(g, 0.002))),
+                          "properties": {"kind": kind, "name": str(name).replace("_", " ").title()}})
+    dst = WORK / "water.geojson"
+    dst.write_text(json.dumps({"type": "FeatureCollection", "features": feats}))
+    print(f"  water polygons: {len(feats)}")
+    tippecanoe(OUT / "water.pmtiles", ["-l", "water", "-Z4", "-z10", "--coalesce-densest-as-needed", "--simplification=4", str(dst)])
+
+
 def flood() -> None:
     pages = sorted(glob.glob(str(RAWWEB / "fema_sfha" / "page_*.geojson")))
     tippecanoe(OUT / "flood.pmtiles", ["-l", "flood", "-Z7", "-z12", "--simplification=6", "--maximum-tile-bytes=350000",
@@ -474,7 +513,7 @@ def ref() -> None:
     print("  ref:", {k: len(v) for k, v in out.items()})
 
 
-STEPS = {"core": core, "lines": lines, "pipes": pipes, "gath": gath, "places": places, "flood": flood, "ref": ref}
+STEPS = {"core": core, "lines": lines, "pipes": pipes, "gath": gath, "places": places, "flood": flood, "water": water, "ref": ref}
 
 if __name__ == "__main__":
     for step in (sys.argv[1:] or list(STEPS)):

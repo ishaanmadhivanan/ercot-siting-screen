@@ -82,6 +82,7 @@ export function countyHtml(fips) {
       ["FEMA flood map", c.flood_mapped ? "Countywide digital map" : "No countywide digital map"],
       ["LNG terminals", esc(a.lng_terminals || "")]]) +
     `<h3>Air permit</h3>` + facts(air) +
+    waterHtml(c.water) + priceHtml(c.price, c) +
     `<h3>Interconnection queue in the county</h3>` +
     (qRows.length ? table(["Fuel", "Projects", "MW"], qRows, "mini") : `<p class="muted">No active projects.</p>`) +
     `<h3>Operating power plants</h3>` +
@@ -91,6 +92,25 @@ export function countyHtml(fips) {
     (factorRows.length ? `<h3>County factors</h3>` + table(["Category", "Factor", "Value", "Unit"], factorRows, "mini")
       : `<p class="muted">This county is not in the ERCOT county score, so it has no factor table.</p>`) +
     `<p class="muted">Sources and dates for every factor are on the <a href="about.html#catalog">About page</a>.</p>`;
+}
+
+function waterHtml(w) {
+  if (!w) return "";
+  const pct = w.share_2050 == null ? "" : `${num(w.share_2050 * 100, 1)}% of demand`;
+  return `<h3>Water</h3>` + facts([["Planning region", esc(w.regions.join(", "))],
+    ["Projected shortfall in a drought, 2050", w.need_2050 ? `${num(w.need_2050)} acre-feet a year (${pct})` : "None projected"],
+    ["Major aquifers", esc(w.aq.join(", ") || "None")], ["Minor aquifers", esc(w.minor.join(", ") || "None")],
+    ["Groundwater districts", esc(w.gcd.join(", ") || "None (rule of capture)")]]) +
+    `<p class="muted">Shortfall: 2027 State Water Plan, before new water projects. Aquifers and districts covering at least 5% of the county.</p>`;
+}
+
+function priceHtml(p, c) {
+  if (!p) return c.grid && c.grid !== "ERCOT" ? `<h3>Power prices</h3><p class="muted">No price data yet for the ${esc(c.grid)} part of Texas.</p>` : "";
+  return `<h3>Power prices, ${esc(p.year)}</h3>` + facts([["ERCOT price area", esc(p.hub)],
+    ["Day-ahead hub average", `$${num(p.dam, 2)}/MWh (on-peak $${num(p.dam_on, 2)})`],
+    ["Real-time hours at or below $0", `${num(p.neg * 100, 1)}%`],
+    [`Load zone (${esc(p.lz)}) real-time average`, `$${num(p.lz_rt, 2)}/MWh`]]) +
+    `<p class="muted">ERCOT hub and load zone prices; a specific node can differ a lot, especially in West Texas.</p>`;
 }
 
 // ---------------------------------------------------------------- parcel
@@ -174,6 +194,12 @@ export function describe(f, lngLat, short = false) {
     return title("Power line", p.name || (p.kvs ? `${p.kvs} kV line` : "Power line")) +
       facts([["Voltage", p.kvs ? `${esc(p.kvs)} kV` : "Not recorded"], ["Operator", esc(p.op)], ["Circuits", esc(p.circuits)]]) +
       `<p class="muted">From OpenStreetMap, mapped by volunteers.</p>`;
+  }
+
+  if (layer === "water-aquifer" || layer === "water-district") {
+    if (short) return p.name;
+    return title(p.kind === "aquifer" ? "Major aquifer" : "Groundwater conservation district", p.name) +
+      (p.kind === "district" ? `<p>Wells inside the district need its permit and follow its pumping limits.</p>` : `<p>One of Texas's nine major aquifers (TWDB). Being over an aquifer does not mean water is available to buy or permit.</p>`);
   }
 
   if (layer === "flood-fill") {

@@ -59,6 +59,10 @@
       <li><b>Downloads are points.</b> A downloaded parcel is one point at the parcel's center with all its numbers. Outlines stay on the map.</li>
     </ul>
 
+    <h2 id="water-prices">Water and power prices</h2>
+    <p><b>Water.</b> Major aquifers and groundwater conservation districts come from the Texas Water Development Board (district boundaries as of November 2019). Each county's water outlook comes from the 2027 State Water Plan: projected demand, and the "need", meaning demand that existing supplies could not meet in a repeat of the worst drought on record, before any new water projects. Inside a groundwater district, wells need the district's permit and follow its pumping limits; outside one, Texas follows the rule of capture. Being over an aquifer does not mean water is available to buy or permit.</p>
+    <p><b>Power prices.</b> ERCOT's day-ahead and real-time prices at its trading hubs and load zones, from ERCOT's yearly price files (2024 to date). Each county gets the hub of the reporting zone ERCOT assigns to queue projects there. Hub prices are roughly what a generator earns, and load zone prices roughly what a large load pays before transmission and other charges. Prices at a specific node can be very different, especially in West Texas, but ERCOT does not publish node locations. Gas prices in the connector are EIA's Henry Hub spot price and the average Texas price paid by power plants.</p>
+
     <h2 id="queue">How queue projects are placed</h2>
     <p>Each grid publishes its queue differently: ERCOT as a monthly Excel report, SPP as a CSV, MISO through a web API and El Paso Electric as a PDF. They are decoded into one table with the same columns (grid, ID, county, MW, fuel, status, expected online date, connection point). Withdrawn projects and projects already running are left out. SPP gives the nearest town rather than the county, so the town is placed with Census boundaries. MISO hides the location of its newest requests, so some MISO projects in Texas are missing. Which grid each county is on comes from where its power plants report (EIA-860), its utilities (EIA-861) and its queue projects; several counties are split between two grids.</p>
     <p>ERCOT's monthly report lists each project's connection point as text, such as "7043 Hays 345kV" or "Tap 345kV 3109 Stryker to 3100 Martin Lake", with no coordinates. Each project is matched to OpenStreetMap substations by name inside its county (then in the area around it), and checked against the voltage. A project that taps a line is placed halfway between the two ends.</p>
@@ -79,11 +83,11 @@
     <ul>
       <li><b>Next: a fatal-flaw report.</b> Pick any site and check it against every public layer (floodplain, wetlands, protected species habitat, airports, nearby homes and schools, slope, pipe distance and size, nearby substations and their queue, ozone rating and offset cost), with a printable report that flags problems. This is the desktop check developers do before paying for field studies. Today's site summary is the start of it.</li>
       <li><b>Later: a due-diligence tracker.</b> Saved candidate sites with a checklist (title, survey, environmental, interconnection, gas supply, permits), status, notes and uploaded studies. It needs logins and a database, so it can't be a static site.</li>
-      <li><b>More data:</b> power and gas prices (ERCOT nodal prices, Waha against Houston Ship Channel), announced data centers and other large loads, rail, road and bridge limits for heavy equipment, water availability, wetlands and habitat in the parcel filters, parcel outlines in the downloads, and automatic data refresh.</li>
+      <li><b>More data:</b> power prices at individual ERCOT nodes and on the SPP, MISO and El Paso grids, West Texas (Waha) and Houston Ship Channel gas prices, announced data centers and other large loads, rail, road and bridge limits for heavy equipment, surface water rights, wetlands and habitat in the parcel filters, parcel outlines in the downloads, and automatic data refresh.</li>
     </ul>
 
     <h2>Credits</h2>
-    <p>Built by Ishaan Madhivanan with public data from EIA, ERCOT, SPP, MISO, El Paso Electric, EPA, TCEQ, the Railroad Commission of Texas, TxGIO, FEMA, the US Census Bureau, FAA, USFWS, USGS, USDA and OpenStreetMap contributors (ODbL). Map drawn with MapLibre GL JS and PMTiles. Nothing here is advice; check everything before you rely on it.</p>
+    <p>Built by Ishaan Madhivanan with public data from EIA, ERCOT, the Texas Water Development Board, SPP, MISO, El Paso Electric, EPA, TCEQ, the Railroad Commission of Texas, TxGIO, FEMA, the US Census Bureau, FAA, USFWS, USGS, USDA and OpenStreetMap contributors (ODbL). Map drawn with MapLibre GL JS and PMTiles. Nothing here is advice; check everything before you rely on it.</p>
   </main>
 
   <script type="module" src="js/about.js"></script>

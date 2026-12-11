@@ -69,6 +69,26 @@ export const getParcels = (region) =>
     return { n, cols };
   });
 
+// Water: county facts, aquifer and district names, and a grid for bare points.
+export const getWater = (region) =>
+  once(`${region.path}/water`, async () => {
+    const w = await getJSON(`${region.path}/water.json`);
+    const buf = await (await fetchAsset(`${region.path}/water_grid.bin`)).arrayBuffer();
+    const g = w.grid, n = g.cols * g.rows, cols = {};
+    for (const c of g.layout) cols[c.name] = new (c.type === "u16" ? Uint16Array : Uint8Array)(buf, c.offset, n);
+    return { ...w, cells: cols };
+  });
+
+export function waterCodesAt(w, lon, lat) {
+  const g = w.grid;
+  const i = Math.floor((lon - g.origin[0]) / g.cell_deg), j = Math.floor((lat - g.origin[1]) / g.cell_deg);
+  if (i < 0 || j < 0 || i >= g.cols || j >= g.rows) return { major: 0, minor: 0, gcd: 0 };
+  const k = j * g.cols + i;
+  return { major: w.cells.major[k], minor: w.cells.minor[k], gcd: w.cells.gcd[k] };
+}
+
+export const getPrices = (region) => getJSON(`${region.path}/prices.json`);
+
 // Owner name and parcel IDs for one parcel, from a small chunk file.
 export async function getParcelText(region, fips, local) {
   const chunk = Math.floor(local / region.text_chunk);

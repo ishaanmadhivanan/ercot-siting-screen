@@ -7,12 +7,13 @@ A free connector that lets Claude answer siting questions from the same public d
 | Tool | What it answers |
 | --- | --- |
 | `describe_data` | What the data covers, sources and dates, limits, privacy rules |
-| `find_parcels` | Parcels of 100+ acres (about 375,000) by grid, size, distance to 20 in+ gas lines and substations (69/138/345 kV), roads, towns, airports, floodplain, owner type, county or area |
-| `site_report` | Everything near one parcel or point: which grid, substations with queue load, gas lines (operator, diameter), plants, ozone and NOx offsets, towns, airports, screening flags |
+| `find_parcels` | Parcels of 100+ acres (about 375,000) by grid, aquifer, groundwater district, size, distance to 20 in+ gas lines and substations (69/138/345 kV), roads, towns, airports, floodplain, owner type, county or area |
+| `site_report` | Everything near one parcel or point: which grid, power prices, water (aquifer, groundwater district, county water-plan shortfall), substations with queue load, gas lines (operator, diameter), plants, ozone and NOx offsets, towns, airports, screening flags |
 | `substations` | Substations by name, county, area or voltage, with the queue projects matched to each |
 | `county_profile` | One county's grid (and whether it is split), 17 siting factors with 0-100 scores (ERCOT screen counties), plants, queue, pipeline operators, parcel counts |
 | `rank_counties` | Rank the 195 counties of the ERCOT county screen with your own factor weights |
 | `queue_projects` | Interconnection queues of every Texas grid (ERCOT, SPP, MISO, El Paso Electric) in one format, by grid, county, fuel, size, area or substation |
+| `power_prices` | ERCOT hub and load zone prices by year (average, on-peak, hours at or below $0) and gas prices (Henry Hub, Texas power plants) |
 
 Owner names are only given for government bodies and registered businesses, as on the website. Individuals', trusts' and estates' names and all addresses are never included.
 
@@ -39,6 +40,8 @@ The data files in `public/data/` are built from the website's data, so refresh t
 
 ```
 python scripts/queues/build_queues.py      (after downloading new queue files, see that script)
+python scripts/prices/build_prices.py      (new ERCOT and EIA price files in data/raw/prices)
+python scripts/water/build_water.py        (TWDB files in data/raw/water)
 python scripts/county_grid.py
 python scripts/web/build_layers.py core
 python scripts/connector/build_data.py

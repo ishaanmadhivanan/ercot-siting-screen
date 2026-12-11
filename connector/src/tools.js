@@ -2,7 +2,7 @@
 
 import {
   getMeta, getRegion, getTable, getCountyIndex, getCounty, getParcels, getParcelText,
-  getPointCell, getPipeCell, ringKeys, getJSON,
+  getPointCell, getPipeCell, ringKeys, getJSON, getWater, waterCodesAt, getPrices,
 } from "./data.js";
 import { milesBetween, milesToLine, pointInRing, round1 } from "./geo.js";
 
@@ -22,6 +22,47 @@ const COLS = {
 const rowObj = (kind, r) => Object.fromEntries(COLS[kind].map((c, i) => [c, r[i]]));
 
 // ------------------------------------------------------------------ shared helpers
+const titleCase = (t) => String(t).toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
+function waterNames(w, codes) {
+  const g = codes.gcd ? w.gcd_list[codes.gcd - 1] : null;
+  return {
+    major_aquifer: codes.major ? w.major_names[codes.major - 1] : null,
+    minor_aquifer: codes.minor ? w.minor_names[codes.minor - 1] : null,
+    groundwater_district: g ? titleCase(g.name) : null,
+  };
+}
+const big = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v >= 0.01));
+function countyWater(w, fips) {
+  const c = w.counties[fips];
+  if (!c) return null;
+  const pct = (v) => (v == null ? null : Math.round(v * 1000) / 10);
+  return {
+    planning_regions: (c.planning_regions || []).map((r) => `${r} (${w.regions[r] || ""})`),
+    demand_acre_feet: { 2030: c.demand_2030_af, 2050: c.demand_2050_af },
+    shortfall_acre_feet: { 2030: c.need_2030_af, 2050: c.need_2050_af },
+    shortfall_pct_of_demand: { 2030: pct(c.need_share_2030), 2050: pct(c.need_share_2050) },
+    shortfall_by_use_2050_acre_feet: { municipal: c.municipal_need_2050_af, manufacturing: c.manufacturing_need_2050_af,
+      steam_electric_power: c.steam_electric_need_2050_af, mining: c.mining_need_2050_af },
+    major_aquifers_share_of_county: big(c.major_aquifers), minor_aquifers_share_of_county: big(c.minor_aquifers),
+    groundwater_districts_share_of_county: Object.fromEntries(Object.entries(big(c.groundwater_districts)).map(([k, v]) => [titleCase(k), v])),
+    note: "Shortfall = the 2027 State Water Plan's projected need in a drought of record before new water projects. Share of county = share of the county's area.",
+  };
+}
+function countyPrices(p, fips, county) {
+  const hub = p.county_hub[fips];
+  if (!hub) return { note: county?.grid && county.grid !== "ERCOT" ? `No price data yet for the ${county.grid} part of Texas.` : "No ERCOT price area found for this county." };
+  const zone = p.hub_zone[hub];
+  const years = Object.keys(p.dam).sort();
+  const pick = (mkt, pt) => Object.fromEntries(years.filter((y) => p[mkt][y]?.[pt]).map((y) => {
+    const s = p[mkt][y][pt];
+    return [y, { avg: s.avg, on_peak: s.on_peak, off_peak: s.off_peak, pct_at_or_below_zero: Math.round(s.share_at_or_below_zero * 1000) / 10, through: s.last_day }];
+  }));
+  return {
+    price_area_hub: hub, load_zone: zone, unit: "$/MWh",
+    day_ahead_hub: pick("dam", hub), real_time_hub: pick("rtm", hub), real_time_load_zone: pick("rtm", zone),
+    note: "Hub prices are roughly what a generator earns; load zone prices are roughly what a large load pays before transmission and other charges. On-peak = weekdays, hour ending 7-22. The county's hub comes from ERCOT's CDR reporting zone. Prices at a specific node can differ a lot from the hub, especially in West Texas.",
+  };
+}
 const GRID_NAME = { ERCOT: "ERCOT", SPP: "the Southwest Power Pool (SPP)", MISO: "MISO", WECC: "El Paso Electric on the western grid (WECC)" };
 function gridText(c) {
   if (!c) return null;
@@ -131,6 +172,7 @@ async function parcelRecord(region, P, i) {
       public_airport: d("dair"),
     },
     floodplain_pct: c.flood_pct[i] === region.parcels.flood_missing ? null : c.flood_pct[i],
+    water: waterNames(await getWater(region), { major: c.aq_major[i], minor: c.aq_minor[i], gcd: c.gcd[i] }),
     google_maps: mapsLink(lat, lon),
   };
   if (ot !== "G" && ot !== "C")
@@ -210,6 +252,16 @@ async function findParcels(a) {
     near = { lat: a.near.lat, lon: a.near.lon, r, dLat: r / 69.05, dLon: r / (69.17 * Math.cos(a.near.lat * Math.PI / 180)) };
   }
   const box = a.bbox?.length === 4 ? a.bbox.map((v) => Math.round(v * 1e5)) : null;
+  const W = await getWater(region);
+  let aqMaj = null, aqMin = null;
+  if (a.aquifer) {
+    const q = String(a.aquifer).toLowerCase();
+    aqMaj = new Set(W.major_names.map((n, k) => (n.toLowerCase().includes(q) ? k + 1 : 0)).filter(Boolean));
+    aqMin = new Set(W.minor_names.map((n, k) => (n.toLowerCase().includes(q) ? k + 1 : 0)).filter(Boolean));
+    if (!aqMaj.size && !aqMin.size) throw new Error(`No aquifer matches "${a.aquifer}". Major: ${W.major_names.join(", ")}. Minor: ${W.minor_names.join(", ")}.`);
+  }
+  const wantMajor = a.over_major_aquifer, wantGcd = a.in_groundwater_district;
+  const amj = c.aq_major, amn = c.aq_minor, gcdc = c.gcd;
   const minAc = a.min_acres ?? 0, maxAc = a.max_acres ?? Infinity;
 
   const lat_e5 = c.lat_e5, lon_e5 = c.lon_e5, acres = c.acres, cty = c.county, ot = c.owner_type, fl = c.flood_pct;
@@ -233,6 +285,9 @@ async function findParcels(a) {
     if (mnAir != null && dair[i] !== M && dair[i] < mnAir) continue;
     if (mxFlood != null && fl[i] !== 255 && fl[i] > mxFlood) continue;
     if (owners && !owners.has(ot[i])) continue;
+    if (aqMaj && !aqMaj.has(amj[i]) && !aqMin.has(amn[i])) continue;
+    if (wantMajor != null && (amj[i] > 0) !== wantMajor) continue;
+    if (wantGcd != null && (gcdc[i] > 0) !== wantGcd) continue;
     if (box && (lon_e5[i] < box[0] || lat_e5[i] < box[1] || lon_e5[i] > box[2] || lat_e5[i] > box[3])) continue;
     if (near) {
       if (Math.abs(lat_e5[i] - nearLat) > dLat || Math.abs(lon_e5[i] - nearLon) > dLon) continue;
@@ -387,6 +442,8 @@ async function siteReport(a) {
       nox_offset_ratio: at.nox_offset_ratio ?? null,
       nox_offset_cost_per_tpy: at.nox_offset_cost_per_tpy ?? null,
     },
+    water: null,
+    power_prices: null,
     surroundings: {
       nearest_town_center: nearest(pts.towns, lat, lon, () => true, 1, reach)[0] || null,
       nearest_public_airport: nearest(pts.airports, lat, lon, (x) => x.use === "Public", 1, reach)[0] || null,
@@ -394,6 +451,12 @@ async function siteReport(a) {
       search_note: `Towns (measured to a point inside the town) and airports are searched within about ${reach} miles; null means none that close.${parcel ? " For distances from the parcel edge to a town boundary, see parcel.miles_to." : ""}`,
     },
   };
+
+  const [W, PR] = await Promise.all([getWater(region), getPrices(region)]);
+  const here = parcel ? parcel.water : waterNames(W, waterCodesAt(W, lon, lat));
+  report.water = { at_site: here, at_site_note: parcel ? "Read at the parcel's center." : "Read from a 2 km grid; check boundaries near a district or aquifer edge.",
+    county: countyWater(W, county.fips) };
+  report.power_prices = countyPrices(PR, county.fips, county);
 
   // Flags use the parcel's edge distances when there is a parcel, else distances from the point.
   const pm = parcel?.miles_to;
@@ -419,6 +482,11 @@ async function siteReport(a) {
   if (county.grid && county.grid !== "ERCOT")
     flags.push(`County's main grid is ${county.grid}, not ERCOT: interconnection runs through ${GRID_NAME[county.grid] || county.grid}.`);
   if (!county.ozone && !at.ozone_classification) flags.push("Ozone status not in this data for this county; check EPA's Green Book.");
+  const cw = report.water.county;
+  if (cw?.shortfall_pct_of_demand?.[2050] >= 10)
+    flags.push(`County water plan projects a ${cw.shortfall_pct_of_demand[2050]}% shortfall by 2050 in a drought: plan for water supply early (or dry cooling).`);
+  if (!here.major_aquifer && !here.minor_aquifer) flags.push("No mapped aquifer under the site: groundwater supply is unlikely; look for surface water or a utility contract.");
+  if (here.groundwater_district) flags.push(`Inside ${here.groundwater_district}: wells need its permit and follow its pumping limits.`);
   report.screening_flags = flags;
   report.flag_note = "Flags use this connector's rule-of-thumb thresholds for a first screen. They are not regulatory determinations.";
   return report;
@@ -490,6 +558,8 @@ async function countyProfile(a) {
     interconnection_queue_by_fuel: Object.fromEntries(Object.entries(cty.queue_by_fuel || {}).map(([f, [k, mw]]) => [f, { projects: k, mw }])),
     largest_gas_pipeline_operators: (cty.top_pipe_operators || []).map(([op, miles, diam]) => ({ operator: op, miles, largest_diameter_in: diam })),
     parcels_100ac_plus: cty.parcel_stats || null,
+    water: countyWater(await getWater(region), cty.fips),
+    power_prices: countyPrices(await getPrices(region), cty.fips, cty),
     floodplain_mapped: cty.flood_mapped,
   };
 }
@@ -596,13 +666,16 @@ export const TOOLS = [
     name: "find_parcels",
     title: "Find land parcels by siting criteria",
     description:
-      "Search every land parcel of 100+ acres in Texas (about 375,000, all counties but Donley) by grid (ERCOT, SPP, MISO, WECC), size, distance to gas transmission pipelines and substations by voltage, roads, towns, airports, floodplain share, owner type, county or area. Returns the number of matches, where they are, and the top parcels with distances, owner type, business or government owner names, parcel IDs for the county appraisal district, and map links. Use for questions like 'find 500-acre sites within 2 miles of a 345 kV substation and a 20-inch gas line'.",
+      "Search every land parcel of 100+ acres in Texas (about 375,000, all counties but Donley) by grid (ERCOT, SPP, MISO, WECC), size, distance to gas transmission pipelines and substations by voltage, roads, towns, airports, floodplain share, owner type, aquifer, groundwater district, county or area. Returns the number of matches, where they are, and the top parcels with distances, owner type, business or government owner names, parcel IDs for the county appraisal district, and map links. Use for questions like 'find 500-acre sites within 2 miles of a 345 kV substation and a 20-inch gas line'.",
     inputSchema: {
       type: "object",
       properties: {
         state: STATE_PROP,
         counties: { type: "array", items: { type: "string" }, description: "County names or 5-digit FIPS codes." },
         grid: { type: "string", enum: GRIDS, description: "Only counties whose main grid is this one." },
+        aquifer: { type: "string", description: "Only parcels over this aquifer (major or minor; part of the name is enough, e.g. 'Ogallala', 'Edwards-Trinity')." },
+        over_major_aquifer: { type: "boolean", description: "true: only parcels over one of Texas's nine major aquifers; false: only parcels not over one." },
+        in_groundwater_district: { type: "boolean", description: "true: only parcels inside a groundwater conservation district (pumping needs its permit); false: only outside one." },
         near: NEAR,
         bbox: { type: "array", items: { type: "number" }, description: "[west, south, east, north] in degrees." },
         min_acres: { type: "number" },
@@ -628,7 +701,7 @@ export const TOOLS = [
     name: "site_report",
     title: "Screening report for one site",
     description:
-      "Everything near one site: nearest substations at 69, 138 and 345 kV with their interconnection-queue load, nearest gas transmission lines (operator, diameter, interstate), power plants within 10 miles, county queue, which grid the county is on, ozone status and NOx offset cost, nearest town and airports, and screening flags. Give a parcel_id from find_parcels (adds acres, owner type and floodplain share) or a lat/lon.",
+      "Everything near one site: nearest substations at 69, 138 and 345 kV with their interconnection-queue load, nearest gas transmission lines (operator, diameter, interstate), power plants within 10 miles, county queue, which grid the county is on, power prices for the area, water (aquifer, groundwater district, county water-plan shortfall), ozone status and NOx offset cost, nearest town and airports, and screening flags. Give a parcel_id from find_parcels (adds acres, owner type and floodplain share) or a lat/lon.",
     inputSchema: {
       type: "object",
       properties: { state: STATE_PROP, parcel_id: { type: "string", description: "Like 48389-102." }, lat: { type: "number" }, lon: { type: "number" } },
@@ -662,7 +735,7 @@ export const TOOLS = [
     name: "county_profile",
     title: "County siting profile",
     description:
-      "One Texas county's grid (ERCOT, SPP, MISO or WECC, and whether it is split), siting factors (gas pipe miles, grid capacity, queue, land, ozone, population) with 0-100 scores for the 195 counties in the ERCOT screen, operating and proposed plants by fuel, queue by fuel, largest pipeline operators, and parcel counts.",
+      "One Texas county's grid (ERCOT, SPP, MISO or WECC, and whether it is split), siting factors (gas pipe miles, grid capacity, queue, land, ozone, population), power prices, water supply outlook, with 0-100 scores for the 195 counties in the ERCOT screen, operating and proposed plants by fuel, queue by fuel, largest pipeline operators, and parcel counts.",
     inputSchema: { type: "object", properties: { state: STATE_PROP, county: { type: "string" } }, required: ["county"] },
     annotations: READ_ONLY,
     handler: countyProfile,
@@ -707,4 +780,34 @@ export const TOOLS = [
     annotations: READ_ONLY,
     handler: queueProjects,
   },
+  {
+    name: "power_prices",
+    title: "Wholesale power and gas prices",
+    description:
+      "ERCOT wholesale power prices by hub and load zone for each year since 2024 (average, weekday on-peak and off-peak, share of hours at or below $0), and natural gas prices (Henry Hub spot; average Texas price paid by power plants). Use to compare regions or to see what a plant might earn or a large load might pay. For one site's price area, use site_report or county_profile.",
+    inputSchema: { type: "object", properties: { state: STATE_PROP, market: { type: "string", enum: ["day_ahead", "real_time"], default: "day_ahead" } } },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    handler: powerPrices,
+  },
 ];
+
+async function powerPrices(a) {
+  const region = await getRegion(a.state);
+  const p = await getPrices(region);
+  const mkt = a.market === "real_time" ? "rtm" : "dam";
+  const out = {};
+  for (const [y, pts] of Object.entries(p[mkt]).sort()) {
+    out[y] = Object.fromEntries(Object.entries(pts).filter(([k]) => /^(HB_(WEST|NORTH|SOUTH|HOUSTON|PAN|HUBAVG)|LZ_(WEST|NORTH|SOUTH|HOUSTON))$/.test(k))
+      .map(([k, s]) => [k, { avg: s.avg, on_peak: s.on_peak, off_peak: s.off_peak, pct_at_or_below_zero: Math.round(s.share_at_or_below_zero * 1000) / 10, through: s.last_day }]));
+  }
+  const counties = {};
+  for (const h of Object.values(p.county_hub)) counties[h] = (counties[h] || 0) + 1;
+  return {
+    market: mkt === "dam" ? "ERCOT day-ahead" : "ERCOT real-time", unit: "$/MWh", by_year: out,
+    counties_per_hub: counties,
+    gas: p.gas,
+    notes: ["HB_ = trading hub (what a generator roughly earns); LZ_ = load zone (roughly what a large load pays before transmission and other charges).",
+      "No prices yet for the SPP, MISO or El Paso parts of Texas.",
+      "West Texas (Waha) and Houston Ship Channel gas prices are sold by price reporters and are not included; Waha has often traded well below Henry Hub."],
+  };
+}

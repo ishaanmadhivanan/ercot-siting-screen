@@ -97,6 +97,18 @@ export const LAYERS = [
     date: (m) => m.fema,
   },
   {
+    id: "water", group: "Constraints", label: "Water: aquifers and groundwater districts", on: false,
+    source: { type: "vector", url: pm("water") }, sourceLayer: "water",
+    layers: [
+      { id: "water-aquifer", type: "fill", filter: ["==", ["get", "kind"], "aquifer"], paint: { "fill-color": "#3a9bd9", "fill-opacity": 0.22 } },
+      { id: "water-district", type: "line", filter: ["==", ["get", "kind"], "district"], paint: { "line-color": "#0b5e8e", "line-width": 1.4, "line-dasharray": [2, 1.5] } },
+    ],
+    click: ["water-aquifer", "water-district"],
+    legend: [["fill", "#3a9bd9", 0.3, "Major aquifer", ["==", get("kind"), "aquifer"]], ["line", "#0b5e8e", 2, "Groundwater conservation district", ["==", get("kind"), "district"]]],
+    src: "Texas Water Development Board: major aquifers; groundwater conservation districts (November 2019 boundaries). County water outlook in each county's details comes from the 2027 State Water Plan.",
+    date: () => "TWDB",
+  },
+  {
     id: "wetlands", group: "Constraints", label: "Wetlands", on: false,
     source: { type: "raster", tileSize: 512, minzoom: 10,
       tiles: ["https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png32&transparent=true&layers=show:0&f=image"],
