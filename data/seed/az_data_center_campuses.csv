@@ -1,0 +1,14 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+tract_buckeye,Buckeye Technology Park,Tract,,Maricopa,Buckeye,,,1800,1.8 GW at full build; $20B,Not stated,Planned,2026-12,https://dcmap.us/states/arizona/,An earlier $14B Tract plan was withdrawn after a rezoning fight; this is the revised site near the Buckeye airport.
+hassayampa,Hassayampa Ranch campus,Arizona Land Consulting,,Maricopa,Buckeye,,,1500,1.5 GW reported (another tracker says 3.5 GW at full build),Not stated,Planned,2026-12,https://dcmap.us/states/arizona/,
+spacex_cochise,Cochise County campus,SpaceX,,Cochise,Willcox,,,6000,6 GW expected demand at full build-out,Not stated,Proposed,2026-11,https://datacentercensus.com/us/arizona,
+beale_project_blue,Project Blue,Beale Infrastructure,Amazon Web Services,Pima,Tucson,,,286,286 MW (TEP's one contracted data center),Tucson Electric Power,Under construction,2026-05,https://datacentercensus.com/us/arizona,Trackers disagree: one lists the AWS tie-in as cancelled.
+novva_borealis,Project Borealis (Mesa campus),Novva Data Centers,,Maricopa,Mesa,,,300,"300 MW on 160 acres, two phases over a decade; $3B",Not stated,Under construction,2026-10,https://malachi.energy/data-centers/arizona,Water-free cooling.
+msft_goodyear_south,Goodyear South,Microsoft,,Maricopa,Goodyear,,,285,Tracker capacity,Not stated,Under construction,2026-12,https://cleanview.co/data-centers/arizona,
+edgecore_mesa,Phoenix Mesa campus,EdgeCore,,Maricopa,Mesa,,,258,Operating capacity (tracker),Not stated,Operating,2026-12,https://cleanview.co/data-centers/arizona,
+stream_goodyear,Goodyear campus (PHXA),Stream Data Centers,,Maricopa,Goodyear,,,480,"480 MW full campus, seven buildings on 157 acres",Not stated,Operating (Phoenix I and II) and expanding,2026-10,https://brightlio.com/data-centers-in-arizona/,
+compass_goodyear,Goodyear campus,Compass Datacenters,,Maricopa,Goodyear,,,212,212 MW,Not stated,Under construction,2026-12,https://datacentercensus.com/us/arizona,
+prime_avondale,Prime Phoenix campus,Prime Data Centers,,Maricopa,Avondale,,,240,240 MW,Not stated,Under construction,2026-05,https://datacentercensus.com/us/arizona,
+qts_phx2,Phoenix 2 (PHX2) campus,QTS,,Maricopa,Phoenix,,,210,210 MW for the whole campus,Not stated,Operating,2026-05,https://arizonaai.com/data-centers,
+luckett_marana,Luckett Road campus,Not stated,,Pima,Marana,,,1500,1.5 GW expected demand at full build,Not stated,Proposed,2026-05,https://arizonaai.com/data-centers,
+huntley_page,Page campus,Huntley LLC,,Coconino,Page,,,1000,About 1 GW (tracker estimate),Not stated,Planned,2026-12,https://dcmap.us/states/arizona/,

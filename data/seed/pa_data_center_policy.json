@@ -1,0 +1,36 @@
+{
+ "policy": [
+  {
+   "date": "2026-03-13",
+   "event": "PPL Electric rate case settlement filed with a large-load tariff: data centers and other large loads sign agreements of at least 10 years with protections for other customers.",
+   "source": "https://www.cbinsights.com/company/ppl-1"
+  },
+  {
+   "date": "2026-05-12",
+   "event": "Public Utility Commission final order on a voluntary model tariff for interconnecting and serving customers over 50 MW, as guidance for the state's electric distribution companies.",
+   "source": "https://www.klgates.com/thought-leadership/Pennsylvania-Public-Utility-Commission-Adopts-Model-Interconnection-Tariff-for-Large-Load-Customers-5-29-2026"
+  },
+  {
+   "date": "2026-10-02",
+   "event": "Pennsylvania's Consumer Advocate filed a complaint at the PUC over PPL's large-load rules; on October 15 Governor Shapiro's administration petitioned to join.",
+   "source": "https://www.newshound.news/pittsburgh/topics/data-centers-power-grid"
+  }
+ ],
+ "large_load": {
+  "note": "PPL Electric (eastern and central Pennsylvania) publishes the largest pipeline; PECO also reports large data center growth. PJM discounted PPL's forecast heavily.",
+  "points": [
+   {
+    "as_of": "2026-09",
+    "gw": 31.8,
+    "what": "PPL data center pipeline in advanced planning through 2032; more than 11 GW under signed service agreements and more than 6.5 GW under construction",
+    "source": "https://lehighdaily.com/data-centers-drive-ppls-31-8-gw-pipeline-as-puc-sees-industrial-power-up-51-a-year/"
+   },
+   {
+    "as_of": "2026-10",
+    "gw": 5,
+    "what": "PJM's 2030 incremental peak for PPL after cutting more than 8 GW from PPL's large-load adjustment",
+    "source": "https://www.puc.pa.gov/pcdocs/1956828.pdf"
+   }
+  ]
+ }
+}

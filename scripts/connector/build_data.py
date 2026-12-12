@@ -137,6 +137,7 @@ FRESH = {
     "Floodplain": (540, 31, ["fema:{st}"]),
     "Floodplain share": (540, 31, ["fema:{st}"]),
     "Power prices": (75, 31, ["prices:iso"]),
+    "Data centers": (120, 0, []),
 }
 MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 
@@ -593,6 +594,14 @@ def main() -> None:
                          + (f" Counties in utility areas with no public wholesale price: {nopr}." if (nopr := len([f for f in pj.get('county_notes', {})
                                                                                                                     if f not in pj['county_points']])) else "")})
             region["note"] = region["note"].replace("No water, power-price or data-center layers yet", "Power prices by county; no water or data-center layers yet")
+        if (WEB / "datacenters.json").exists():                 # scripts/datacenters/build_datacenters.py <st>
+            dcj = json.loads((WEB / "datacenters.json").read_text())
+            region["datasets"].append({
+                "layer": "Data centers", "source": "Hand-compiled campus list (one source per campus: trackers, company and news reports); "
+                                                   "PeeringDB facilities; dated state policy timeline and utility large-load figures",
+                "as_of": dcj["sources"].get("as_of"), "notes": dcj["sources"]["campuses"]})
+            region["note"] = (region["note"].replace("no water or data-center layers yet", "data-center campuses and policy; no water layer yet")
+                              .replace("No water, power-price or data-center layers yet", "Data-center campuses and policy; no water or power-price layers yet"))
     else:
         # prices and data centers built by scripts/states/oh/build_prices_oh.py and scripts/datacenters/build_datacenters.py oh
         prices = json.loads((WEB / "prices.json").read_text())

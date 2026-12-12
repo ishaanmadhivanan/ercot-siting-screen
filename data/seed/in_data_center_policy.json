@@ -1,0 +1,46 @@
+{
+ "policy": [
+  {
+   "date": "2025-02-19",
+   "event": "IURC approved I&M's large-load tariff settlement (Cause 46097) with Amazon, Microsoft, Google and the Citizens Action Coalition.",
+   "source": "https://www.naseo.org/Data/Sites/1/media/tknaseo/webinar-11-data-center-webinar-series.pdf"
+  },
+  {
+   "date": "2025-05-06",
+   "event": "HEA 1007 became law: large-load customers must commit to cover at least 80% of costs of power plants built to serve them, and utilities get an expedited generation resource plan process.",
+   "source": "https://www.bondbuyer.com/news/indiana-counties-response-to-data-centers-reflects-broader-political-risk"
+  },
+  {
+   "date": "2026-03-12",
+   "event": "HB 1210 signed: data centers approved locally after June 30, 2026 pay local governments up to 1 cent per dollar of their sales-tax exemption. The state's sales and use tax exemption itself stays (no cap, no sunset).",
+   "source": "https://parcelandgrid.com/data-centers/"
+  },
+  {
+   "date": "2026-06-17",
+   "event": "IURC order (Cause 46322) on NIPSCO and NIPSCO GenCo's contract and power purchase agreement to serve Amazon Data Services; NIPSCO GenCo owns plants for large loads so existing customers do not pay for them.",
+   "source": "https://parcelandgrid.com/data-centers/"
+  },
+  {
+   "date": "2026-10-07",
+   "event": "First HEA 1007 approval: AES Indiana serving Google's 390 MW load with solar plus two batteries.",
+   "source": "https://www.naseo.org/Data/Sites/1/media/tknaseo/webinar-11-data-center-webinar-series.pdf"
+  }
+ ],
+ "large_load": {
+  "note": "Indiana's utilities (I&M in PJM; NIPSCO, AES Indiana, Duke and CenterPoint in MISO) do not publish one statewide total.",
+  "points": [
+   {
+    "as_of": "2026-11",
+    "gw": 3,
+    "what": "capacity to be added by NIPSCO GenCo for large-load customers",
+    "source": "https://www.eei.org/-/media/Project/EEI/Documents/Issues%20and%20Policy/List%20of%20Large%20Customer%20Projects%20and%20Tariffs"
+   },
+   {
+    "as_of": "2026-11",
+    "gw": 1.3,
+    "what": "large-load growth expected per year this decade (statewide peak about 19 GW)",
+    "source": "https://www.naseo.org/Data/Sites/1/media/tknaseo/webinar-11-data-center-webinar-series.pdf"
+   }
+  ]
+ }
+}

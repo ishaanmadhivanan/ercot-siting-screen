@@ -1,0 +1,40 @@
+{
+ "policy": [
+  {
+   "date": "2019",
+   "event": "Data Center Investment Program: state tax incentives for qualifying data centers (bipartisan law signed in 2019).",
+   "source": "https://capitolnewsillinois.com/news/gov-jb-pritzker-to-suspend-tax-breaks-for-data-centers-urging-more-discussion/"
+  },
+  {
+   "date": "2026-03-19",
+   "event": "Illinois Commerce Commission approved ComEd's revised large-load tariff: security deposits from $1 million for 50 to 200 MW, plus $500,000 per additional 100 MW.",
+   "source": "https://www.marvellawpc.com/illinois-data-center-incentives-pause.html"
+  },
+  {
+   "date": "2026-04-23",
+   "event": "ICC opened an investigation into ratepayer protections for large loads (eight-month schedule, decision around the end of 2026).",
+   "source": "https://www.genloop.energy/insights/data-center-rulebook/illinois"
+  },
+  {
+   "date": "2026-06-05",
+   "event": "Governor Pritzker paused new Data Center Investment Program agreements from July 1, 2026, after the POWER Act (water, energy and cost rules for data centers) failed in the spring session.",
+   "source": "https://capitolnewsillinois.com/news/gov-jb-pritzker-to-suspend-tax-breaks-for-data-centers-urging-more-discussion/"
+  },
+  {
+   "date": "2026-12-03",
+   "event": "Fall veto session ended without passing the POWER Act; negotiations continue toward the January lame-duck session.",
+   "source": "https://insideclimatenews.org/news/04122026/illinois-power-act-stalls/"
+  }
+ ],
+ "large_load": {
+  "note": "ComEd (northern Illinois, PJM). Ameren Illinois (MISO, downstate) does not publish a comparable figure.",
+  "points": [
+   {
+    "as_of": "2026-11",
+    "gw": 28,
+    "what": "ComEd large-load pipeline: more than 75 projects seeking over 28 GW, against a 24 GW record peak",
+    "source": "https://www.genloop.energy/insights/data-center-rulebook/illinois"
+   }
+  ]
+ }
+}

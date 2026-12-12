@@ -1,0 +1,52 @@
+{
+ "policy": [
+  {
+   "date": "2025-06",
+   "event": "APS rate case asked for an increase of more than 45% for its extra high load factor class (data centers and other very large, steady users) and for formula rates.",
+   "source": "https://www.aps.com/en/Utility/Company-wide-Events-and-Messages/Data_Centers_How_Were_Protecting_Customers_While_Planning-for_Big_Energy_Needs"
+  },
+  {
+   "date": "2026-04-16",
+   "event": "Arizona Corporation Commission workshop on large loads and data centers: APS and SRP said customer interest exceeds near-term capacity; TEP reported one contracted data center (286 MW) and an 8 to 10 GW speculative queue.",
+   "source": "https://servercountry.org/power/arizona/"
+  },
+  {
+   "date": "2026-06-04",
+   "event": "HB 2756 signed: utilities file semiannual interconnection reports, and the Commission may order a cost-of-service study and set service terms for new extra high load factor customers.",
+   "source": "https://computelaw.blog/power/arizona-grid-corporation-commission-rules-ai-data-centers/"
+  },
+  {
+   "date": "2026-08-12",
+   "event": "Commission approved a streamlined large-load service agreement process for six electric cooperatives so existing members do not pay for new transmission for data centers.",
+   "source": "https://parcelandgrid.com/data-centers/"
+  },
+  {
+   "date": "2026-08-27",
+   "event": "Closing briefs in the APS rate case: parties told the Commission APS has been unable to commit to serve any new large-load customer since January 1, 2024; APS asks for a mandatory data center tariff with load commitments and collateral. A decision is due by December 31, 2026.",
+   "source": "https://pacificsoftwareventures.com/newsroom/aps-arizona-data-center-power-commitment-commercial-real-estate"
+  }
+ ],
+ "large_load": {
+  "note": "APS, SRP and TEP; figures from Arizona Corporation Commission proceedings as reported.",
+  "points": [
+   {
+    "as_of": "2026-04",
+    "gw": 7.0,
+    "what": "SRP: 59 large-load customers already served, nearly 7,000 MW combined",
+    "source": "https://servercountry.org/power/arizona/"
+   },
+   {
+    "as_of": "2026-04",
+    "gw": 10.6,
+    "what": "planned additional data center load in Arizona (more than 10,600 MW), on top of about 2,000 MW operating",
+    "source": "https://servercountry.org/power/arizona/"
+   },
+   {
+    "as_of": "2026",
+    "gw": 19,
+    "what": "APS: requests from extra-large customers (more than 19,000 MW)",
+    "source": "https://www.ashbornpartners.com/blogaz-data-centers"
+   }
+  ]
+ }
+}

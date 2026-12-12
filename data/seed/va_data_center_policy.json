@@ -1,0 +1,51 @@
+{
+ "policy": [
+  {
+   "date": "2025-11-25",
+   "event": "State Corporation Commission created a GS-5 rate class for customers of 25 MW or more in Dominion's biennial review, effective January 1, 2027: covered customers pay at least 85% of contracted distribution and transmission demand and 60% of generation demand.",
+   "source": "https://openratebase.com/large-load-tariff-tracker/va"
+  },
+  {
+   "date": "2026-03-31",
+   "event": "Court of Appeals of Virginia unanimously upheld the ruling that voided the Prince William Digital Gateway rezonings (public notice failures).",
+   "source": "https://www.potomaclocal.com/2026/07/03/qts-withdraws-supreme-court-appeal-ending-proposed-digital-gateway-data-center-project/"
+  },
+  {
+   "date": "2026-06-29",
+   "event": "Governor Spanberger signed the 2026-28 budget (HB 30, passed June 22): the data center sales and use tax exemption stays, and a new energy consumption tax of $0.011 per kWh applies to data centers, capped at $600 million a year. Effective July 1, 2026.",
+   "source": "https://www.datacenterbans.com/state/virginia"
+  },
+  {
+   "date": "2026-07-02",
+   "event": "QTS withdrew its Supreme Court petition, ending the Prince William Digital Gateway.",
+   "source": "https://www.potomaclocal.com/2026/07/03/qts-withdraws-supreme-court-appeal-ending-proposed-digital-gateway-data-center-project/"
+  },
+  {
+   "date": "2026-09-18",
+   "event": "Executive Order 22 set up a Data Center Accountability Framework and named the Eastern Virginia Groundwater Management Area a cooling-water scarcity area.",
+   "source": "https://www.datacenterbans.com/state/virginia"
+  },
+  {
+   "date": "2026-10-15",
+   "event": "Dominion's 2026 Integrated Resource Plan update (SCC Case PUR-2026-00163): about 25,000 MW of large-load delivery point requests through 2031 and about 12,000 MW of data center capacity under contract in Virginia.",
+   "source": "https://energynewsbeat.co/electrical-generation/dominions-plan-adds-39-gw-of-power-your-bill-adds-103-a-month/"
+  }
+ ],
+ "large_load": {
+  "note": "Dominion Energy Virginia (PJM DOM zone). Other Virginia utilities (Appalachian Power, co-ops) do not publish comparable totals.",
+  "points": [
+   {
+    "as_of": "2026-02",
+    "gw": 25,
+    "what": "large-load delivery point requests with connection dates through 2031",
+    "source": "https://energynewsbeat.co/electrical-generation/dominions-plan-adds-39-gw-of-power-your-bill-adds-103-a-month/"
+   },
+   {
+    "as_of": "2026-10",
+    "gw": 12,
+    "what": "data center capacity under contract in Dominion's Virginia territory",
+    "source": "https://energynewsbeat.co/electrical-generation/dominions-plan-adds-39-gw-of-power-your-bill-adds-103-a-month/"
+   }
+  ]
+ }
+}

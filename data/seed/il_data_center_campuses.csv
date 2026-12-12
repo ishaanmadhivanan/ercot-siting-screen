@@ -1,0 +1,11 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+joliet_tech,Joliet Technology Center,Hillwood Development / PowerHouse Data Centers,,Will,Joliet,,,1800,1.8 GW reported,ComEd,Planned,2026-12,https://dcmap.us/states/illinois/,
+meta_dekalb,DeKalb campus,Meta,,DeKalb,DeKalb,,,240,240 MW online (largest operating campus in Illinois),ComEd,Operating,2026-12,https://cleanview.co/data-centers/illinois,
+cyrusone_aurora,Aurora campus (Diehl Road),CyrusOne,,DuPage,Aurora,,,167,Operating capacity (tracker),ComEd,Operating,2026-12,https://cleanview.co/data-centers/illinois,
+msft_northlake,Northlake (CH1),Microsoft,,Cook,Northlake,,,158,Operating capacity (tracker),ComEd,Operating,2026-12,https://cleanview.co/data-centers/illinois,
+dlr_elk_grove,Elk Grove Village campus,Digital Realty,,Cook,Elk Grove Village,,,107,Operating capacity (tracker),ComEd,Operating,2026-12,https://cleanview.co/data-centers/illinois,
+prime_ord01,Elk Grove Village campus (ORD01),Prime Data Centers,,Cook,Elk Grove Village,,,96,Operating capacity (tracker),ComEd,Operating and expanding,2026-12,https://cleanview.co/data-centers/illinois,
+equinix_minooka,xScale Minooka campus,Equinix,,Kendall,Minooka,,,,200 to 999 MW (tracker range),ComEd,Under construction,2026-12,https://cleanview.co/data-centers/illinois,
+compass_hoffman,Hoffman Estates campus (former Sears headquarters),Compass Datacenters,,Cook,Hoffman Estates,,,500,500 MW; $10B,ComEd,Under construction,2026-08,https://michaelbommarito.com/wiki/datacenters/geography/states/illinois/,
+ta_ord01,ORD01 (Elk Grove Village),TA Realty,,Cook,Elk Grove Village,,,250,250 MW,ComEd,Under construction,2026-08,https://morethanjustparks.com/data-center-tracker/state/illinois,
+msft_hoffman,Hoffman Estates (CHI05-07),Microsoft,,Cook,Hoffman Estates,,,93,Operating capacity (tracker),ComEd,Operating,2026-12,https://cleanview.co/data-centers/illinois,

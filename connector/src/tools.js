@@ -938,7 +938,7 @@ export const TOOLS = [
     name: "data_centers",
     title: "Data center campuses, network hubs and data-center policy",
     description:
-      "Announced, under-construction and large operating data center campuses in Texas or Ohio (developer, tenant, MW, power plan, status, one source link each), carrier-neutral interconnection facilities as a stand-in for fiber access, large-load totals (ERCOT for Texas, AEP Ohio for Ohio), and a dated timeline of state policy actions on data centers (Texas energization and permit pauses; AEP Ohio's data center tariff, Ohio HB 15). Filter by county or by distance from a point.",
+      "Announced, under-construction and large operating data center campuses in Texas, Ohio, Virginia, Georgia, Arizona, Pennsylvania, Illinois and Indiana (developer, tenant, MW, power plan, status, one source link each), carrier-neutral interconnection facilities as a stand-in for fiber access, utility large-load totals (ERCOT, AEP Ohio, Dominion, Georgia Power, APS/SRP, PPL, ComEd, Indiana utilities), and a dated timeline of state policy actions on data centers (tariffs for large loads, tax exemptions and pauses, court rulings, new laws). Filter by county or by distance from a point.",
     inputSchema: { type: "object", properties: {
       state: STATE_PROP, county: { type: "string" }, near: NEAR, min_mw: { type: "number" },
       include: { type: "array", items: { type: "string", enum: ["campuses", "facilities", "policy", "large_load"] }, description: "Default: all." },

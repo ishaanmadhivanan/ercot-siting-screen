@@ -1,0 +1,36 @@
+{
+ "policy": [
+  {
+   "date": "2025",
+   "event": "Georgia PSC rules for new loads over 100 MW: Georgia Power may require custom contracts with minimum bills and long terms, reviewed by the PSC, so other customers do not pay for the build-out. By late 2025 Georgia Power had signed 29 large-load commitments and filed nearly 2 GW of new contracts under these rules.",
+   "source": "https://computelaw.blog/power/georgia-power-psc-data-center-rules/"
+  },
+  {
+   "date": "2025-12-19",
+   "event": "PSC voted 5-0 to certify 9,885 MW of new generation for Georgia Power (five new gas plants plus contracts), mostly to serve data centers, with Georgia Power backstopping the cost for 2029 to 2031.",
+   "source": "https://rax.ae/knowledge-center/articles/georgia-power-large-load-rules-data-centers-100-mw.html"
+  },
+  {
+   "date": "2026-01",
+   "event": "Two newly elected commissioners who had criticized the plan joined the PSC, days after the certification vote.",
+   "source": "https://aidatacenterinsights.substack.com/p/atlanta-georgia-ground-zero-for-who"
+  }
+ ],
+ "large_load": {
+  "note": "Georgia Power, which serves 156 of Georgia's 159 counties. Pipeline figures are prospective customers, not contracts.",
+  "points": [
+   {
+    "as_of": "2025",
+    "gw": 34,
+    "what": "pipeline of projects seeking service (more than 34 GW)",
+    "source": "https://computelaw.blog/power/georgia-power-psc-data-center-rules/"
+   },
+   {
+    "as_of": "2025-12",
+    "gw": 2,
+    "what": "new large-load contracts filed under the PSC rules (nearly 2 GW)",
+    "source": "https://computelaw.blog/power/georgia-power-psc-data-center-rules/"
+   }
+  ]
+ }
+}

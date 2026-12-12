@@ -1,0 +1,14 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+qts_fayetteville,Fayetteville campus (Microsoft Fairwater Atlanta),QTS,Microsoft,Fayette,Fayetteville,,,591,Tracker capacity for the campus,Georgia Power,Operating (Fairwater began operating October 2025),2026-12,https://cleanview.co/data-centers/georgia,615-acre campus along Highway 54.
+qts_atlanta_metro,Atlanta-Metro campus,QTS,,Fulton,Atlanta,,,443,Operating capacity (tracker),Georgia Power,Operating,2026-12,https://cleanview.co/data-centers/georgia,
+meta_stanton_springs,Stanton Springs campus,Meta,,Newton,Social Circle,,,384,Tracker capacity,Georgia Power,Operating and expanding,2026-12,https://cleanview.co/data-centers/georgia,
+google_douglas,Douglas County campus,Google,,Douglas,Lithia Springs,,,326,Tracker capacity,Georgia Power,Operating (since 2003),2026-12,https://cleanview.co/data-centers/georgia,
+aws_butts,Butts County campus,Amazon Web Services,,Butts,Jackson,,,,200 to 999 MW (tracker range),Georgia Power,Under construction; PILOT payments start 2027,2026-12,https://cleanview.co/data-centers/georgia,Part of AWS's $11B Georgia plan with Douglas County.
+aws_douglas,Douglas County campus,Amazon Web Services,,Douglas,Douglasville,,,786,Tracker estimate; $5B,Georgia Power,Planned,2026-08,https://servercountry.org/data/states/georgia/,
+msft_east_point,East Point campus,Microsoft,,Fulton,East Point,,,324,Tracker estimate; $1.8B,Georgia Power,Under construction,2026-08,https://servercountry.org/data/states/georgia/,
+msft_union_city,Union City campus,Microsoft,,Fulton,Union City,,,202,Tracker estimate; $1.8B,Georgia Power,Under construction,2026-08,https://servercountry.org/data/states/georgia/,
+msft_rome,"Rome campus (three buildings, Huffaker Road)",Microsoft,,Floyd,Rome,,,422,422 MW,Georgia Power,Announced,2026-10,https://www.apollotechnical.com/data-centers-in-georgia/,
+qts_blakely,Blakely campus,QTS,,Early,Blakely,,,1500,"1,500 MW peak connected load",Not stated,Planned,2026-12,https://dcmap.us/states/georgia/,
+atlas_sassy,Project Sassy,Atlas Development,,Floyd,Rome,,,504,504 MW reported,Not stated,Planned,2026-12,https://dcmap.us/states/georgia/,
+dcblox_atlanta_west,Atlanta West campus (three data centers),DC BLOX,,Douglas,Lithia Springs,,,200,200 MW,Georgia Power,Operating,2026-10,https://www.apollotechnical.com/data-centers-in-georgia/,
+qts_augusta,Augusta campus,QTS,,Richmond,Augusta,,,,Not stated,Georgia Power,Under construction,2026-09,https://datacentercensus.com/us/georgia,

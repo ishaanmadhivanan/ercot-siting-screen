@@ -1,0 +1,13 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+aws_new_carlisle,New Carlisle campus (Project Rainier),Amazon Web Services,Anthropic,St. Joseph,New Carlisle,,,2200,"2.2 GW at full build; $11B; 1,200 acres",NIPSCO and I&M,Partly operating; under construction,2026-12,https://servercountry.org/data/states/indiana/,
+aws_hobart,Hobart campus,Amazon Web Services,,Lake,Hobart,,,2400,2.4 GW planned; $15B,NIPSCO (NIPSCO GenCo),Approved locally (2026),2026-08,https://servercountry.org/data/states/indiana/,
+meta_lebanon,Lebanon campus (LEAP district),Meta,,Boone,Lebanon,,,1000,Designed for 1 GW; $10B,Not stated,Under construction (groundbreaking February 2026),2026-11,https://datacentercensus.com/us/indiana,
+google_fort_wayne,Fort Wayne campus (Project Zodiac),Google,,Allen,Fort Wayne,,,285,285 MW (another tracker: 1.2 GW at full build); $2B,I&M (AEP),Operating since November 2024; construction continues,2026-09,https://servercountry.org/data/states/indiana/,
+msft_laporte,La Porte campus,Microsoft,,LaPorte,La Porte,,,538,538 MW,NIPSCO,Under construction,2026-08,https://servercountry.org/data/states/indiana/,
+msft_granger,Granger campus,Microsoft,,St. Joseph,Granger,,,1000,1 GW proposed,I&M (AEP),Proposed,2026-11,https://www.datacenter.fyi/state/in,
+google_monrovia,Morgan County campus (Monrovia),Google,,Morgan,Monrovia,,,390,390 MW load (AES Indiana filing),AES Indiana: solar plus two batteries under HEA 1007,Under construction,2026-10,https://www.naseo.org/Data/Sites/1/media/tknaseo/webinar-11-data-center-webinar-series.pdf,
+meta_jeffersonville,Jeffersonville campus,Meta,,Clark,Jeffersonville,,,,"200 to 999 MW (tracker range); about 700,000 sq ft",Not stated,Nearing completion (February 2026),2026-12,https://cleanview.co/data-centers/indiana,
+fluidstack_new_lebanon,New Lebanon campus,Next Frontier,Fluidstack,Sullivan,,,,430,430 MW; $5.7B,Not stated,Planned,2026-08,https://servercountry.org/data/states/indiana/,
+sabey_decatur,Decatur Technology Park,Sabey Data Centers,,Marion,Indianapolis,,,250,250 MW,AES Indiana,Approved,2026-09,https://datacentercensus.com/us/indiana,
+dlr_kokomo,Kokomo campus,Digital Realty,,Howard,Kokomo,,,1500,About 1.5 GW proposed,Not stated,Proposed,2026-10,https://bitcoinversus.tech/2026/10/28/top-3-indiana-data-center-power-projects-2026/,
+google_franklin_twp,Franklin Township campus (Indianapolis),Google,,Marion,Indianapolis,,,,Not stated,AES Indiana,Cancelled (September 2025),2025-09,https://datacentercensus.com/us/indiana,
