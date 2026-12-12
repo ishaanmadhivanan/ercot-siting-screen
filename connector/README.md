@@ -1,6 +1,6 @@
 # ERCOT siting connector (for Claude)
 
-A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers all 254 Texas counties (ERCOT plus the parts of Texas on the SPP, MISO and western grids) and all 88 Ohio counties (PJM). Both states have parcels, substations, the interconnection queue, plants, gas pipelines, ozone status, floodplain share, power and gas prices, and data-center campuses and policy. Texas also has pipe diameters, water and county scores; Ohio's pipelines come from EIA's map without diameters, and its power prices are annual PJM zone averages rather than hourly. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
+A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers 12 states: all of Texas (ERCOT plus the SPP, MISO and western parts), Ohio, Indiana, Wisconsin, North Carolina, West Virginia, Mississippi, Arkansas, Florida, Montana, North Dakota and Utah. Every state has parcels of 100+ acres with distances to gas pipelines, substations, roads, towns and airports, floodplain share, substations with queue load (PJM, MISO and SPP queues), plants, the grid or utility balancing authority serving each county, and ozone status. Texas also has pipe diameters, water, power prices, data-center campuses and county scores; Ohio has power prices and data centers. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
 
 ## Tools
 
@@ -53,6 +53,10 @@ python scripts/states/oh/build_oh.py; python scripts/states/oh/build_oh.py parce
 python scripts/states/oh/build_prices_oh.py   (PJM market monitor PDFs, EIA files, HIFLD territories; see its header)
 python scripts/datacenters/build_datacenters.py oh
 python scripts/connector/build_data.py oh       (Ohio)
+python scripts/states/fetch_state.py <st> all   (other states, repeat until done; settings in scripts/states/config.py)
+python scripts/states/extract_osm_state.py <st>
+python scripts/states/build_state.py <st>; python scripts/states/build_state.py <st> parcels
+python scripts/connector/build_data.py <st>
 cd connector
 npx wrangler deploy
 ```

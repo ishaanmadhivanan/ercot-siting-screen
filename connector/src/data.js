@@ -34,11 +34,13 @@ export const getMeta = () => getJSON("meta.json");
 export async function getRegion(state = "TX") {
   const meta = await getMeta();
   const s = String(state || "TX").toUpperCase();
-  const region = meta.regions.find((r) => r.state === s);
-  if (!region) {
+  const lite = meta.regions.find((r) => r.state === s);
+  if (!lite) {
     const have = meta.regions.map((r) => r.state).join(", ");
     throw new Error(`No data for state "${s}" yet. Covered so far: ${have}.`);
   }
+  // meta.json holds a light entry per state; the full one (cell lists, county list, parcel layout) is in <st>/_region.json.
+  const region = lite.fips2 ? await getJSON(`${lite.path}/_region.json`) : lite;
   if (!region._sets) region._sets = { point: new Set(region.point_cells), pipe: new Set(region.pipe_cells) };
   return region;
 }
@@ -102,11 +104,21 @@ export async function getParcelText(region, fips, local) {
 export const cellKey = (region, lon, lat, di = 0, dj = 0) =>
   `${Math.floor(lon / region.cell_deg) + di}_${Math.floor(lat / region.cell_deg) + dj}`;
 
-export const getPointCell = (region, key) =>
-  region._sets.point.has(key) ? getJSON(`${region.path}/cells/${key}.json`) : Promise.resolve({});
+// Newer builds group cells into blocks of region.block x region.block cells per file (one file = {cell key: content}).
+const blockKey = (region, key) => {
+  const [i, j] = key.split("_").map(Number);
+  return `${Math.floor(i / region.block)}_${Math.floor(j / region.block)}`;
+};
+async function getCell(region, dir, key, empty) {
+  if (!region._sets[dir === "cells" ? "point" : "pipe"].has(key)) return empty;
+  if (!region.block) return getJSON(`${region.path}/${dir}/${key}.json`);
+  const blk = await getJSON(`${region.path}/${dir}/${blockKey(region, key)}.json`);
+  return blk[key] ?? empty;
+}
 
-export const getPipeCell = (region, key) =>
-  region._sets.pipe.has(key) ? getJSON(`${region.path}/pipes/${key}.json`) : Promise.resolve([]);
+export const getPointCell = (region, key) => getCell(region, "cells", key, {});
+
+export const getPipeCell = (region, key) => getCell(region, "pipes", key, []);
 
 // Keys of the cells in a square ring (ring 0 = the cell itself).
 export function ringKeys(region, lon, lat, ring) {

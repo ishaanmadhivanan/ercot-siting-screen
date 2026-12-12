@@ -16,6 +16,7 @@ trust or estate names and no addresses.
 
     python scripts/connector/build_data.py          # Texas (from the website build)
     python scripts/connector/build_data.py oh       # Ohio (from scripts/states/oh/build_oh.py)
+    python scripts/connector/build_data.py in       # any state in scripts/states/config.py (from scripts/states/build_state.py)
 
 Each state writes its files and a _region.json under connector/public/data/<state>/;
 meta.json is then assembled from every state's _region.json.
@@ -26,6 +27,7 @@ import csv
 import glob
 import json
 import math
+import shutil
 import sys
 import zipfile
 from pathlib import Path
@@ -40,7 +42,11 @@ WEB = REPO / "web" / "data" if STATE == "tx" else REPO / "data" / "processed" / 
 RAWWEB = REPO / "data" / "raw" / "web"
 OUT = REPO / "connector" / "public" / "data"
 SOUT = OUT / STATE
-PLACES_ZIP = {"tx": RAWWEB / "cb_2023_48_place_500k.zip", "oh": REPO / "data/raw/oh/web/cb_2023_39_place_500k.zip"}[STATE]
+sys.path.insert(0, str(REPO / "scripts/states"))
+from config import STATES, QUEUES, QUEUE_GAPS  # noqa: E402
+CFG = STATES.get(STATE, {})
+PLACES_ZIP = {"tx": RAWWEB / "cb_2023_48_place_500k.zip", "oh": REPO / "data/raw/oh/web/cb_2023_39_place_500k.zip"}.get(STATE) or \
+    REPO / f"data/raw/{STATE}/web/cb_2023_{CFG.get('fips')}_place_500k.zip"
 
 
 def pipe_features():
@@ -60,7 +66,8 @@ def pipe_features():
                        1 if p.get("typepipe") == "Interstate" else 0, "")
 PROC = REPO / "data" / "processed"
 CELL = 0.25         # degrees, grid cell for pipelines and point layers (about 17 by 15 miles)
-TEXT_CHUNK = 256    # parcels per owner/ID text file
+TEXT_CHUNK = 1024   # parcels per owner/ID text file
+BLOCK = 4           # cells per block side: one file holds BLOCK x BLOCK grid cells (keeps the Worker under 20,000 files)
 OWNER_CODES = ["G", "C", "T", "I", "U"]   # government, company, trust/estate, individual, not listed
 MISSING16 = 65535
 
@@ -72,12 +79,90 @@ def dump(path: Path, obj) -> int:
     return len(s.encode())
 
 
+def write_blocks(sub: str, cells: dict) -> int:
+    """Grid cells grouped into blocks of BLOCK x BLOCK cells, one file per block: {cell key: content}."""
+    d = SOUT / sub
+    if d.exists():
+        shutil.rmtree(d)
+    blocks = {}
+    for k, v in cells.items():
+        i, j = map(int, k.split("_"))
+        blocks.setdefault(f"{math.floor(i / BLOCK)}_{math.floor(j / BLOCK)}", {})[k] = v
+    return sum(dump(d / f"{b}.json", v) for b, v in blocks.items())
+
+
+HEAVY = ("pipe_cells", "point_cells", "county_fips", "county_names", "parcels")
+
+
+def lite(r: dict) -> dict:
+    """meta.json keeps only what is needed to pick a state and describe it; the Worker loads <st>/_region.json for the rest."""
+    out = {k: v for k, v in r.items() if k not in HEAVY}
+    out["fips2"] = r["county_fips"][0][:2]
+    out["n_parcels"] = r["parcels"]["n"]
+    return out
+
+
 def r5(x):
     return None if x is None else round(float(x), 5)
 
 
+def generic_region(am, counties, n, layout, n_text, fips_list, pcells, point_cells) -> dict:
+    """Region entry for states built by scripts/states/build_state.py (config.py)."""
+    P = CFG["parcels"]; name = CFG["name"]
+    gcount = {}
+    for c in counties:
+        gcount[c["grid"] or "not listed"] = gcount.get(c["grid"] or "not listed", 0) + 1
+    gnames = am.get("grid_names", {})
+    grid_txt = ", ".join(f"{k} ({gnames.get(k, k)}) {v}" if k not in ("PJM", "MISO", "SPP") else f"{k} {v}"
+                         for k, v in sorted(gcount.items(), key=lambda kv: -kv[1]))
+    qs = QUEUES.get(STATE, [])
+    n_flood = sum(1 for c in counties if c.get("flood_mapped"))
+    return {
+        "state": CFG["abbr"], "path": STATE, "name": name,
+        "grid_operators": sorted({c["grid"] for c in counties if c["grid"]} | {g for c in counties for g in c.get("grids", [])}),
+        "grid_names": gnames,
+        "note": (f"All {len(counties)} {name} counties; main grid by county: {grid_txt}. Parcels of 100+ acres in {n_text} counties from {P['source']}. "
+                 "Gas pipelines come from EIA's national map without diameters, so 20-inch-plus distances are blank. "
+                 f"Floodplain share is computed in the {n_flood} counties with a countywide FEMA digital map. "
+                 + (f"Interconnection queue: {', '.join(qs)} requests in {name}. " if qs else "No interconnection queue data. ")
+                 + (QUEUE_GAPS.get(STATE, "") + " " if QUEUE_GAPS.get(STATE) else "")
+                 + (CFG.get("owner_note", "") + " " if CFG.get("owner_note") else "")
+                 + "No water, power-price or data-center layers yet, and no county 0-100 scores."),
+        "parcels": {"n": n, "min_acres": 100, "layout": layout, "owner_codes": OWNER_CODES,
+                    "missing_u16": MISSING16, "distance_scale": 0.1, "flood_missing": 255},
+        "county_fips": fips_list, "county_names": [c["name"] for c in counties],
+        "cell_deg": CELL, "block": BLOCK, "text_chunk": TEXT_CHUNK, "pipe_cells": sorted(pcells), "point_cells": point_cells,
+        "layers": {"pipe_diameter": False, "water": False, "prices": False, "datacenters": False, "flood": True, "county_scores": False},
+        "owner_office": CFG["owner_office"],
+        "datasets": [
+            {"layer": "Parcels of 100+ acres", "source": P["source"], "as_of": "2026-12",
+             "notes": "Acres recomputed in an equal-area projection; shapes generalized to about 5 m by the server. Distances from the parcel edge, in miles."
+                      + (" " + CFG["owner_note"] if CFG.get("owner_note") else "")},
+            {"layer": "Gas transmission pipelines", "source": "EIA natural gas interstate and intrastate pipelines (via US DOT/BTS)", "as_of": am.get("pipes"),
+             "notes": "Route, operator, interstate or intrastate. No diameter, capacity or pressure; operator names are as of 2020."},
+            {"layer": "Substations and power lines", "source": f"OpenStreetMap (Geofabrik {name} extract)", "as_of": am.get("osm"),
+             "notes": "Voltage where tagged; volunteer-mapped, gaps in small substations."},
+            {"layer": "Interconnection queue", "source": "; ".join({"PJM": "PJM planning queues (PlanningQueues.xml, transitionProjects.xml)",
+                                                                   "MISO": "MISO interconnection queue (misoenergy.org giqueue API)",
+                                                                   "SPP": "SPP active generation interconnection requests"}[g] for g in qs) or "none",
+             "as_of": "; ".join(f"{k} {v}" for k, v in sorted((am.get("queue_as_of") or {}).items())),
+             "notes": ("Requests still in progress in " + name + ", matched to substations by name and voltage. " if qs else "")
+                      + QUEUE_GAPS.get(STATE, "")},
+            {"layer": "Grid by county", "source": "EIA-861 2025 utility service territories and each utility's balancing authority; EIA-860 plant balancing authorities",
+             "as_of": "2025", "notes": "Main grid = balancing authority with the most operating plant capacity in the county, else the largest utility's. Every grid present is listed; split counties need a check with the local utility."},
+            {"layer": "Power plants", "source": "EIA Form 860", "as_of": str(am.get("eia"))},
+            {"layer": "Airports", "source": "FAA", "as_of": am.get("airports")},
+            {"layer": "Ozone nonattainment", "source": "EPA Green Book", "as_of": "2026-11-30"},
+            {"layer": "Towns", "source": "US Census Bureau places, 2023", "as_of": "2023"},
+            {"layer": "Floodplain", "source": "FEMA National Flood Hazard Layer, special flood hazard areas (1% annual chance)", "as_of": "2026-12",
+             "notes": "Share of each parcel in the floodplain. Counties without a countywide digital FEMA map are left blank, not treated as dry."},
+        ],
+        "queue_match": am.get("queue_match"),
+    }
+
+
 def state_region(am, counties, n, layout, n_text, fips_list, pcells, point_cells, prices) -> dict:
-    """Region entry for states built by scripts/states/<st>/ (Ohio so far)."""
+    """Region entry for Ohio (scripts/states/oh/)."""
     assert STATE == "oh"
     return {
         "state": "OH", "path": STATE, "grid_operators": ["PJM"],
@@ -88,7 +173,7 @@ def state_region(am, counties, n, layout, n_text, fips_list, pcells, point_cells
         "parcels": {"n": n, "min_acres": 100, "layout": layout, "owner_codes": OWNER_CODES,
                     "missing_u16": MISSING16, "distance_scale": 0.1, "flood_missing": 255},
         "county_fips": fips_list, "county_names": [c["name"] for c in counties],
-        "cell_deg": CELL, "text_chunk": TEXT_CHUNK, "pipe_cells": sorted(pcells), "point_cells": point_cells,
+        "cell_deg": CELL, "block": BLOCK, "text_chunk": TEXT_CHUNK, "pipe_cells": sorted(pcells), "point_cells": point_cells,
         "layers": {"pipe_diameter": False, "water": False, "prices": True, "datacenters": True, "flood": True, "county_scores": False},
         "owner_office": "County Auditor",
         "datasets": [
@@ -214,7 +299,10 @@ def main() -> None:
             arr = np.asarray(vals, dtype=dt)
             layout.append({"name": name, "type": typ, "offset": off})
             chunks.append(arr.tobytes()); off += arr.nbytes
+    SOUT.mkdir(parents=True, exist_ok=True)
     (SOUT / "parcels.bin").write_bytes(b"".join(chunks))
+    if (SOUT / "parcel_text").exists():
+        shutil.rmtree(SOUT / "parcel_text")
     sizes["parcels.bin"] = off
     for fips, t in text.items():
         for k in range(0, len(t["pid"]), TEXT_CHUNK):
@@ -284,9 +372,7 @@ def main() -> None:
         towns.append([nm, "census-designated place" if lsad == "57" else "city or town", r5(pt.y), r5(pt.x)])
     for r in towns:
         put("towns", r[3], r[2], r)
-    for k, v in cells.items():
-        sizes.setdefault("cells/*", 0)
-        sizes["cells/*"] += dump(SOUT / "cells" / f"{k}.json", v)
+    sizes["cells/*"] = write_blocks("cells", cells)
     point_cells = sorted(cells)
     sizes["towns.json"] = dump(SOUT / "towns.json", {"columns": ["name", "kind", "lat", "lon"], "rows": towns})
 
@@ -310,9 +396,7 @@ def main() -> None:
                     for j in range(math.floor(y0 / CELL), math.floor(y1 / CELL) + 1):
                         pcells.setdefault(f"{i}_{j}", []).append(seg)
     sizes["pipe_operators.json"] = dump(SOUT / "pipe_operators.json", ops)
-    for k, segs in pcells.items():
-        sizes.setdefault("pipes/*", 0)
-        sizes["pipes/*"] += dump(SOUT / "pipes" / f"{k}.json", segs)
+    sizes["pipes/*"] = write_blocks("pipes", pcells)
 
     # ---------------------------------------------------------------- county summaries (so a county question reads one small file)
     acres_arr = np.asarray(cols_i32["acres"]); cty_arr = np.asarray(cols_u16["county"])
@@ -356,7 +440,7 @@ def main() -> None:
             "parcels": {"n": n, "min_acres": 100, "layout": layout, "owner_codes": OWNER_CODES,
                         "missing_u16": MISSING16, "distance_scale": 0.1, "flood_missing": 255},
             "county_fips": fips_list, "county_names": [c["name"] for c in counties],
-            "cell_deg": CELL, "text_chunk": TEXT_CHUNK, "pipe_cells": sorted(pcells), "point_cells": point_cells,
+            "cell_deg": CELL, "block": BLOCK, "text_chunk": TEXT_CHUNK, "pipe_cells": sorted(pcells), "point_cells": point_cells,
             "datasets": [
                 {"layer": "Parcels of 100+ acres", "source": "TxGIO StratMap Land Parcels (county appraisal districts)",
                  "as_of": f"parcel files {vint[0][:4]}-{vint[-1][:4]}" if vint else "2025",
@@ -394,23 +478,31 @@ def main() -> None:
         }
         region["layers"] = {"pipe_diameter": True, "water": True, "prices": True, "datacenters": True, "flood": True, "county_scores": True}
         region["owner_office"] = "County Appraisal District"
+    elif STATE != "oh":
+        region = generic_region(am, counties, n, layout, len(text), fips_list, pcells, point_cells)
+        for f in ("prices.json", "datacenters.json"):           # layers added later per state
+            if (WEB / f).exists():
+                sizes[f] = dump(SOUT / f, json.loads((WEB / f).read_text()))
+                region["layers"]["prices" if f == "prices.json" else "datacenters"] = True
     else:
         # prices and data centers built by scripts/states/oh/build_prices_oh.py and scripts/datacenters/build_datacenters.py oh
         prices = json.loads((WEB / "prices.json").read_text())
         sizes["prices.json"] = dump(SOUT / "prices.json", prices)
         sizes["datacenters.json"] = dump(SOUT / "datacenters.json", json.loads((WEB / "datacenters.json").read_text()))
         region = state_region(am, counties, n, layout, len(text), fips_list, pcells, point_cells, prices)
+    bb = [min(s_["bbox"][0] for s_ in shapes), min(s_["bbox"][1] for s_ in shapes), max(s_["bbox"][2] for s_ in shapes), max(s_["bbox"][3] for s_ in shapes)]
+    region["bbox"] = [r5(v) for v in bb]
     dump(SOUT / "_region.json", region)
     regions = [json.loads(p.read_text()) for p in sorted(OUT.glob("*/_region.json"))]
     dump(OUT / "meta.json", {
-        "name": "Siting connector (Texas and Ohio)", "built": am.get("built"), "version": 3,
+        "name": f"Siting connector ({len(regions)} states: {', '.join(r['state'] for r in regions)})", "built": am.get("built"), "version": 4,
         "website": "https://ishaanmadhivanan.github.io/ercot-siting-screen/",
         "privacy": "Owner names are given only for government bodies and registered businesses. Individuals', trusts' and estates' names and all addresses are never included; use the parcel ID with the county office that keeps property records.",
         "limits": ["Screening only, not due diligence.",
                    "Cannot confirm grid capacity: grid operators' detailed models are restricted.",
                    "Cannot confirm gas supply, pressure or capacity on a pipeline.",
                    "Cannot confirm that land is for sale, its price or its zoning."],
-        "regions": regions})
+        "regions": [lite(r) for r in regions]})
     total = sum(sizes.values())
     print(json.dumps(sizes, indent=1)); print("parcels:", n, "total bytes:", total)
 

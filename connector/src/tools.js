@@ -9,8 +9,8 @@ import { milesBetween, milesToLine, pointInRing, round1 } from "./geo.js";
 const OWNER_LABEL = { G: "government", C: "company", T: "trust_or_estate", I: "individual", U: "not_listed" };
 const OWNER_FROM_LABEL = Object.fromEntries(Object.entries(OWNER_LABEL).map(([k, v]) => [v, k]));
 const KV_COL = { 69: "ds69", 138: "ds138", 345: "ds345" };
-const STATE_PROP = { type: "string", description: "Two-letter state code: TX (all 254 counties; ERCOT, SPP, MISO and western grids) or OH (all 88 counties; PJM). Optional when a point, parcel ID or county name already says which state." };
-const GRIDS = ["ERCOT", "SPP", "MISO", "WECC", "PJM"];
+const STATE_LIST = "TX, OH, IN, WI, NC, WV, MS, AR, FL, MT, ND, UT";
+const STATE_PROP = { type: "string", description: `Two-letter state code, one of ${STATE_LIST}. Optional when a point, parcel ID or county name already says which state; needed for county names that exist in several states (Washington, Jefferson, Franklin...).` };
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 // Column order of rows inside grid cells (same as the build script).
 const COLS = {
@@ -84,10 +84,11 @@ function countyPrices(p, fips, county) {
   };
 }
 const GRID_NAME = { ERCOT: "ERCOT", SPP: "the Southwest Power Pool (SPP)", MISO: "MISO", WECC: "El Paso Electric on the western grid (WECC)" };
-function gridText(c) {
+function gridText(c, region) {
   if (!c) return null;
   const all = c.grids || [];
-  return { main: c.grid || null, all_in_county: all, split_county: all.length > 1 };
+  const names = region?.grid_names ? Object.fromEntries(all.filter((g) => region.grid_names[g] && region.grid_names[g] !== g).map((g) => [g, region.grid_names[g]])) : undefined;
+  return { main: c.grid || null, all_in_county: all, split_county: all.length > 1, names: names && Object.keys(names).length ? names : undefined };
 }
 function mapsLink(lat, lon) {
   return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
@@ -102,19 +103,24 @@ function appraisalSearch(countyName, office = "County Appraisal District") {
 async function pickRegion(a) {
   if (a.state) return getRegion(a.state);
   const meta = await getMeta();
-  const regs = await Promise.all(meta.regions.map((r) => getRegion(r.state)));
+  const lites = meta.regions;
   if (a.parcel_id) {
-    const r = regs.find((x) => x.county_fips[0].slice(0, 2) === String(a.parcel_id).slice(0, 2));
-    if (r) return r;
+    const r = lites.find((x) => x.fips2 === String(a.parcel_id).slice(0, 2));
+    if (r) return getRegion(r.state);
   }
   const pt = a.near || (a.lat != null && a.lon != null ? { lat: a.lat, lon: a.lon } : null);
-  if (pt) for (const r of regs) if (await countyAt(r, pt.lat, pt.lon)) return r;
+  if (pt) {
+    const inBox = lites.filter((r) => !r.bbox || (pt.lon >= r.bbox[0] && pt.lat >= r.bbox[1] && pt.lon <= r.bbox[2] && pt.lat <= r.bbox[3]));
+    for (const l of inBox) { const r = await getRegion(l.state); if (await countyAt(r, pt.lat, pt.lon)) return r; }
+    throw new Error(`That point (${pt.lat}, ${pt.lon}) is outside the states covered (${STATE_LIST}).`);
+  }
   const names = a.counties?.length ? a.counties : a.county ? [a.county] : [];
   if (names.length) {
     const hits = [];
-    for (const r of regs) { try { await resolveCounty(r, names[0]); hits.push(r); } catch { /* not in this state */ } }
-    if (hits.length > 1) throw new Error(`"${names[0]}" is a county name in ${hits.map((r) => r.state).join(" and ")}; pass state.`);
+    for (const l of lites) { const r = await getRegion(l.state); try { await resolveCounty(r, names[0]); hits.push(r); } catch { /* not in this state */ } }
+    if (hits.length > 1) throw new Error(`"${names[0]}" is a county name in ${hits.map((r) => r.state).join(", ")}; pass state.`);
     if (hits.length) return hits[0];
+    throw new Error(`No county named "${names[0]}" in the states covered (${STATE_LIST}).`);
   }
   return getRegion("TX");
 }
@@ -200,7 +206,7 @@ async function parcelRecord(region, P, i) {
   const rec = {
     parcel_id: `${fips}-${local}`,
     county: county?.name,
-    grid: gridText(county),
+    grid: gridText(county, region),
     acres: c.acres[i],
     owner_type: OWNER_LABEL[ot],
     owner_name: ot === "G" || ot === "C" ? text.owner || null : null,
@@ -229,22 +235,22 @@ async function parcelRecord(region, P, i) {
 }
 
 // ------------------------------------------------------------------ tool: describe_data
-async function describeData() {
+async function describeData(a = {}) {
   const meta = await getMeta();
+  const want = a.state ? String(a.state).toUpperCase() : null;
+  if (want && !meta.regions.some((r) => r.state === want)) throw new Error(`No data for state "${want}". Covered: ${STATE_LIST}.`);
+  const full = (r) => ({
+    state: r.state, name: r.name || (r.state === "TX" ? "Texas" : r.state === "OH" ? "Ohio" : r.state),
+    grid_operators: r.grid_operators, grid_names: r.grid_names, note: r.note,
+    parcels: { count: r.n_parcels ?? r.parcels?.n, min_acres: 100 }, layers: r.layers, owner_office: r.owner_office,
+    queue_match_quality: r.queue_match, datasets: r.datasets,
+  });
   return {
-    name: meta.name,
-    built: meta.built,
-    website: meta.website,
-    privacy: meta.privacy,
-    limits: meta.limits,
-    regions: meta.regions.map((r) => ({
-      state: r.state,
-      grid_operators: r.grid_operators,
-      note: r.note,
-      parcels: { count: r.parcels.n, min_acres: r.parcels.min_acres },
-      queue_match_quality: r.queue_match,
-      datasets: r.datasets,
-    })),
+    name: meta.name, built: meta.built, website: meta.website, privacy: meta.privacy, limits: meta.limits,
+    regions: want ? meta.regions.filter((r) => r.state === want).map(full)
+      : meta.regions.map((r) => ({ state: r.state, name: full(r).name, parcels: full(r).parcels.count, grid_operators: r.grid_operators,
+        layers: Object.entries(r.layers || {}).filter(([, v]) => v).map(([k]) => k) })),
+    detail_note: want ? undefined : "Call describe_data with state for that state's sources, dates and gaps.",
     owner_types: Object.values(OWNER_LABEL),
   };
 }
@@ -268,7 +274,8 @@ async function findParcels(a) {
   }
   if (a.grid) {
     const g = String(a.grid).toUpperCase();
-    if (!GRIDS.includes(g)) throw new Error(`grid must be one of ${GRIDS.join(", ")}.`);
+    const known = new Set([...(region.grid_operators || []), "ERCOT", "SPP", "MISO", "PJM", "WECC"]);
+    if (!known.has(g)) throw new Error(`grid for ${region.state} must be one of ${[...known].join(", ")}.`);
     const { list } = await getCountyIndex(region);
     const inGrid = new Set(list.filter((x) => x.grid === g).map((x) => region.county_fips.indexOf(x.fips)).filter((k) => k >= 0));
     countySet = countySet ? new Set([...countySet].filter((k) => inGrid.has(k))) : inGrid;
@@ -448,7 +455,7 @@ async function siteReport(a) {
   } else {
     checkLatLon(lat, lon);
     fips = await countyAt(region, lat, lon);
-    if (!fips) throw new Error("That point is outside the states covered so far (Texas and Ohio).");
+    if (!fips) throw new Error(`That point is outside the states covered so far (${STATE_LIST}).`);
   }
 
   const [county, pts, subs345, lng, pipes] = await Promise.all([
@@ -471,7 +478,7 @@ async function siteReport(a) {
 
   const at = county.attributes || {};
   const report = {
-    location: { lat, lon, county: county.name, county_fips: county.fips, grid: gridText(county), google_maps: mapsLink(lat, lon) },
+    location: { lat, lon, county: county.name, county_fips: county.fips, grid: gridText(county, region), google_maps: mapsLink(lat, lon) },
     parcel,
     grid: {
       nearest_substations: substations,
@@ -546,6 +553,8 @@ async function siteReport(a) {
     flags.push(`County is split between grids (${county.grids.join(", ")}): confirm with the local utility which grid serves this site.`);
   if (region.state === "TX" && county.grid && county.grid !== "ERCOT")
     flags.push(`County's main grid is ${county.grid}, not ERCOT: interconnection runs through ${GRID_NAME[county.grid] || county.grid}.`);
+  if (region.state !== "TX" && county.grid && !["PJM", "MISO", "SPP"].includes(county.grid))
+    flags.push(`County's main grid is ${region.grid_names?.[county.grid] || county.grid} (${county.grid}), a utility outside the organized markets: interconnection is through that utility's own queue, which is not in this data.`);
   if (!county.ozone && !at.ozone_classification) flags.push("Ozone status not in this data for this county; check EPA's Green Book.");
   const cw = report.water.county;
   if (cw?.shortfall_pct_of_demand?.[2050] >= 10)
@@ -613,7 +622,7 @@ async function countyProfile(a) {
     score_0_100: cty.scores?.[k] ?? null, better: mIdx.get(k)?.better_direction || null, category: mIdx.get(k)?.category || null,
   }));
   return {
-    county: cty.name, fips: cty.fips, grid: gridText(cty), population: cty.pop, square_miles: cty.sqmi,
+    county: cty.name, fips: cty.fips, grid: gridText(cty, region), population: cty.pop, square_miles: cty.sqmi,
     ozone_status: cty.ozone,
     attributes: cty.attributes,
     factors,
@@ -708,7 +717,7 @@ async function queueProjects(a) {
     })),
     notes: [
       `Sources: ${qds?.source || "grid operators' interconnection queues"} (as of ${qds?.as_of || "see describe_data"}). Most queued projects are never built.`,
-      "MISO hides the location of its newest requests until later, so some MISO projects in Texas are missing.",
+      "MISO hides the location of its newest requests until later, so some MISO projects are missing.",
       "location_confidence 'none' means the connection point could not be placed; those projects sit at the county center.",
     ],
   };
@@ -725,8 +734,8 @@ export const TOOLS = [
   {
     name: "describe_data",
     title: "What data this connector has",
-    description: "Coverage, sources, data dates, limits and privacy rules of the siting data. Call this first when unsure what can be answered, and to cite sources and dates.",
-    inputSchema: { type: "object", properties: {} },
+    description: "Coverage, sources, data dates, limits and privacy rules of the siting data. Without state: the 12 states covered and which layers each has. With state: that state's sources, dates and known gaps. Call this when unsure what can be answered, and to cite sources and dates.",
+    inputSchema: { type: "object", properties: { state: STATE_PROP } },
     annotations: READ_ONLY,
     handler: describeData,
   },
@@ -734,13 +743,13 @@ export const TOOLS = [
     name: "find_parcels",
     title: "Find land parcels by siting criteria",
     description:
-      "Search every land parcel of 100+ acres in Texas (about 375,000) or Ohio (about 35,500) by grid, size, distance to gas transmission pipelines and substations by voltage, roads, towns, airports, floodplain share, owner type, aquifer, groundwater district, county or area. Returns the number of matches, where they are, and the top parcels with distances, owner type, business or government owner names, parcel IDs for the county appraisal district, and map links. Use for questions like 'find 500-acre sites within 2 miles of a 345 kV substation and a 20-inch gas line'. Pipe diameters and water exist for Texas only so far; floodplain share exists for both states where FEMA has a countywide digital map.",
+      "Search every land parcel of 100+ acres in one state (Texas about 375,000; Montana and North Dakota about 220,000 each; Ohio 35,000; see describe_data) by grid, size, distance to gas transmission pipelines and substations by voltage, roads, towns, airports, floodplain share, owner type, aquifer, groundwater district, county or area. Returns the number of matches, where they are, and the top parcels with distances, owner type, business or government owner names, parcel IDs for the county appraisal district, and map links. Use for questions like 'find 500-acre sites within 2 miles of a 345 kV substation and a 20-inch gas line'. Pipe diameters and water exist for Texas only; floodplain share exists wherever FEMA has a countywide digital map. Owner names are missing in Indiana and North Dakota (owner type from the property class only).",
     inputSchema: {
       type: "object",
       properties: {
         state: STATE_PROP,
         counties: { type: "array", items: { type: "string" }, description: "County names or 5-digit FIPS codes." },
-        grid: { type: "string", enum: GRIDS, description: "Only counties whose main grid is this one." },
+        grid: { type: "string", description: "Only counties whose main grid is this one: ERCOT, SPP, MISO, PJM, WECC (El Paso, Texas), or a utility balancing-authority code outside the organized markets (e.g. DUK, CPLE, FPL, TVA, SOCO, PACE, NWMT; see describe_data with state)." },
         aquifer: { type: "string", description: "Only parcels over this aquifer (major or minor; part of the name is enough, e.g. 'Ogallala', 'Edwards-Trinity')." },
         over_major_aquifer: { type: "boolean", description: "true: only parcels over one of Texas's nine major aquifers; false: only parcels not over one." },
         in_groundwater_district: { type: "boolean", description: "true: only parcels inside a groundwater conservation district (pumping needs its permit); false: only outside one." },
@@ -803,7 +812,7 @@ export const TOOLS = [
     name: "county_profile",
     title: "County siting profile",
     description:
-      "One Texas county's grid (ERCOT, SPP, MISO or WECC, and whether it is split), siting factors (gas pipe miles, grid capacity, queue, land, ozone, population), power prices, water supply outlook, with 0-100 scores for the 195 counties in the ERCOT screen, operating and proposed plants by fuel, queue by fuel, largest pipeline operators, and parcel counts.",
+      "One county's grid (main grid, every grid or utility balancing authority present, and whether it is split), siting factors (gas pipe miles, queue, land, ozone, population), power prices and water where available, 0-100 scores for the 195 Texas counties in the ERCOT screen, operating and proposed plants by fuel, queue by fuel, largest pipeline operators, and parcel counts.",
     inputSchema: { type: "object", properties: { state: STATE_PROP, county: { type: "string" } }, required: ["county"] },
     annotations: READ_ONLY,
     handler: countyProfile,
@@ -830,13 +839,13 @@ export const TOOLS = [
     name: "queue_projects",
     title: "Interconnection queue projects",
     description:
-      "Search the generation interconnection queues of every grid in Texas (ERCOT, SPP, MISO and El Paso Electric on the western grid), decoded into one format, by grid, county, fuel, size, area, substation or name, with total MW by fuel and by grid.",
+      "Search generation interconnection queues, decoded into one format: in Texas every grid (ERCOT, SPP, MISO, El Paso Electric); in the other states the PJM, MISO and SPP queues (utilities outside those markets, such as Duke in North Carolina, Florida's utilities, PacifiCorp and NorthWestern, are not included). Filter by state, grid, county, fuel, size, area, substation or name; totals by fuel and by grid.",
     inputSchema: {
       type: "object",
       properties: {
         state: STATE_PROP,
         county: { type: "string" },
-        grid: { type: "string", enum: GRIDS },
+        grid: { type: "string", description: "PJM, MISO, SPP, ERCOT or a balancing-authority code." },
         fuel: { type: "string", description: "Gas, Solar, Wind, Battery, ..." },
         min_mw: { type: "number" },
         near: NEAR,

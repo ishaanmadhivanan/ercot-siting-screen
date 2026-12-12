@@ -5,17 +5,17 @@
 import { setAssets, getMeta } from "./data.js";
 import { TOOLS } from "./tools.js";
 
-const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "3.1.0" };
+const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "4.0.0" };
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS = [
-  "Public siting data for Texas (all of it: ERCOT, SPP, MISO and western grids) and Ohio (PJM): land parcels of 100+ acres",
-  "with distances to gas pipelines and substations, substations with interconnection-queue load, gas transmission lines, power plants,",
-  "which grid each county is on, ozone status, floodplain share, power and gas prices, and data-center campuses and policy.",
-  "Texas also has gas pipe diameters, water (aquifers, districts, county water plans) and county scores; Ohio does not.",
-  "Pass state (TX or OH) when a question names neither a point, a parcel ID nor a county.",
+  "Public siting data for 12 states: Texas (ERCOT, SPP, MISO, El Paso), Ohio, Indiana, Wisconsin, North Carolina, West Virginia, Mississippi, Arkansas, Florida, Montana, North Dakota and Utah.",
+  "Every state has land parcels of 100+ acres with distances to gas transmission lines, substations by voltage, roads, towns and airports, floodplain share (where FEMA has a digital map),",
+  "substations with interconnection-queue load (PJM, MISO and SPP queues; Texas also ERCOT and El Paso), power plants, which grid or utility balancing authority serves each county, and ozone status.",
+  "Texas also has pipe diameters, water, power prices, data-center campuses and county scores; Ohio has power prices and data centers. Call describe_data with a state for its sources and gaps.",
+  "Pass state when a question names neither a point, a parcel ID nor a county unique to one state.",
   "It is a first screen, not due diligence: it cannot confirm grid capacity, gas supply, or whether land is for sale.",
   "Cite the data source and date from describe_data when giving numbers.",
-  "Individual landowners' names and addresses are deliberately not included; point users to the county appraisal district (Texas) or county auditor (Ohio) with the parcel ID.",
+  "Individual landowners' names and addresses are deliberately not included; point users to the county office named in each parcel's owner_lookup, with the parcel ID.",
 ].join(" ");
 const TOOL_INDEX = new Map(TOOLS.map((t) => [t.name, t]));
 
