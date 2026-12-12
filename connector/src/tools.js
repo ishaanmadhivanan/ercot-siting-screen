@@ -48,7 +48,27 @@ function countyWater(w, fips) {
     note: "Shortfall = the 2027 State Water Plan's projected need in a drought of record before new water projects. Share of county = share of the county's area.",
   };
 }
+// Ohio (PJM): annual zone and hub averages from the market monitor, county -> zone from EIA-861 utility territories.
+function pjmZoneYears(p, z) {
+  return Object.fromEntries(Object.entries(p.zones).filter(([, v]) => v[z]).map(([y, v]) => [y, { day_ahead_avg: v[z].day_ahead, real_time_avg: v[z].real_time }]));
+}
+const PJM_NOTE = "Simple annual averages of the price PJM settles on (PLMP), from the Independent Market Monitor's State of the Market reports. PJM's hourly zone prices need a Data Miner key and are not included, so there are no on-peak, off-peak or negative-hour figures. A large load also pays PJM capacity, transmission and utility charges on top.";
+function countyPricesPJM(p, fips) {
+  const zs = p.county_zones[fips] || [];
+  if (!zs.length) return { note: "No PJM pricing zone found for this county." };
+  return {
+    pjm_zones: zs.map((z) => ({ zone: p.zone_name[z] || z, by_year: pjmZoneYears(p, z) })),
+    split_county: zs.length > 1,
+    split_note: zs.length > 1 ? "More than one utility serves this county; the zone depends on which utility's wires reach the site." : undefined,
+    nearby_hubs: Object.fromEntries(["AEP-DAYTON HUB", "OHIO HUB"].map((h) => [h, Object.fromEntries(Object.entries(p.hubs).filter(([, v]) => v[h]).map(([y, v]) => [y, v[h]]))])),
+    unit: "$/MWh",
+    aep_data_center_tariff: zs.includes("AEP") ? "AEP Ohio serves at least part of this county: new data centers of 25 MW or more there fall under its Data Center Tariff (pay for at least 85% of contracted demand for up to 12 years)." : undefined,
+    note: PJM_NOTE,
+  };
+}
+
 function countyPrices(p, fips, county) {
+  if (p.format === "pjm_zone_annual") return countyPricesPJM(p, fips);
   const hub = p.county_hub[fips];
   if (!hub) return { note: county?.grid && county.grid !== "ERCOT" ? `No price data yet for the ${county.grid} part of Texas.` : "No ERCOT price area found for this county." };
   const zone = p.hub_zone[hub];
@@ -496,7 +516,8 @@ async function siteReport(a) {
       placed_at: x.location, source: x.source_url })),
     nearest_interconnection_facility: fac ? { name: fac.name, city: fac.city, networks: fac.networks, miles: fac.miles,
       note: "Carrier-neutral facility where networks meet (PeeringDB); a stand-in for access to fiber backbone." } : null,
-    policy_note: region.state === "TX" ? "Texas paused data-center grid energization (ERCOT, Aug 2026) and TCEQ permits (Sept to Nov 2026); call data_centers for the dated timeline." : `No data-center layer for ${region.state} yet.`,
+    policy_note: { TX: "Texas paused data-center grid energization (ERCOT, Aug 2026) and TCEQ permits (Sept to Nov 2026); call data_centers for the dated timeline.",
+      OH: "In AEP Ohio's territory, new data centers of 25 MW or more must pay for at least 85% of contracted demand for up to 12 years (PUCO, July 2025). Ohio's HB 15 (2025) allows behind-the-meter generation off the customer's premises. Call data_centers for the dated timeline." }[region.state] || `No data-center layer for ${region.state} yet.`,
   };
 
   // Flags use the parcel's edge distances when there is a parcel, else distances from the point.
@@ -517,7 +538,8 @@ async function siteReport(a) {
   if (dTown < 1) flags.push(pm ? "Within 1 mile of a town boundary: expect noise limits and community review." : "Within 1 mile of a town center: expect noise limits and community review.");
   if (parcel?.floodplain_pct > 0) flags.push(`${parcel.floodplain_pct}% of the parcel is in FEMA's 1% annual-chance floodplain.`);
   if (!has(region, "flood")) flags.push(`Floodplain not checked: no FEMA layer for ${region.state} yet.`);
-  else if (!parcel) flags.push("Floodplain not checked for a bare point; use a parcel ID or the website's flood layer.");
+  else if (!parcel) flags.push("Floodplain not checked for a bare point; use a parcel ID" + (region.state === "TX" ? " or the website's flood layer." : "."));
+  else if (parcel.floodplain_pct == null) flags.push("Floodplain not checked: FEMA has no countywide digital flood map for this county.");
   const oz = String(report.air_permit.ozone_status || "");
   if (oz && !/^attainment/i.test(oz)) flags.push(`County is in ozone nonattainment (${oz}): new gas generation needs NOx offsets.`);
   if ((county.grids || []).length > 1)
@@ -712,7 +734,7 @@ export const TOOLS = [
     name: "find_parcels",
     title: "Find land parcels by siting criteria",
     description:
-      "Search every land parcel of 100+ acres in Texas (about 375,000) or Ohio (about 35,500) by grid, size, distance to gas transmission pipelines and substations by voltage, roads, towns, airports, floodplain share, owner type, aquifer, groundwater district, county or area. Returns the number of matches, where they are, and the top parcels with distances, owner type, business or government owner names, parcel IDs for the county appraisal district, and map links. Use for questions like 'find 500-acre sites within 2 miles of a 345 kV substation and a 20-inch gas line'. Pipe diameters, water and floodplain exist for Texas only so far.",
+      "Search every land parcel of 100+ acres in Texas (about 375,000) or Ohio (about 35,500) by grid, size, distance to gas transmission pipelines and substations by voltage, roads, towns, airports, floodplain share, owner type, aquifer, groundwater district, county or area. Returns the number of matches, where they are, and the top parcels with distances, owner type, business or government owner names, parcel IDs for the county appraisal district, and map links. Use for questions like 'find 500-acre sites within 2 miles of a 345 kV substation and a 20-inch gas line'. Pipe diameters and water exist for Texas only so far; floodplain share exists for both states where FEMA has a countywide digital map.",
     inputSchema: {
       type: "object",
       properties: {
@@ -830,16 +852,16 @@ export const TOOLS = [
     name: "power_prices",
     title: "Wholesale power and gas prices",
     description:
-      "ERCOT wholesale power prices by hub and load zone for each year since 2024 (average, weekday on-peak and off-peak, share of hours at or below $0), and natural gas prices (Henry Hub spot; average Texas price paid by power plants). Use to compare regions or to see what a plant might earn or a large load might pay. For one site's price area, use site_report or county_profile.",
+      "Texas: ERCOT wholesale power prices by hub and load zone for each year since 2024 (average, weekday on-peak and off-peak, share of hours at or below $0). Ohio: PJM zone and hub annual averages (day-ahead and real-time) for 2024, 2025 and 2026 to date, and PJM Western Hub on-peak index. Natural gas prices (Henry Hub spot; average price paid by power plants in the state). Use to compare regions or to see what a plant might earn or a large load might pay. For one site's price area, use site_report or county_profile.",
     inputSchema: { type: "object", properties: { state: STATE_PROP, market: { type: "string", enum: ["day_ahead", "real_time"], default: "day_ahead" } } },
     annotations: { readOnlyHint: true, openWorldHint: false },
     handler: powerPrices,
   },
   {
     name: "data_centers",
-    title: "Data center campuses, network hubs and Texas data-center policy",
+    title: "Data center campuses, network hubs and data-center policy",
     description:
-      "Announced and under-construction large data center campuses in Texas (developer, tenant, MW, power plan, status, one source link each), carrier-neutral interconnection facilities as a stand-in for fiber access, ERCOT's large-load totals, and a dated timeline of Texas policy actions on data centers (energization pause, permit pause). Filter by county or by distance from a point.",
+      "Announced, under-construction and large operating data center campuses in Texas or Ohio (developer, tenant, MW, power plan, status, one source link each), carrier-neutral interconnection facilities as a stand-in for fiber access, large-load totals (ERCOT for Texas, AEP Ohio for Ohio), and a dated timeline of state policy actions on data centers (Texas energization and permit pauses; AEP Ohio's data center tariff, Ohio HB 15). Filter by county or by distance from a point.",
     inputSchema: { type: "object", properties: {
       state: STATE_PROP, county: { type: "string" }, near: NEAR, min_mw: { type: "number" },
       include: { type: "array", items: { type: "string", enum: ["campuses", "facilities", "policy", "large_load"] }, description: "Default: all." },
@@ -876,7 +898,7 @@ async function dataCenters(a) {
     out.facility_note = "PeeringDB carrier-neutral facilities, a stand-in for fiber backbone access; no free long-haul fiber map exists.";
   }
   if (want.has("policy")) out.policy_timeline = DC.policy;
-  if (want.has("large_load")) out.ercot_large_load = DC.large_load;
+  if (want.has("large_load")) out[region.state === "TX" ? "ercot_large_load" : "utility_large_load"] = DC.large_load;
   return out;
 }
 
@@ -884,6 +906,19 @@ async function powerPrices(a) {
   const region = await pickRegion(a);
   needLayer(region, "prices", "Power prices");
   const p = await getPrices(region);
+  if (p.format === "pjm_zone_annual") {
+    const counties = {};
+    for (const zs of Object.values(p.county_zones)) for (const z of zs) counties[p.zone_name[z] || z] = (counties[p.zone_name[z] || z] || 0) + 1;
+    return {
+      market: `PJM (${region.state})`, unit: "$/MWh",
+      zones: Object.fromEntries(Object.keys(p.zone_name).map((z) => [p.zone_name[z], pjmZoneYears(p, z)])),
+      hubs: p.hubs, counties_per_zone: counties,
+      pjm_western_hub_next_day_on_peak: { what: "ICE next-day on-peak index (weekday daytime hours only), yearly average of traded days, via EIA", by_year: p.ice_pjm_western_hub_on_peak },
+      gas: p.gas,
+      notes: [PJM_NOTE, "Western Hub is PJM's main trading hub (east of Ohio); AEP-Dayton Hub is the Ohio reference price.",
+        "Zones: AEP = AEP Ohio; ATSI = FirstEnergy's Ohio utilities; DAY = AES Ohio; DEOK = Duke Energy Ohio. Co-ops and towns are priced in the zone their wires connect to."],
+    };
+  }
   const mkt = a.market === "real_time" ? "rtm" : "dam";
   const out = {};
   for (const [y, pts] of Object.entries(p[mkt]).sort()) {

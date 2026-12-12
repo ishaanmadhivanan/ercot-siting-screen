@@ -1,0 +1,52 @@
+{
+ "policy": [
+  {
+   "date": "2024-05-14",
+   "event": "AEP Ohio asked PUCO for a data center tariff, while holding a moratorium on new Central Ohio data center service agreements.",
+   "source": "https://content.govdelivery.com/accounts/OHPUC/bulletins/3e8bb79"
+  },
+  {
+   "date": "2025-05-15",
+   "event": "Governor signed House Bill 15 (effective Aug 14, 2025): lower property tax on new generation, faster siting, ends OVEC coal subsidies, and lets large users build behind-the-meter generation off their own premises.",
+   "source": "https://www.kroll.com/en/publications/tax/ohio-legislation-alert-new-energy-statute-improve-planned-project-economics"
+  },
+  {
+   "date": "2025-07-09",
+   "event": "PUCO adopted AEP Ohio's Data Center Tariff (effective July 23, 2025): new data centers of 25 MW or more pay for at least 85% of contracted demand for up to 12 years, with a load ramp of at least 50% in year one and 65% in year two, plus collateral and exit fees. PUCO ordered the moratorium lifted.",
+   "source": "https://www.aepohio.com/company/about/rates/data-center-tariff"
+  },
+  {
+   "date": "2026-02-12",
+   "event": "AEP Ohio told PUCO that 5,642 MW signed binding contracts under the tariff (from about 30 GW of earlier inquiries and 13 GW of paid study requests); with 12,219 MW signed before the tariff, 17,861 MW is under contract, coming online through 2035.",
+   "source": "https://www.aol.com/articles/aep-ohio-updates-commission-data-232000051.html"
+  },
+  {
+   "date": "2026-03-20",
+   "event": "DOE, SoftBank and AEP Ohio announced the PORTS campus at Piketon: a 10 GW data center with up to 10 GW of new generation (9.2 GW gas). OpenAI signed for about 8 GW of IT in August 2026.",
+   "source": "https://www.cbsnews.com/pittsburgh/news/data-center-gas-plants-ohio"
+  }
+ ],
+ "large_load": {
+  "note": "AEP Ohio (Central Ohio) data center load. Other Ohio utilities (FirstEnergy, AES Ohio, Duke) do not publish comparable totals.",
+  "points": [
+   {
+    "as_of": "2024-04",
+    "gw": 0.6,
+    "what": "actual data center load in Central Ohio",
+    "source": "https://www.datacenterfrontier.com/energy/article/55304787/ohio-sets-new-precedent-aeps-power-rules-shift-data-center-cost-burden"
+   },
+   {
+    "as_of": "2024",
+    "gw": 30,
+    "what": "inquiries from about 50 customers before the tariff",
+    "source": "https://www.eenews.net/articles/has-ohio-found-a-way-to-predict-the-power-needs-of-data-centers/"
+   },
+   {
+    "as_of": "2026-02-12",
+    "gw": 17.861,
+    "what": "under binding contract (12,219 MW before the tariff plus 5,642 MW under it), online through 2035",
+    "source": "https://www.aol.com/articles/aep-ohio-updates-commission-data-232000051.html"
+   }
+  ]
+ }
+}

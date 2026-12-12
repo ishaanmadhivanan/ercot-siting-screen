@@ -125,5 +125,33 @@ def greenbook() -> None:
     print("greenbook saved")
 
 
+FEMA = "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query"
+
+
+def fema() -> None:
+    """FEMA 1%-annual-chance flood zones (SFHA_TF='T') with Ohio DFIRM IDs, plus the list of DFIRM study IDs
+    (which counties FEMA has mapped digitally: an unmapped county is not a dry county). Same as Texas."""
+    d = RAW / "fema_sfha"; d.mkdir(parents=True, exist_ok=True)
+    ids = d / "_dfirm_ids.json"
+    if not ids.exists():
+        got = json.loads(get(FEMA, {"where": "DFIRM_ID LIKE '39%'", "returnDistinctValues": "true", "outFields": "DFIRM_ID",
+                                    "returnGeometry": "false", "f": "json"}))
+        ids.write_text(json.dumps(sorted(f["attributes"]["DFIRM_ID"] for f in got["features"])))
+    state = d / "_state.json"
+    st = json.loads(state.read_text()) if state.exists() else {"last": 0, "page": 0, "done": False}
+    while not st["done"] and time.time() - T0 < BUDGET:
+        body = get(FEMA, {"where": f"DFIRM_ID LIKE '39%' AND SFHA_TF='T' AND OBJECTID > {st['last']}",
+                          "outFields": "OBJECTID,DFIRM_ID,FLD_ZONE,ZONE_SUBTY", "orderByFields": "OBJECTID",
+                          "resultRecordCount": 500, "outSR": 4326, "geometryPrecision": 5, "maxAllowableOffset": 0.0002, "f": "geojson"})
+        feats = json.loads(body).get("features", [])
+        if not feats:
+            st["done"] = True
+        else:
+            (d / f"page_{st['page']:04d}.geojson").write_bytes(body)
+            st["last"] = max(f["properties"]["OBJECTID"] for f in feats); st["page"] += 1
+        state.write_text(json.dumps(st))
+    print(f"fema: {st['page']} pages, done={st['done']}")
+
+
 if __name__ == "__main__":
-    {"parcels": parcels, "osm": osm, "places": places, "queue": queue, "airports": airports, "pipes": pipes, "greenbook": greenbook}[sys.argv[1]]()
+    {"parcels": parcels, "osm": osm, "places": places, "queue": queue, "airports": airports, "pipes": pipes, "greenbook": greenbook, "fema": fema}[sys.argv[1]]()

@@ -1,6 +1,6 @@
 # ERCOT siting connector (for Claude)
 
-A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers all 254 Texas counties (ERCOT plus the parts of Texas on the SPP, MISO and western grids) and all 88 Ohio counties (PJM). Ohio has parcels, substations, the PJM queue, plants, EIA gas pipelines (no diameters) and ozone status; Texas also has pipe diameters, floodplain, water, power prices, data-center campuses and county scores. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
+A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers all 254 Texas counties (ERCOT plus the parts of Texas on the SPP, MISO and western grids) and all 88 Ohio counties (PJM). Both states have parcels, substations, the interconnection queue, plants, gas pipelines, ozone status, floodplain share, power and gas prices, and data-center campuses and policy. Texas also has pipe diameters, water and county scores; Ohio's pipelines come from EIA's map without diameters, and its power prices are annual PJM zone averages rather than hourly. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
 
 ## Tools
 
@@ -47,9 +47,11 @@ python scripts/datacenters/build_datacenters.py   (campus list in data/seed, Pee
 python scripts/county_grid.py
 python scripts/web/build_layers.py core
 python scripts/connector/build_data.py          (Texas)
-python scripts/states/oh/fetch_oh.py parcels|osm|pipes|places|airports|queue|greenbook   (Ohio downloads)
+python scripts/states/oh/fetch_oh.py parcels|osm|pipes|places|airports|queue|greenbook|fema   (Ohio downloads)
 python scripts/states/oh/extract_osm.py
-python scripts/states/oh/build_oh.py; python scripts/states/oh/build_oh.py parcels
+python scripts/states/oh/build_oh.py; python scripts/states/oh/build_oh.py parcels   (parcels takes about 10 minutes)
+python scripts/states/oh/build_prices_oh.py   (PJM market monitor PDFs, EIA files, HIFLD territories; see its header)
+python scripts/datacenters/build_datacenters.py oh
 python scripts/connector/build_data.py oh       (Ohio)
 cd connector
 npx wrangler deploy

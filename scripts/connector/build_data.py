@@ -76,19 +76,20 @@ def r5(x):
     return None if x is None else round(float(x), 5)
 
 
-def state_region(am, counties, n, layout, n_text, fips_list, pcells, point_cells) -> dict:
+def state_region(am, counties, n, layout, n_text, fips_list, pcells, point_cells, prices) -> dict:
     """Region entry for states built by scripts/states/<st>/ (Ohio so far)."""
     assert STATE == "oh"
     return {
         "state": "OH", "path": STATE, "grid_operators": ["PJM"],
         "note": (f"All {len(counties)} Ohio counties, all in PJM. Parcels of 100+ acres in {n_text} counties from Ohio's statewide parcel layer. "
                  "Gas pipelines come from EIA's national map without diameters, so 20-inch-plus distances are blank. "
-                 "No floodplain share, water, power-price or data-center layers for Ohio yet. No county 0-100 scores."),
+                 f"Floodplain share is computed only in the {sum(1 for c in counties if c.get('flood_mapped'))} counties with a countywide FEMA digital map. "
+                 "Power prices are annual PJM zone and hub averages, not hourly. No water layer and no county 0-100 scores."),
         "parcels": {"n": n, "min_acres": 100, "layout": layout, "owner_codes": OWNER_CODES,
                     "missing_u16": MISSING16, "distance_scale": 0.1, "flood_missing": 255},
         "county_fips": fips_list, "county_names": [c["name"] for c in counties],
         "cell_deg": CELL, "text_chunk": TEXT_CHUNK, "pipe_cells": sorted(pcells), "point_cells": point_cells,
-        "layers": {"pipe_diameter": False, "water": False, "prices": False, "datacenters": False, "flood": False, "county_scores": False},
+        "layers": {"pipe_diameter": False, "water": False, "prices": True, "datacenters": True, "flood": True, "county_scores": False},
         "owner_office": "County Auditor",
         "datasets": [
             {"layer": "Parcels of 100+ acres", "source": "Ohio statewide parcels (OGRIP, from county auditors), via the ODNR map service",
@@ -104,6 +105,16 @@ def state_region(am, counties, n, layout, n_text, fips_list, pcells, point_cells
             {"layer": "Ozone nonattainment", "source": "EPA Green Book", "as_of": "2026-11-30",
              "notes": "No Ohio county is in nonattainment for the 2008 or 2015 ozone standards (Cleveland was redesignated to maintenance in June 2026)."},
             {"layer": "Towns", "source": "US Census Bureau places, 2023", "as_of": "2023"},
+            {"layer": "Floodplain", "source": "FEMA National Flood Hazard Layer, special flood hazard areas (1% annual chance)", "as_of": "2026-12",
+             "notes": "Share of each parcel in the floodplain. Counties without a countywide digital FEMA map are left blank, not treated as dry."},
+            {"layer": "Power prices", "source": "Monitoring Analytics (PJM Independent Market Monitor), State of the Market 2024, 2025 and Q3 2026, Tables 3-34 and 3-35",
+             "as_of": "2024 to Sept 2026", "notes": "Annual average day-ahead and real-time settlement price (PLMP) by PJM zone (AEP, ATSI, DAY, DEOK) and hub. County zones from EIA-861 2025 utility service territories. PJM's hourly data needs an API key and is not included."},
+            {"layer": "Power price index", "source": "EIA wholesale electricity data (ICE next-day on-peak, PJM Western Hub)",
+             "as_of": max(v["last_day"] for v in prices["ice_pjm_western_hub_on_peak"].values())},
+            {"layer": "Gas prices", "source": "EIA: Henry Hub daily spot; Ohio natural gas price to electric power (monthly)",
+             "as_of": ", ".join(f"{k} {v['last_date']}" for k, v in prices["gas"].items())},
+            {"layer": "Data centers", "source": "Hand-compiled campus list (one source per campus), PeeringDB facilities, AEP Ohio and PUCO filings, Ohio HB 15",
+             "as_of": "2026-12-11", "notes": "Large campuses only; not complete. Sites placed at the named town unless a site was reported."},
         ],
         "queue_match": am.get("queue_match"),
     }
@@ -384,7 +395,11 @@ def main() -> None:
         region["layers"] = {"pipe_diameter": True, "water": True, "prices": True, "datacenters": True, "flood": True, "county_scores": True}
         region["owner_office"] = "County Appraisal District"
     else:
-        region = state_region(am, counties, n, layout, len(text), fips_list, pcells, point_cells)
+        # prices and data centers built by scripts/states/oh/build_prices_oh.py and scripts/datacenters/build_datacenters.py oh
+        prices = json.loads((WEB / "prices.json").read_text())
+        sizes["prices.json"] = dump(SOUT / "prices.json", prices)
+        sizes["datacenters.json"] = dump(SOUT / "datacenters.json", json.loads((WEB / "datacenters.json").read_text()))
+        region = state_region(am, counties, n, layout, len(text), fips_list, pcells, point_cells, prices)
     dump(SOUT / "_region.json", region)
     regions = [json.loads(p.read_text()) for p in sorted(OUT.glob("*/_region.json"))]
     dump(OUT / "meta.json", {

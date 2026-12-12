@@ -13,7 +13,8 @@ data/processed/states/oh/:
 Differences from Texas, all stated in the connector's data notes:
   * gas pipelines: EIA's national pipeline map (route, operator, interstate or
     intrastate). No diameters, so "20-inch-plus" distances are left blank.
-  * no floodplain share yet (FEMA not fetched for Ohio), no water or price layers yet.
+  * floodplain share from FEMA's NFHL (fetch_oh.py fema), only in counties with a countywide
+    digital flood map (DFIRM ID <fips>C); elsewhere it is left blank (-1). No water layer.
   * all 88 counties are in PJM.
 
     python scripts/states/oh/build_oh.py            # everything except parcels
@@ -249,7 +250,7 @@ def layers() -> None:
         a["gas_pipe_miles"] = round(sum(county_pipes[f].values()), 1)
         cq = q[q.fips == f].groupby("fuel").agg(n=("mw", "size"), mw=("mw", "sum"))
         cs[f] = {"name": n, "ercot": False, "grid": "PJM", "grids": ["PJM"], "pop": int(popd.get(f, 0)), "sqmi": float(area.get(f, 0)),
-                 "f": {}, "s": {}, "a": a, "flood_mapped": None, "pipes": [[k.title(), round(v, 1), None] for k, v in top if k],
+                 "f": {}, "s": {}, "a": a, "flood_mapped": (f + "C") in dfirm_ids(), "pipes": [[k.title(), round(v, 1), None] for k, v in top if k],
                  "queue": {k: [int(v.n), round(float(v.mw), 1)] for k, v in cq.iterrows()}}
     cfe = [{"type": "Feature", "id": int(f), "geometry": json.loads(shapely.to_geojson(shapely.set_precision(shapely.simplify(p, 0.003, preserve_topology=True), 0.0001))),
             "properties": {"fips": f, "name": n, "ercot": False, "grid": "PJM", "grids": "PJM", "ozone": cs[f]["a"]["ozone_classification"]}}
@@ -307,6 +308,30 @@ def esri_poly(rings):
         return out
 
 
+def dfirm_ids() -> set:
+    p = RAW / "fema_sfha/_dfirm_ids.json"
+    return set(json.loads(p.read_text())) if p.exists() else set()
+
+
+def flood_layer():
+    fl = [shapely.geometry.shape(ft["geometry"]) for f in sorted((RAW / "fema_sfha").glob("page_*.geojson"))
+          for ft in json.loads(f.read_text())["features"] if ft.get("geometry")]
+    return shapely.make_valid(to_ea(np.array(fl, dtype=object)))
+
+
+def flood_share(g, fl, tree) -> np.ndarray:
+    """Percent of each parcel (equal-area) inside FEMA's 1% annual-chance floodplain. Overlapping zone polygons are
+    summed and capped at 100, as for Texas."""
+    out = np.zeros(len(g))
+    ip, iflood = tree.query(g, predicate="intersects")
+    if len(ip):
+        with np.errstate(all="ignore"):
+            part = shapely.area(shapely.intersection(g[ip], fl[iflood]))
+        np.add.at(out, ip, np.nan_to_num(part))
+        out = np.clip(out / shapely.area(g), 0, 1) * 100
+    return np.round(out, 1)
+
+
 def nearest(tree, geoms):
     idx, dist = tree.query_nearest(geoms, return_distance=True, all_matches=False)
     out = np.full(len(geoms), np.nan); out[idx[0]] = dist
@@ -347,12 +372,16 @@ def parcels() -> None:
              "road": STRtree(to_ea(np.array(roads))), "place": STRtree(to_ea(places)), "air": STRtree(to_ea(np.array(air)))}
     g = ea[big]
     d = {k: nearest(t, g) for k, t in trees.items()}
+    fl = flood_layer()
+    d["flood"] = flood_share(g, fl, STRtree(fl))
+    print(f"  flood: {len(fl)} zone polygons, {int((d['flood'] > 0).sum())} parcels touch the floodplain")
     pts = shapely.point_on_surface(geoms[first][big])
     by_shape = defaultdict(list)
     for r, s in enumerate(inverse):
         by_shape[int(s)].append(r)
     pfips = county_of([(p.x, p.y) for p in pts], fips, polys)
     rows = defaultdict(list)
+    mapped = dfirm_ids()
     for n, s in enumerate(big):
         rr = by_shape[int(s)]
         names_ = sorted({str(recs[r].get(k) or "").strip() for r in rr for k in ("OWNER1", "OWNER2") if str(recs[r].get(k) or "").strip()})
@@ -368,7 +397,7 @@ def parcels() -> None:
         rows[f].append({"fips": f, "ac": int(round(acres[s])), "ot": code, "on": re.sub(r"\s+", " ", nm).title() if publish else "",
                         "no": len(names_), "pid": str(a.get("PIN") or "").strip(), "gid": str(a.get("AUD_LINK") or "").strip(),
                         "dp20": "", "dpa": d["pipe"][n], "ds69": d["s69"][n], "ds138": d["s138"][n], "ds345": d["s345"][n],
-                        "drd": d["road"][n], "dpl": d["place"][n], "dair": d["air"][n], "fl": -1, "lat": round(pts[n].y, 5), "lon": round(pts[n].x, 5)})
+                        "drd": d["road"][n], "dpl": d["place"][n], "dair": d["air"][n], "fl": d["flood"][n] if (f + "C") in mapped else -1, "lat": round(pts[n].y, 5), "lon": round(pts[n].x, 5)})
     (OUT / "parcels").mkdir(exist_ok=True)
     tot = 0
     for f, rr in rows.items():

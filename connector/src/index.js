@@ -5,16 +5,17 @@
 import { setAssets, getMeta } from "./data.js";
 import { TOOLS } from "./tools.js";
 
-const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "3.0.0" };
+const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "3.1.0" };
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS = [
   "Public siting data for Texas (all of it: ERCOT, SPP, MISO and western grids) and Ohio (PJM): land parcels of 100+ acres",
   "with distances to gas pipelines and substations, substations with interconnection-queue load, gas transmission lines, power plants,",
-  "which grid each county is on, and ozone status. Texas also has pipe diameters, floodplain, water, power prices, data-center campuses",
-  "and county scores; Ohio does not yet. Pass state (TX or OH) when a question names neither a point, a parcel ID nor a county.",
+  "which grid each county is on, ozone status, floodplain share, power and gas prices, and data-center campuses and policy.",
+  "Texas also has gas pipe diameters, water (aquifers, districts, county water plans) and county scores; Ohio does not.",
+  "Pass state (TX or OH) when a question names neither a point, a parcel ID nor a county.",
   "It is a first screen, not due diligence: it cannot confirm grid capacity, gas supply, or whether land is for sale.",
   "Cite the data source and date from describe_data when giving numbers.",
-  "Individual landowners' names and addresses are deliberately not included; point users to the county appraisal district with the parcel ID.",
+  "Individual landowners' names and addresses are deliberately not included; point users to the county appraisal district (Texas) or county auditor (Ohio) with the parcel ID.",
 ].join(" ");
 const TOOL_INDEX = new Map(TOOLS.map((t) => [t.name, t]));
 
