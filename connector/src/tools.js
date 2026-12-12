@@ -2,7 +2,7 @@
 
 import {
   getMeta, getRegion, getTable, getCountyIndex, getCounty, getParcels, getParcelText,
-  getPointCell, getPipeCell, ringKeys, getJSON, getWater, waterCodesAt, getPrices, getDataCenters,
+  getPointCell, getPipeCell, ringKeys, getJSON, getWater, waterCodesAt, getPrices, getDataCenters, getAquifers, aquiferAt,
 } from "./data.js";
 import { milesBetween, milesToLine, pointInRing, round1 } from "./geo.js";
 
@@ -56,6 +56,12 @@ async function dataNotes(region, layers = null) {
     .filter((d) => !layers || layers.some((l) => d.layer.startsWith(l)))
     .map((d) => freshness(d, refresh)?.note).filter(Boolean);
 }
+// States other than Texas: USGS principal aquifers (national map, 2003).
+const AQ_NOTE = "USGS principal aquifers (National Atlas map, 1:2,500,000, 2003): the most recent free national aquifer map. It shows which regional aquifer lies under a place, not well yields, depth to water, water rights or permits; check the state water agency and local wells.";
+function countyAquifers(aq, fips) {
+  return (aq.county[fips] || []).map(([k, share]) => ({ aquifer: aq.aquifers[k][0], rock_type: aq.aquifers[k][1], share_of_county_pct: share }));
+}
+
 function waterNames(w, codes) {
   const g = codes.gcd ? w.gcd_list[codes.gcd - 1] : null;
   return {
@@ -575,8 +581,13 @@ async function siteReport(a) {
 
   const W = has(region, "water") ? await getWater(region) : null;
   const here = W ? (parcel ? parcel.water : waterNames(W, waterCodesAt(W, lon, lat))) : {};
+  const AQ = !W && has(region, "aquifers") ? await getAquifers(region) : null;
+  const aqHere = AQ ? aquiferAt(AQ, lon, lat) : null;
   report.water = W ? { at_site: here, at_site_note: parcel ? "Read at the parcel's center." : "Read from a 2 km grid; check boundaries near a district or aquifer edge.",
-    county: countyWater(W, county.fips) } : { note: `No water layer for ${region.state} yet.` };
+    county: countyWater(W, county.fips) }
+    : AQ ? { principal_aquifer_at_site: aqHere ? { aquifer: aqHere[0], rock_type: aqHere[1] } : null,
+      county_principal_aquifers: countyAquifers(AQ, county.fips), note: AQ_NOTE + " The map is generalized (edges within about 1 km)." }
+    : { note: `No water layer for ${region.state} yet.` };
   report.power_prices = has(region, "prices") ? countyPrices(await getPrices(region), county.fips, county) : { note: `No power prices for ${region.state} yet.` };
   const DC = has(region, "datacenters") ? await getDataCenters(region) : { campuses: [], facilities: [] };
   const near50 = DC.campuses.map((x) => ({ ...x, miles: round1(milesBetween(lat, lon, x.lat, x.lon)) }))
@@ -624,6 +635,7 @@ async function siteReport(a) {
   if (cw?.shortfall_pct_of_demand?.[2050] >= 10)
     flags.push(`County water plan projects a ${cw.shortfall_pct_of_demand[2050]}% shortfall by 2050 in a drought: plan for water supply early (or dry cooling).`);
   if (W && !here.major_aquifer && !here.minor_aquifer) flags.push("No mapped aquifer under the site: groundwater supply is unlikely; look for surface water or a utility contract.");
+  if (AQ && !aqHere) flags.push("No principal aquifer under the site on USGS's national map: large groundwater supply is less certain; check local wells, surface water or a utility contract.");
   const big = near50.filter((x) => x.miles <= 25 && (x.mw || 0) >= 500);
   if (big.length) flags.push(`Large announced data-center campus within 25 miles (${big.map((x) => `${x.name}, ${x.mw} MW`).join("; ")}): expect competition for grid capacity, gas, water and labor.`);
   if (here.groundwater_district) flags.push(`Inside ${here.groundwater_district}: wells need its permit and follow its pumping limits.`);
@@ -700,7 +712,9 @@ async function countyProfile(a) {
     interconnection_queue_by_fuel: Object.fromEntries(Object.entries(cty.queue_by_fuel || {}).map(([f, [k, mw]]) => [f, { projects: k, mw }])),
     largest_gas_pipeline_operators: (cty.top_pipe_operators || []).map(([op, miles, diam]) => ({ operator: op, miles, largest_diameter_in: diam })),
     parcels_100ac_plus: cty.parcel_stats || null,
-    water: has(region, "water") ? countyWater(await getWater(region), cty.fips) : `No water layer for ${region.state} yet.`,
+    water: has(region, "water") ? countyWater(await getWater(region), cty.fips)
+      : has(region, "aquifers") ? { county_principal_aquifers: countyAquifers(await getAquifers(region), cty.fips), note: AQ_NOTE }
+      : `No water layer for ${region.state} yet.`,
     power_prices: has(region, "prices") ? countyPrices(await getPrices(region), cty.fips, cty) : `No power prices for ${region.state} yet.`,
     floodplain_mapped: cty.flood_mapped,
     data_notes: await dataNotes(region),

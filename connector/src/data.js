@@ -91,6 +91,23 @@ export function waterCodesAt(w, lon, lat) {
 
 export const getPrices = (region) => getJSON(`${region.path}/prices.json`);
 export const getDataCenters = (region) => getJSON(`${region.path}/datacenters.json`);
+export const getAquifers = (region) => getJSON(`${region.path}/aquifers.json`);
+
+// Point in polygon (rings: outer ring first, then holes), for the national aquifer map.
+function inRing(ring, x, y) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+export function aquiferAt(aq, lon, lat) {
+  for (const [k, rings] of aq.polys) {
+    if (inRing(rings[0], lon, lat) && !rings.slice(1).some((h) => inRing(h, lon, lat))) return aq.aquifers[k];
+  }
+  return null;
+}
 
 // Owner name and parcel IDs for one parcel, from a small chunk file.
 export async function getParcelText(region, fips, local) {
