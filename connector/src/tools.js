@@ -9,8 +9,8 @@ import { milesBetween, milesToLine, pointInRing, round1 } from "./geo.js";
 const OWNER_LABEL = { G: "government", C: "company", T: "trust_or_estate", I: "individual", U: "not_listed" };
 const OWNER_FROM_LABEL = Object.fromEntries(Object.entries(OWNER_LABEL).map(([k, v]) => [v, k]));
 const KV_COL = { 69: "ds69", 138: "ds138", 345: "ds345" };
-const STATE_PROP = { type: "string", description: "Two-letter state code. Only TX is covered so far (all 254 counties: ERCOT plus the parts of Texas on the SPP, MISO and western/WECC grids).", default: "TX" };
-const GRIDS = ["ERCOT", "SPP", "MISO", "WECC"];
+const STATE_PROP = { type: "string", description: "Two-letter state code: TX (all 254 counties; ERCOT, SPP, MISO and western grids) or OH (all 88 counties; PJM). Optional when a point, parcel ID or county name already says which state." };
+const GRIDS = ["ERCOT", "SPP", "MISO", "WECC", "PJM"];
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 // Column order of rows inside grid cells (same as the build script).
 const COLS = {
@@ -73,8 +73,34 @@ function mapsLink(lat, lon) {
   return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
 }
 
-function appraisalSearch(countyName) {
-  return `https://www.google.com/search?q=${encodeURIComponent(`${countyName} County Appraisal District property search`)}`;
+function appraisalSearch(countyName, office = "County Appraisal District") {
+  return `https://www.google.com/search?q=${encodeURIComponent(`${countyName} ${office} property search`)}`;
+}
+
+// Which state a request is about: the state argument, else the parcel ID's FIPS prefix,
+// else whichever state contains the point, else the county name; Texas by default.
+async function pickRegion(a) {
+  if (a.state) return getRegion(a.state);
+  const meta = await getMeta();
+  const regs = await Promise.all(meta.regions.map((r) => getRegion(r.state)));
+  if (a.parcel_id) {
+    const r = regs.find((x) => x.county_fips[0].slice(0, 2) === String(a.parcel_id).slice(0, 2));
+    if (r) return r;
+  }
+  const pt = a.near || (a.lat != null && a.lon != null ? { lat: a.lat, lon: a.lon } : null);
+  if (pt) for (const r of regs) if (await countyAt(r, pt.lat, pt.lon)) return r;
+  const names = a.counties?.length ? a.counties : a.county ? [a.county] : [];
+  if (names.length) {
+    const hits = [];
+    for (const r of regs) { try { await resolveCounty(r, names[0]); hits.push(r); } catch { /* not in this state */ } }
+    if (hits.length > 1) throw new Error(`"${names[0]}" is a county name in ${hits.map((r) => r.state).join(" and ")}; pass state.`);
+    if (hits.length) return hits[0];
+  }
+  return getRegion("TX");
+}
+const has = (region, layer) => region.layers?.[layer] !== false;
+function needLayer(region, layer, what) {
+  if (!has(region, layer)) throw new Error(`${what} is not available for ${region.state} yet. Covered so far for ${region.state}: see describe_data.`);
 }
 
 async function resolveCounty(region, input) {
@@ -172,11 +198,13 @@ async function parcelRecord(region, P, i) {
       public_airport: d("dair"),
     },
     floodplain_pct: c.flood_pct[i] === region.parcels.flood_missing ? null : c.flood_pct[i],
-    water: waterNames(await getWater(region), { major: c.aq_major[i], minor: c.aq_minor[i], gcd: c.gcd[i] }),
+    water: has(region, "water") ? waterNames(await getWater(region), { major: c.aq_major[i], minor: c.aq_minor[i], gcd: c.gcd[i] }) : undefined,
     google_maps: mapsLink(lat, lon),
   };
+  const office = region.owner_office || "County Appraisal District";
+  if (/^https?:/.test(rec.geo_id || "")) { rec.auditor_link = rec.geo_id; rec.geo_id = null; }
   if (ot !== "G" && ot !== "C")
-    rec.owner_lookup = `Owner not published. Search parcel ID ${rec.appraisal_parcel_id} at the ${county?.name} County Appraisal District: ${appraisalSearch(county?.name)}`;
+    rec.owner_lookup = `Owner not published. Look up parcel ID ${rec.appraisal_parcel_id} with the ${county?.name} ${office}: ${rec.auditor_link || appraisalSearch(county?.name, office)}`;
   return rec;
 }
 
@@ -203,7 +231,7 @@ async function describeData() {
 
 // ------------------------------------------------------------------ tool: find_parcels
 async function findParcels(a) {
-  const region = await getRegion(a.state);
+  const region = await pickRegion(a);
   const P = await getParcels(region);
   const c = P.cols;
   const M = region.parcels.missing_u16;
@@ -252,7 +280,9 @@ async function findParcels(a) {
     near = { lat: a.near.lat, lon: a.near.lon, r, dLat: r / 69.05, dLon: r / (69.17 * Math.cos(a.near.lat * Math.PI / 180)) };
   }
   const box = a.bbox?.length === 4 ? a.bbox.map((v) => Math.round(v * 1e5)) : null;
-  const W = await getWater(region);
+  if (a.max_miles_to_large_gas_pipeline != null) needLayer(region, "pipe_diameter", "Pipe diameter (the 20-inch-plus filter)");
+  if (a.aquifer || a.over_major_aquifer != null || a.in_groundwater_district != null) needLayer(region, "water", "Water data (aquifer and district filters)");
+  const W = has(region, "water") ? await getWater(region) : null;
   let aqMaj = null, aqMin = null;
   if (a.aquifer) {
     const q = String(a.aquifer).toLowerCase();
@@ -331,7 +361,7 @@ async function findParcels(a) {
     parcels: results,
     notes: [
       "Distances are straight-line miles from the parcel edge to the nearest feature.",
-      "Only parcels of 100 acres or more are included, in every Texas county except Donley (no parcel file).",
+      region.state === "TX" ? "Only parcels of 100 acres or more are included, in every Texas county except Donley (no parcel file)." : `Only parcels of 100 acres or more are included. ${region.note}`,
       ...(a.grid ? ["The grid filter uses each county's main grid; split counties are counted under their main grid only."] : []),
       "A nearby substation or pipeline does not mean spare capacity; this is a screen, not a capacity check.",
     ],
@@ -363,7 +393,7 @@ async function nearbyPipes(region, lat, lon) {
         const d = milesToLine(lat, lon, flat);
         const key = `${op}|${diam}|${inter}`;
         const prev = best.get(key);
-        if (!prev || d < prev.miles) best.set(key, { operator: ops[op], diameter_in: Math.round(diam * 100) / 100, interstate: !!inter, system: sys || null, miles: d });
+        if (!prev || d < prev.miles) best.set(key, { operator: ops[op], diameter_in: diam == null ? null : Math.round(diam * 100) / 100, interstate: !!inter, system: sys || null, miles: d });
       }
     }
     reach = ring;
@@ -387,7 +417,7 @@ function nearest(rows, lat, lon, filter = () => true, k = 1, maxMiles = Infinity
 }
 
 async function siteReport(a) {
-  const region = await getRegion(a.state);
+  const region = await pickRegion(a);
   let lat = a.lat, lon = a.lon, parcel = null, fips;
   if (a.parcel_id) {
     const P = await getParcels(region);
@@ -398,7 +428,7 @@ async function siteReport(a) {
   } else {
     checkLatLon(lat, lon);
     fips = await countyAt(region, lat, lon);
-    if (!fips) throw new Error("That point is outside Texas, the only state covered so far.");
+    if (!fips) throw new Error("That point is outside the states covered so far (Texas and Ohio).");
   }
 
   const [county, pts, subs345, lng, pipes] = await Promise.all([
@@ -452,12 +482,12 @@ async function siteReport(a) {
     },
   };
 
-  const [W, PR] = await Promise.all([getWater(region), getPrices(region)]);
-  const here = parcel ? parcel.water : waterNames(W, waterCodesAt(W, lon, lat));
-  report.water = { at_site: here, at_site_note: parcel ? "Read at the parcel's center." : "Read from a 2 km grid; check boundaries near a district or aquifer edge.",
-    county: countyWater(W, county.fips) };
-  report.power_prices = countyPrices(PR, county.fips, county);
-  const DC = await getDataCenters(region);
+  const W = has(region, "water") ? await getWater(region) : null;
+  const here = W ? (parcel ? parcel.water : waterNames(W, waterCodesAt(W, lon, lat))) : {};
+  report.water = W ? { at_site: here, at_site_note: parcel ? "Read at the parcel's center." : "Read from a 2 km grid; check boundaries near a district or aquifer edge.",
+    county: countyWater(W, county.fips) } : { note: `No water layer for ${region.state} yet.` };
+  report.power_prices = has(region, "prices") ? countyPrices(await getPrices(region), county.fips, county) : { note: `No power prices for ${region.state} yet.` };
+  const DC = has(region, "datacenters") ? await getDataCenters(region) : { campuses: [], facilities: [] };
   const near50 = DC.campuses.map((x) => ({ ...x, miles: round1(milesBetween(lat, lon, x.lat, x.lon)) }))
     .filter((x) => x.miles <= 50).sort((p, q) => p.miles - q.miles);
   const fac = DC.facilities.map((x) => ({ ...x, miles: round1(milesBetween(lat, lon, x.lat, x.lon)) })).sort((p, q) => p.miles - q.miles)[0];
@@ -466,7 +496,7 @@ async function siteReport(a) {
       placed_at: x.location, source: x.source_url })),
     nearest_interconnection_facility: fac ? { name: fac.name, city: fac.city, networks: fac.networks, miles: fac.miles,
       note: "Carrier-neutral facility where networks meet (PeeringDB); a stand-in for access to fiber backbone." } : null,
-    policy_note: "Texas paused data-center grid energization (ERCOT, Aug 2026) and TCEQ permits (Sept to Nov 2026); call data_centers for the dated timeline.",
+    policy_note: region.state === "TX" ? "Texas paused data-center grid energization (ERCOT, Aug 2026) and TCEQ permits (Sept to Nov 2026); call data_centers for the dated timeline." : `No data-center layer for ${region.state} yet.`,
   };
 
   // Flags use the parcel's edge distances when there is a parcel, else distances from the point.
@@ -481,22 +511,24 @@ async function siteReport(a) {
   const flags = [];
   if (d345 > 20) flags.push("No 345 kV substation within 20 miles (large loads and plants usually need 345 kV).");
   if (d138 > 10) flags.push("No 138 kV+ substation within 10 miles.");
-  if (dGas > 10) flags.push("No 20-inch-plus gas transmission line within 10 miles.");
+  if (has(region, "pipe_diameter") && dGas > 10) flags.push("No 20-inch-plus gas transmission line within 10 miles.");
+  if (!has(region, "pipe_diameter") && v(pm ? pm.gas_pipeline_any : pipes.list[0]?.miles) > 10) flags.push("No gas transmission line within 10 miles.");
   if (dAir < 3) flags.push("Within 3 miles of a public-use airport: check FAA height limits (Form 7460-1).");
   if (dTown < 1) flags.push(pm ? "Within 1 mile of a town boundary: expect noise limits and community review." : "Within 1 mile of a town center: expect noise limits and community review.");
   if (parcel?.floodplain_pct > 0) flags.push(`${parcel.floodplain_pct}% of the parcel is in FEMA's 1% annual-chance floodplain.`);
-  if (!parcel) flags.push("Floodplain not checked for a bare point; use a parcel ID or the website's flood layer.");
+  if (!has(region, "flood")) flags.push(`Floodplain not checked: no FEMA layer for ${region.state} yet.`);
+  else if (!parcel) flags.push("Floodplain not checked for a bare point; use a parcel ID or the website's flood layer.");
   const oz = String(report.air_permit.ozone_status || "");
   if (oz && !/^attainment/i.test(oz)) flags.push(`County is in ozone nonattainment (${oz}): new gas generation needs NOx offsets.`);
   if ((county.grids || []).length > 1)
     flags.push(`County is split between grids (${county.grids.join(", ")}): confirm with the local utility which grid serves this site.`);
-  if (county.grid && county.grid !== "ERCOT")
+  if (region.state === "TX" && county.grid && county.grid !== "ERCOT")
     flags.push(`County's main grid is ${county.grid}, not ERCOT: interconnection runs through ${GRID_NAME[county.grid] || county.grid}.`);
   if (!county.ozone && !at.ozone_classification) flags.push("Ozone status not in this data for this county; check EPA's Green Book.");
   const cw = report.water.county;
   if (cw?.shortfall_pct_of_demand?.[2050] >= 10)
     flags.push(`County water plan projects a ${cw.shortfall_pct_of_demand[2050]}% shortfall by 2050 in a drought: plan for water supply early (or dry cooling).`);
-  if (!here.major_aquifer && !here.minor_aquifer) flags.push("No mapped aquifer under the site: groundwater supply is unlikely; look for surface water or a utility contract.");
+  if (W && !here.major_aquifer && !here.minor_aquifer) flags.push("No mapped aquifer under the site: groundwater supply is unlikely; look for surface water or a utility contract.");
   const big = near50.filter((x) => x.miles <= 25 && (x.mw || 0) >= 500);
   if (big.length) flags.push(`Large announced data-center campus within 25 miles (${big.map((x) => `${x.name}, ${x.mw} MW`).join("; ")}): expect competition for grid capacity, gas, water and labor.`);
   if (here.groundwater_district) flags.push(`Inside ${here.groundwater_district}: wells need its permit and follow its pumping limits.`);
@@ -507,7 +539,7 @@ async function siteReport(a) {
 
 // ------------------------------------------------------------------ tool: substations
 async function substations(a) {
-  const region = await getRegion(a.state);
+  const region = await pickRegion(a);
   const rows = await getTable(region, "substations.json");
   const limit = Math.min(Math.max(a.limit ?? 10, 1), 50);
   const minKv = a.min_kv ?? 0;
@@ -550,7 +582,7 @@ async function substations(a) {
 
 // ------------------------------------------------------------------ tool: county_profile
 async function countyProfile(a) {
-  const region = await getRegion(a.state);
+  const region = await pickRegion(a);
   const idx = await resolveCounty(region, a.county);
   const [cty, metrics] = await Promise.all([getCounty(region, idx.fips), getJSON(`${region.path}/metrics.json`)]);
   const mIdx = new Map(metrics.map((m) => [m.metric_key, m]));
@@ -571,15 +603,16 @@ async function countyProfile(a) {
     interconnection_queue_by_fuel: Object.fromEntries(Object.entries(cty.queue_by_fuel || {}).map(([f, [k, mw]]) => [f, { projects: k, mw }])),
     largest_gas_pipeline_operators: (cty.top_pipe_operators || []).map(([op, miles, diam]) => ({ operator: op, miles, largest_diameter_in: diam })),
     parcels_100ac_plus: cty.parcel_stats || null,
-    water: countyWater(await getWater(region), cty.fips),
-    power_prices: countyPrices(await getPrices(region), cty.fips, cty),
+    water: has(region, "water") ? countyWater(await getWater(region), cty.fips) : `No water layer for ${region.state} yet.`,
+    power_prices: has(region, "prices") ? countyPrices(await getPrices(region), cty.fips, cty) : `No power prices for ${region.state} yet.`,
     floodplain_mapped: cty.flood_mapped,
   };
 }
 
 // ------------------------------------------------------------------ tool: rank_counties
 async function rankCounties(a) {
-  const region = await getRegion(a.state);
+  const region = await pickRegion(a);
+  needLayer(region, "county_scores", "County 0-100 scores");
   const [{ list }, scores, metrics] = await Promise.all([
     getCountyIndex(region), getJSON(`${region.path}/county_scores.json`), getJSON(`${region.path}/metrics.json`),
   ]);
@@ -612,7 +645,7 @@ async function rankCounties(a) {
 
 // ------------------------------------------------------------------ tool: queue_projects
 async function queueProjects(a) {
-  const region = await getRegion(a.state);
+  const region = await pickRegion(a);
   const rows = await getTable(region, "queue.json");
   let fips = null;
   if (a.county) fips = (await resolveCounty(region, a.county)).fips;
@@ -679,7 +712,7 @@ export const TOOLS = [
     name: "find_parcels",
     title: "Find land parcels by siting criteria",
     description:
-      "Search every land parcel of 100+ acres in Texas (about 375,000, all counties but Donley) by grid (ERCOT, SPP, MISO, WECC), size, distance to gas transmission pipelines and substations by voltage, roads, towns, airports, floodplain share, owner type, aquifer, groundwater district, county or area. Returns the number of matches, where they are, and the top parcels with distances, owner type, business or government owner names, parcel IDs for the county appraisal district, and map links. Use for questions like 'find 500-acre sites within 2 miles of a 345 kV substation and a 20-inch gas line'.",
+      "Search every land parcel of 100+ acres in Texas (about 375,000) or Ohio (about 35,500) by grid, size, distance to gas transmission pipelines and substations by voltage, roads, towns, airports, floodplain share, owner type, aquifer, groundwater district, county or area. Returns the number of matches, where they are, and the top parcels with distances, owner type, business or government owner names, parcel IDs for the county appraisal district, and map links. Use for questions like 'find 500-acre sites within 2 miles of a 345 kV substation and a 20-inch gas line'. Pipe diameters, water and floodplain exist for Texas only so far.",
     inputSchema: {
       type: "object",
       properties: {
@@ -817,7 +850,8 @@ export const TOOLS = [
 ];
 
 async function dataCenters(a) {
-  const region = await getRegion(a.state);
+  const region = await pickRegion(a);
+  needLayer(region, "datacenters", "The data-center layer");
   const DC = await getDataCenters(region);
   const want = new Set(a.include?.length ? a.include : ["campuses", "facilities", "policy", "large_load"]);
   let fips = null;
@@ -847,7 +881,8 @@ async function dataCenters(a) {
 }
 
 async function powerPrices(a) {
-  const region = await getRegion(a.state);
+  const region = await pickRegion(a);
+  needLayer(region, "prices", "Power prices");
   const p = await getPrices(region);
   const mkt = a.market === "real_time" ? "rtm" : "dam";
   const out = {};

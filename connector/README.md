@@ -1,6 +1,6 @@
 # ERCOT siting connector (for Claude)
 
-A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers all 254 Texas counties: ERCOT plus the parts of Texas on the SPP, MISO and western (WECC, El Paso Electric) grids. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
+A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers all 254 Texas counties (ERCOT plus the parts of Texas on the SPP, MISO and western grids) and all 88 Ohio counties (PJM). Ohio has parcels, substations, the PJM queue, plants, EIA gas pipelines (no diameters) and ozone status; Texas also has pipe diameters, floodplain, water, power prices, data-center campuses and county scores. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
 
 ## Tools
 
@@ -46,7 +46,11 @@ python scripts/water/build_water.py        (TWDB files in data/raw/water)
 python scripts/datacenters/build_datacenters.py   (campus list in data/seed, PeeringDB files in data/raw/datacenters)
 python scripts/county_grid.py
 python scripts/web/build_layers.py core
-python scripts/connector/build_data.py
+python scripts/connector/build_data.py          (Texas)
+python scripts/states/oh/fetch_oh.py parcels|osm|pipes|places|airports|queue|greenbook   (Ohio downloads)
+python scripts/states/oh/extract_osm.py
+python scripts/states/oh/build_oh.py; python scripts/states/oh/build_oh.py parcels
+python scripts/connector/build_data.py oh       (Ohio)
 cd connector
 npx wrangler deploy
 ```

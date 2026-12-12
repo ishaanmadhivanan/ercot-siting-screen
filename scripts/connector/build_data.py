@@ -14,7 +14,11 @@ PRIVACY. Owner names are written only for government bodies and registered
 businesses (owner type G or C), exactly as on the website. No individual,
 trust or estate names and no addresses.
 
-    python scripts/connector/build_data.py
+    python scripts/connector/build_data.py          # Texas (from the website build)
+    python scripts/connector/build_data.py oh       # Ohio (from scripts/states/oh/build_oh.py)
+
+Each state writes its files and a _region.json under connector/public/data/<state>/;
+meta.json is then assembled from every state's _region.json.
 """
 from __future__ import annotations
 
@@ -22,6 +26,7 @@ import csv
 import glob
 import json
 import math
+import sys
 import zipfile
 from pathlib import Path
 
@@ -30,11 +35,29 @@ import pyogrio
 import shapely
 
 REPO = Path(__file__).resolve().parents[2]
-WEB = REPO / "web" / "data"
+STATE = (sys.argv[1] if len(sys.argv) > 1 else "tx").lower()
+WEB = REPO / "web" / "data" if STATE == "tx" else REPO / "data" / "processed" / "states" / STATE
 RAWWEB = REPO / "data" / "raw" / "web"
 OUT = REPO / "connector" / "public" / "data"
-STATE = "tx"
 SOUT = OUT / STATE
+PLACES_ZIP = {"tx": RAWWEB / "cb_2023_48_place_500k.zip", "oh": REPO / "data/raw/oh/web/cb_2023_39_place_500k.zip"}[STATE]
+
+
+def pipe_features():
+    """(shape, operator, diameter in inches or None, interstate 0/1, system name) for each gas transmission line."""
+    if STATE == "tx":
+        for f in sorted(glob.glob(str(RAWWEB / "rrc_ngt" / "page_*.geojson"))):
+            for ft in json.loads(open(f).read())["features"]:
+                if ft.get("geometry"):
+                    p = ft["properties"]
+                    yield (shapely.geometry.shape(ft["geometry"]), (p.get("OPER_NM") or "").strip().title(), p.get("DIAMETER") or 0,
+                           1 if p.get("INTERSTATE") == "Y" else 0, (p.get("SYS_NM") or "").strip())
+    else:
+        for ft in json.loads((REPO / f"data/raw/{STATE}/pipes/eia_ng_pipelines_{STATE}.geojson").read_text())["features"]:
+            p = ft["properties"]
+            if ft.get("geometry") and (p.get("status") or "Operating") == "Operating":
+                yield (shapely.geometry.shape(ft["geometry"]), (p.get("operator") or "").strip(), None,
+                       1 if p.get("typepipe") == "Interstate" else 0, "")
 PROC = REPO / "data" / "processed"
 CELL = 0.25         # degrees, grid cell for pipelines and point layers (about 17 by 15 miles)
 TEXT_CHUNK = 256    # parcels per owner/ID text file
@@ -51,6 +74,39 @@ def dump(path: Path, obj) -> int:
 
 def r5(x):
     return None if x is None else round(float(x), 5)
+
+
+def state_region(am, counties, n, layout, n_text, fips_list, pcells, point_cells) -> dict:
+    """Region entry for states built by scripts/states/<st>/ (Ohio so far)."""
+    assert STATE == "oh"
+    return {
+        "state": "OH", "path": STATE, "grid_operators": ["PJM"],
+        "note": (f"All {len(counties)} Ohio counties, all in PJM. Parcels of 100+ acres in {n_text} counties from Ohio's statewide parcel layer. "
+                 "Gas pipelines come from EIA's national map without diameters, so 20-inch-plus distances are blank. "
+                 "No floodplain share, water, power-price or data-center layers for Ohio yet. No county 0-100 scores."),
+        "parcels": {"n": n, "min_acres": 100, "layout": layout, "owner_codes": OWNER_CODES,
+                    "missing_u16": MISSING16, "distance_scale": 0.1, "flood_missing": 255},
+        "county_fips": fips_list, "county_names": [c["name"] for c in counties],
+        "cell_deg": CELL, "text_chunk": TEXT_CHUNK, "pipe_cells": sorted(pcells), "point_cells": point_cells,
+        "layers": {"pipe_diameter": False, "water": False, "prices": False, "datacenters": False, "flood": False, "county_scores": False},
+        "owner_office": "County Auditor",
+        "datasets": [
+            {"layer": "Parcels of 100+ acres", "source": "Ohio statewide parcels (OGRIP, from county auditors), via the ODNR map service",
+             "as_of": "2026-12", "notes": "Acres recomputed in an equal-area projection; shapes generalized to about 5 m by the server. Distances from the parcel edge, in miles."},
+            {"layer": "Gas transmission pipelines", "source": "EIA natural gas interstate and intrastate pipelines (via US DOT/BTS)", "as_of": am.get("pipes"),
+             "notes": "Route, operator, interstate or intrastate. No diameter, capacity or pressure; operator names are as of 2020."},
+            {"layer": "Substations and power lines", "source": "OpenStreetMap (Geofabrik Ohio extract)", "as_of": am.get("osm"),
+             "notes": "Voltage where tagged; volunteer-mapped, gaps in small substations."},
+            {"layer": "Interconnection queue", "source": "PJM planning queues (PlanningQueues.xml, transitionProjects.xml)", "as_of": am.get("queue"),
+             "notes": "Active, suspended, engineering and under-construction requests in Ohio, matched to substations by name and voltage. New Cycle 1 requests may not be in these files."},
+            {"layer": "Power plants", "source": "EIA Form 860", "as_of": str(am.get("eia"))},
+            {"layer": "Airports", "source": "FAA", "as_of": am.get("airports")},
+            {"layer": "Ozone nonattainment", "source": "EPA Green Book", "as_of": "2026-11-30",
+             "notes": "No Ohio county is in nonattainment for the 2008 or 2015 ozone standards (Cleveland was redesignated to maintenance in June 2026)."},
+            {"layer": "Towns", "source": "US Census Bureau places, 2023", "as_of": "2023"},
+        ],
+        "queue_match": am.get("queue_match"),
+    }
 
 
 def main() -> None:
@@ -114,7 +170,7 @@ def main() -> None:
     cols_i32 = {"lat_e5": [], "lon_e5": [], "acres": []}
     cols_u16 = {k: [] for k in ["county", "local", "dp20", "dpa", "ds69", "ds138", "ds345", "drd", "dpl", "dair", "gcd"]}
     cols_u8 = {"owner_type": [], "flood_pct": [], "n_owner_records": [], "aq_major": [], "aq_minor": []}
-    water_of = {r["id"]: r for r in csv.DictReader(open(PROC / "parcel_water.csv", newline=""))}
+    water_of = {r["id"]: r for r in csv.DictReader(open(PROC / "parcel_water.csv", newline=""))} if STATE == "tx" else {}
     text = {}
     for r in rows:
         fips, local = r["id"].split("-")
@@ -205,12 +261,12 @@ def main() -> None:
         put("airports", r[5], r[4], r)
     sizes["airports.json"] = dump(SOUT / "airports.json", {"columns": ["faa_id", "name", "city", "use", "lat", "lon"], "rows": air})
     lng = []
-    for ft in json.loads((WEB / "lng.geojson").read_text())["features"]:
+    for ft in (json.loads((WEB / "lng.geojson").read_text())["features"] if (WEB / "lng.geojson").exists() else []):
         p = ft["properties"]; x, y = ft["geometry"]["coordinates"]
         lng.append([p["name"], p.get("status"), p.get("county"), r5(y), r5(x)])
     sizes["lng.json"] = dump(SOUT / "lng.json", {"columns": ["name", "status", "county", "lat", "lon"], "rows": lng})
 
-    meta, _, geom, fields = pyogrio.raw.read(f"/vsizip/{RAWWEB / 'cb_2023_48_place_500k.zip'}", columns=["NAME", "LSAD"])
+    meta, _, geom, fields = pyogrio.raw.read(f"/vsizip/{PLACES_ZIP}", columns=["NAME", "LSAD"])
     towns = []
     for g, nm, lsad in zip(shapely.from_wkb(geom), fields[0], fields[1]):
         pt = g.representative_point()
@@ -225,25 +281,19 @@ def main() -> None:
 
     # ---------------------------------------------------------------- gas transmission pipelines, gridded
     ops, op_idx, pcells = [], {}, {}
-    for f in sorted(glob.glob(str(RAWWEB / "rrc_ngt" / "page_*.geojson"))):
-        for ft in json.loads(open(f).read())["features"]:
-            g = ft.get("geometry")
-            if not g:
-                continue
-            p = ft["properties"]
-            op = (p.get("OPER_NM") or "").strip().title()
-            if op not in op_idx:
-                op_idx[op] = len(ops); ops.append(op)
-            shp = shapely.geometry.shape(g).simplify(0.0003)
-            parts = [shp] if shp.geom_type == "LineString" else list(getattr(shp, "geoms", []))
-            for part in parts:
+    for shp, op, diam, inter, sysn in pipe_features():
+        if op not in op_idx:
+            op_idx[op] = len(ops); ops.append(op)
+        shp = shp.simplify(0.0003)
+        parts = [shp] if shp.geom_type == "LineString" else list(getattr(shp, "geoms", []))
+        for part in parts:
                 cs = list(part.coords)
                 if len(cs) < 2:
                     continue
                 flat = []
                 for x, y in cs:
                     flat += [round(x * 1e5), round(y * 1e5)]
-                seg = [op_idx[op], p.get("DIAMETER") or 0, 1 if p.get("INTERSTATE") == "Y" else 0, (p.get("SYS_NM") or "").strip(), flat]
+                seg = [op_idx[op], diam, inter, sysn, flat]
                 x0, y0, x1, y1 = part.bounds
                 for i in range(math.floor(x0 / CELL), math.floor(x1 / CELL) + 1):
                     for j in range(math.floor(y0 / CELL), math.floor(y1 / CELL) + 1):
@@ -267,78 +317,85 @@ def main() -> None:
         c["plants_operating_mw"], c["plants_proposed_mw"] = op, pr
         dump(SOUT / "counties" / f"{c['fips']}.json", c)
 
-    # ---------------------------------------------------------------- water and prices
-    water = json.loads((PROC / "water.json").read_text())
-    g = water.pop("grid")
-    import base64
-    blobs = [base64.b64decode(g[k]) for k in ("major", "minor", "gcd")]
-    (SOUT / "water_grid.bin").write_bytes(b"".join(blobs))
-    water["grid"] = {"origin": g["origin"], "cell_deg": g["cell_deg"], "cols": g["cols"], "rows": g["rows"],
-                     "layout": [{"name": "major", "type": "u8", "offset": 0}, {"name": "minor", "type": "u8", "offset": len(blobs[0])},
-                                {"name": "gcd", "type": "u16", "offset": len(blobs[0]) + len(blobs[1])}]}
-    sizes["water.json"] = dump(SOUT / "water.json", water)
-    sizes["water_grid.bin"] = sum(len(b) for b in blobs)
-    sizes["datacenters.json"] = dump(SOUT / "datacenters.json", json.loads((PROC / "datacenters.json").read_text()))
-    prices = json.loads((PROC / "prices.json").read_text())
-    sizes["prices.json"] = dump(SOUT / "prices.json", prices)
-
-    # ---------------------------------------------------------------- meta
     am = app["meta"]
-    vint = sorted({c["attributes"].get("land_parcel_vintage") for c in counties if c["attributes"].get("land_parcel_vintage")})
-    region = {
-        "state": "TX", "path": STATE, "grid_operators": ["ERCOT", "SPP", "MISO", "WECC (El Paso Electric)"],
-        "note": (f"All 254 Texas counties: {sum(c['grid'] == 'ERCOT' for c in counties)} mainly on ERCOT, the rest on SPP "
-                 "(Panhandle, northeast), MISO (southeast) or WECC (El Paso area); several counties are split. "
-                 f"Parcels cover {len(text)} counties (Donley County has no parcel file). "
-                 "County 0-100 scores exist only for the 195 counties in the original ERCOT screen."),
-        "parcels": {"n": n, "min_acres": 100, "layout": layout, "owner_codes": OWNER_CODES,
-                    "missing_u16": MISSING16, "distance_scale": 0.1, "flood_missing": 255},
-        "county_fips": fips_list, "county_names": [c["name"] for c in counties],
-        "cell_deg": CELL, "text_chunk": TEXT_CHUNK, "pipe_cells": sorted(pcells), "point_cells": point_cells,
-        "datasets": [
-            {"layer": "Parcels of 100+ acres", "source": "TxGIO StratMap Land Parcels (county appraisal districts)",
-             "as_of": f"parcel files {vint[0][:4]}-{vint[-1][:4]}" if vint else "2025",
-             "notes": "Acres recomputed from the shapes. Harris County's file is incomplete. Distances measured from the parcel edge, in miles."},
-            {"layer": "Gas transmission pipelines", "source": "Railroad Commission of Texas pipeline map (NGT lines)", "as_of": am.get("pipes"),
-             "notes": "Location, diameter, operator, interstate flag. No capacity, pressure or flow."},
-            {"layer": "Substations and power lines", "source": "OpenStreetMap", "as_of": am.get("osm"),
-             "notes": "Voltage where tagged. OpenStreetMap is volunteer-mapped: good coverage of large substations, gaps in small ones."},
-            {"layer": "Interconnection queue", "source": "ERCOT GIS Report; SPP active generation interconnection requests; MISO interconnection queue; El Paso Electric active queue",
-             "as_of": "; ".join(f"{k} {v}" for k, v in sorted((am.get("queue_as_of") or {}).items())),
-             "notes": "Each grid's queue decoded into one format. Projects matched to substations by connection-point name and voltage; match confidence is reported. Queue counts at a substation are a floor. MISO hides the location of its newest requests; those are not included."},
-            {"layer": "Grid by county", "source": "EIA-860 plant balancing authorities, EIA-861 utility service territories, queue locations",
-             "as_of": "2025", "notes": "Main grid and every grid present in the county. Split counties need a check with the local utility."},
-            {"layer": "Power plants", "source": "EIA Form 860 / 923", "as_of": str(am.get("eia"))},
-            {"layer": "Airports", "source": "FAA", "as_of": am.get("airports")},
-            {"layer": "Floodplain share", "source": "FEMA National Flood Hazard Layer (1% annual chance zone)", "as_of": am.get("fema"),
-             "notes": "Measured per parcel only. Some counties have no digital FEMA map."},
-            {"layer": "Ozone nonattainment and NOx offsets", "source": "EPA Green Book; TCEQ emission credit trades", "as_of": "2026"},
-            {"layer": "County factors", "source": "Project database (see docs/methodology.md)", "as_of": am.get("built")},
-            {"layer": "Towns", "source": "US Census Bureau places, 2023", "as_of": "2023"},
-            {"layer": "Power prices", "source": "ERCOT historical day-ahead and real-time hub and load zone prices (reports 13060, 13061)",
-             "as_of": "; ".join(f"{m.upper()} 2024 to {max(prices[m][max(prices[m])][p]['last_day'] for p in prices[m][max(prices[m])])}" for m in ("dam", "rtm")),
-             "notes": "ERCOT counties only, by hub; the county's hub comes from ERCOT's CDR reporting zone. Node prices are not published with locations. No prices for the SPP, MISO or El Paso parts of Texas yet."},
-            {"layer": "Gas prices", "source": "EIA: Henry Hub daily spot; Texas natural gas price to electric power (monthly)",
-             "as_of": ", ".join(f"{k} {v['last_date']}" for k, v in prices.get("gas", {}).items()),
-             "notes": "West Texas (Waha) and Houston Ship Channel prices are sold by price reporters and are not included."},
-            {"layer": "Data center campuses (announced)", "source": "Compiled from company announcements and news, one source URL per campus",
-             "as_of": "2026-12-11", "notes": "21 large campuses; not complete. Sites mostly not published, so many are placed at a town or county center."},
-            {"layer": "Interconnection facilities (fiber proxy)", "source": "PeeringDB", "as_of": "2026-12-11",
-             "notes": "No free long-haul fiber map exists; carrier-neutral facilities where networks meet stand in for access to fiber backbone."},
-            {"layer": "Water", "source": "; ".join(water["sources"].values()), "as_of": "2026 (plan); aquifers TWDB; districts Nov 2019",
-             "notes": "A county 'need' is the plan's projected shortfall in a drought of record before new projects. Aquifer and district are read at the parcel's center, or from a 2 km grid for a bare point."},
-        ],
-        "queue_match": am.get("queue_match"),
-    }
+    if STATE == "tx":
+        # ---------------------------------------------------------------- water and prices
+        water = json.loads((PROC / "water.json").read_text())
+        g = water.pop("grid")
+        import base64
+        blobs = [base64.b64decode(g[k]) for k in ("major", "minor", "gcd")]
+        (SOUT / "water_grid.bin").write_bytes(b"".join(blobs))
+        water["grid"] = {"origin": g["origin"], "cell_deg": g["cell_deg"], "cols": g["cols"], "rows": g["rows"],
+                         "layout": [{"name": "major", "type": "u8", "offset": 0}, {"name": "minor", "type": "u8", "offset": len(blobs[0])},
+                                    {"name": "gcd", "type": "u16", "offset": len(blobs[0]) + len(blobs[1])}]}
+        sizes["water.json"] = dump(SOUT / "water.json", water)
+        sizes["water_grid.bin"] = sum(len(b) for b in blobs)
+        sizes["datacenters.json"] = dump(SOUT / "datacenters.json", json.loads((PROC / "datacenters.json").read_text()))
+        prices = json.loads((PROC / "prices.json").read_text())
+        sizes["prices.json"] = dump(SOUT / "prices.json", prices)
+
+        # ---------------------------------------------------------------- meta
+        vint = sorted({c["attributes"].get("land_parcel_vintage") for c in counties if c["attributes"].get("land_parcel_vintage")})
+        region = {
+            "state": "TX", "path": STATE, "grid_operators": ["ERCOT", "SPP", "MISO", "WECC (El Paso Electric)"],
+            "note": (f"All 254 Texas counties: {sum(c['grid'] == 'ERCOT' for c in counties)} mainly on ERCOT, the rest on SPP "
+                     "(Panhandle, northeast), MISO (southeast) or WECC (El Paso area); several counties are split. "
+                     f"Parcels cover {len(text)} counties (Donley County has no parcel file). "
+                     "County 0-100 scores exist only for the 195 counties in the original ERCOT screen."),
+            "parcels": {"n": n, "min_acres": 100, "layout": layout, "owner_codes": OWNER_CODES,
+                        "missing_u16": MISSING16, "distance_scale": 0.1, "flood_missing": 255},
+            "county_fips": fips_list, "county_names": [c["name"] for c in counties],
+            "cell_deg": CELL, "text_chunk": TEXT_CHUNK, "pipe_cells": sorted(pcells), "point_cells": point_cells,
+            "datasets": [
+                {"layer": "Parcels of 100+ acres", "source": "TxGIO StratMap Land Parcels (county appraisal districts)",
+                 "as_of": f"parcel files {vint[0][:4]}-{vint[-1][:4]}" if vint else "2025",
+                 "notes": "Acres recomputed from the shapes. Harris County's file is incomplete. Distances measured from the parcel edge, in miles."},
+                {"layer": "Gas transmission pipelines", "source": "Railroad Commission of Texas pipeline map (NGT lines)", "as_of": am.get("pipes"),
+                 "notes": "Location, diameter, operator, interstate flag. No capacity, pressure or flow."},
+                {"layer": "Substations and power lines", "source": "OpenStreetMap", "as_of": am.get("osm"),
+                 "notes": "Voltage where tagged. OpenStreetMap is volunteer-mapped: good coverage of large substations, gaps in small ones."},
+                {"layer": "Interconnection queue", "source": "ERCOT GIS Report; SPP active generation interconnection requests; MISO interconnection queue; El Paso Electric active queue",
+                 "as_of": "; ".join(f"{k} {v}" for k, v in sorted((am.get("queue_as_of") or {}).items())),
+                 "notes": "Each grid's queue decoded into one format. Projects matched to substations by connection-point name and voltage; match confidence is reported. Queue counts at a substation are a floor. MISO hides the location of its newest requests; those are not included."},
+                {"layer": "Grid by county", "source": "EIA-860 plant balancing authorities, EIA-861 utility service territories, queue locations",
+                 "as_of": "2025", "notes": "Main grid and every grid present in the county. Split counties need a check with the local utility."},
+                {"layer": "Power plants", "source": "EIA Form 860 / 923", "as_of": str(am.get("eia"))},
+                {"layer": "Airports", "source": "FAA", "as_of": am.get("airports")},
+                {"layer": "Floodplain share", "source": "FEMA National Flood Hazard Layer (1% annual chance zone)", "as_of": am.get("fema"),
+                 "notes": "Measured per parcel only. Some counties have no digital FEMA map."},
+                {"layer": "Ozone nonattainment and NOx offsets", "source": "EPA Green Book; TCEQ emission credit trades", "as_of": "2026"},
+                {"layer": "County factors", "source": "Project database (see docs/methodology.md)", "as_of": am.get("built")},
+                {"layer": "Towns", "source": "US Census Bureau places, 2023", "as_of": "2023"},
+                {"layer": "Power prices", "source": "ERCOT historical day-ahead and real-time hub and load zone prices (reports 13060, 13061)",
+                 "as_of": "; ".join(f"{m.upper()} 2024 to {max(prices[m][max(prices[m])][p]['last_day'] for p in prices[m][max(prices[m])])}" for m in ("dam", "rtm")),
+                 "notes": "ERCOT counties only, by hub; the county's hub comes from ERCOT's CDR reporting zone. Node prices are not published with locations. No prices for the SPP, MISO or El Paso parts of Texas yet."},
+                {"layer": "Gas prices", "source": "EIA: Henry Hub daily spot; Texas natural gas price to electric power (monthly)",
+                 "as_of": ", ".join(f"{k} {v['last_date']}" for k, v in prices.get("gas", {}).items()),
+                 "notes": "West Texas (Waha) and Houston Ship Channel prices are sold by price reporters and are not included."},
+                {"layer": "Data center campuses (announced)", "source": "Compiled from company announcements and news, one source URL per campus",
+                 "as_of": "2026-12-11", "notes": "21 large campuses; not complete. Sites mostly not published, so many are placed at a town or county center."},
+                {"layer": "Interconnection facilities (fiber proxy)", "source": "PeeringDB", "as_of": "2026-12-11",
+                 "notes": "No free long-haul fiber map exists; carrier-neutral facilities where networks meet stand in for access to fiber backbone."},
+                {"layer": "Water", "source": "; ".join(water["sources"].values()), "as_of": "2026 (plan); aquifers TWDB; districts Nov 2019",
+                 "notes": "A county 'need' is the plan's projected shortfall in a drought of record before new projects. Aquifer and district are read at the parcel's center, or from a 2 km grid for a bare point."},
+            ],
+            "queue_match": am.get("queue_match"),
+        }
+        region["layers"] = {"pipe_diameter": True, "water": True, "prices": True, "datacenters": True, "flood": True, "county_scores": True}
+        region["owner_office"] = "County Appraisal District"
+    else:
+        region = state_region(am, counties, n, layout, len(text), fips_list, pcells, point_cells)
+    dump(SOUT / "_region.json", region)
+    regions = [json.loads(p.read_text()) for p in sorted(OUT.glob("*/_region.json"))]
     dump(OUT / "meta.json", {
-        "name": "ERCOT siting connector", "built": am.get("built"), "version": 2,
+        "name": "Siting connector (Texas and Ohio)", "built": am.get("built"), "version": 3,
         "website": "https://ishaanmadhivanan.github.io/ercot-siting-screen/",
-        "privacy": "Owner names are given only for government bodies and registered businesses. Individuals', trusts' and estates' names and all addresses are never included; use the parcel ID at the county appraisal district.",
+        "privacy": "Owner names are given only for government bodies and registered businesses. Individuals', trusts' and estates' names and all addresses are never included; use the parcel ID with the county office that keeps property records.",
         "limits": ["Screening only, not due diligence.",
                    "Cannot confirm grid capacity: grid operators' detailed models are restricted.",
                    "Cannot confirm gas supply, pressure or capacity on a pipeline.",
                    "Cannot confirm that land is for sale, its price or its zoning."],
-        "regions": [region]})
+        "regions": regions})
     total = sum(sizes.values())
     print(json.dumps(sizes, indent=1)); print("parcels:", n, "total bytes:", total)
 
