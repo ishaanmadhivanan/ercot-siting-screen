@@ -5,13 +5,14 @@
 import { setAssets, getMeta } from "./data.js";
 import { TOOLS } from "./tools.js";
 
-const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "4.2.0" };
+const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "4.3.0" };
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS = [
   "Public siting data for all 50 states and DC: substations by voltage with interconnection-queue load (PJM, MISO, SPP, CAISO and NYISO queues; Texas also ERCOT and El Paso),",
   "gas transmission lines, power plants, which grid or utility balancing authority serves each county, airports, towns and ozone status.",
-  "Parcel search (land parcels of 100+ acres with distances to gas lines, substations, roads, towns and airports, and floodplain share) exists in 12 states:",
-  "Texas, Ohio, Indiana, Wisconsin, North Carolina, West Virginia, Mississippi, Arkansas, Florida, Montana, North Dakota and Utah; elsewhere use site_report with a point.",
+  "Parcel search (land parcels of 100+ acres with distances to gas lines, substations, roads, towns and airports, and floodplain share) exists in 24 states:",
+  "Texas, Ohio, Indiana, Wisconsin, North Carolina, West Virginia, Mississippi, Arkansas, Florida, Montana, North Dakota, Utah, Colorado, Connecticut, Delaware, Hawaii, Iowa (2017 data),",
+  "Massachusetts, Minnesota (counties that publish openly), Nebraska, New Jersey, Virginia, Vermont and Washington; elsewhere use site_report with a point.",
   "Texas also has pipe diameters, water, power prices, data-center campuses and county scores; Ohio has power prices and data centers. Call describe_data with a state for its sources and gaps.",
   "Pass state when a question names neither a point, a parcel ID nor a county unique to one state.",
   "It is a first screen, not due diligence: it cannot confirm grid capacity, gas supply, or whether land is for sale.",

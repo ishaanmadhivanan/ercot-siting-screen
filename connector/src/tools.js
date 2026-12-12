@@ -9,7 +9,7 @@ import { milesBetween, milesToLine, pointInRing, round1 } from "./geo.js";
 const OWNER_LABEL = { G: "government", C: "company", T: "trust_or_estate", I: "individual", U: "not_listed" };
 const OWNER_FROM_LABEL = Object.fromEntries(Object.entries(OWNER_LABEL).map(([k, v]) => [v, k]));
 const KV_COL = { 69: "ds69", 138: "ds138", 345: "ds345" };
-const STATE_LIST = "all 50 states and DC (parcels in TX, OH, IN, WI, NC, WV, MS, AR, FL, MT, ND, UT)";
+const STATE_LIST = "all 50 states and DC (parcels in TX, OH, IN, WI, NC, WV, MS, AR, FL, MT, ND, UT, CO, CT, DE, HI, IA, MA, MN, NE, NJ, VA, VT, WA)";
 const STATE_PROP = { type: "string", description: `Two-letter state code (${STATE_LIST}). Optional when a point, parcel ID or county name already says which state; needed for county names that exist in several states (Washington, Jefferson, Franklin...).` };
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 // Column order of rows inside grid cells (same as the build script).

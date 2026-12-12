@@ -220,7 +220,7 @@ def generic_region(am, counties, n, layout, n_text, fips_list, pcells, point_cel
         "layers": {"parcels": bool(P), "pipe_diameter": False, "water": False, "prices": False, "datacenters": False, "flood": bool(P), "county_scores": False},
         "owner_office": CFG["owner_office"],
         "datasets": [
-            {"layer": "Parcels of 100+ acres", "source": P.get("source", "none (no free statewide parcel layer found yet)"), "as_of": (am.get("parcels") or "2026-12") if P else None,
+            {"layer": "Parcels of 100+ acres", "source": P.get("source", "none (no free statewide parcel layer found yet)"), "as_of": (P.get("vintage") or am.get("parcels") or "2026-12") if P else None,
              "notes": ("Acres recomputed in an equal-area projection; shapes generalized to about 5 m by the server. Distances from the parcel edge, in miles."
                        + (" " + CFG["owner_note"] if CFG.get("owner_note") else "")) if P else "Parcel search is not available for this state yet."},
             {"layer": "Gas transmission pipelines", "source": "EIA natural gas interstate and intrastate pipelines (via US DOT/BTS)", "as_of": am.get("pipes"),

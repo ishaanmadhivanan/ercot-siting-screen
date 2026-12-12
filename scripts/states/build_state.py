@@ -595,7 +595,11 @@ def flood_tiles(tile: float = 2000.0):
             pieces.append(g); continue
         for i in range(int(x0 // tile), int(x1 // tile) + 1):
             for j in range(int(y0 // tile), int(y1 // tile) + 1):
-                c = shapely.clip_by_rect(g, i * tile, j * tile, (i + 1) * tile, (j + 1) * tile)
+                try:
+                    c = shapely.clip_by_rect(g, i * tile, j * tile, (i + 1) * tile, (j + 1) * tile)
+                except shapely.errors.GEOSException:          # a degenerate ring in FEMA's shape: snap to 1 cm and retry
+                    g = shapely.make_valid(shapely.set_precision(g, 0.01))
+                    c = shapely.clip_by_rect(g, i * tile, j * tile, (i + 1) * tile, (j + 1) * tile)
                 if not c.is_empty:
                     pieces.append(c)
     return np.array(pieces, dtype=object)
