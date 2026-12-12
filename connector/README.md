@@ -1,6 +1,6 @@
 # ERCOT siting connector (for Claude)
 
-A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers 12 states: all of Texas (ERCOT plus the SPP, MISO and western parts), Ohio, Indiana, Wisconsin, North Carolina, West Virginia, Mississippi, Arkansas, Florida, Montana, North Dakota and Utah. Every state has parcels of 100+ acres with distances to gas pipelines, substations, roads, towns and airports, floodplain share, substations with queue load (PJM, MISO and SPP queues), plants, the grid or utility balancing authority serving each county, and ozone status. Texas also has pipe diameters, water, power prices, data-center campuses and county scores; Ohio has power prices and data centers. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
+A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers all 50 states and DC. Every state has substations with queue load (PJM, MISO, SPP, CAISO and NYISO queues; Texas also ERCOT and El Paso), gas pipelines, power plants, the grid or utility balancing authority serving each county, airports, towns and ozone status. Twelve states also have parcels of 100+ acres for site search: Texas, Ohio, Indiana, Wisconsin, North Carolina, West Virginia, Mississippi, Arkansas, Florida, Montana, North Dakota and Utah. Parcel states also have distances from each parcel to pipelines, substations, roads, towns and airports, and floodplain share. Texas also has pipe diameters, water, power prices, data-center campuses and county scores; Ohio has power prices and data centers. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
 
 ## Tools
 
@@ -54,7 +54,7 @@ python scripts/states/oh/build_prices_oh.py   (PJM market monitor PDFs, EIA file
 python scripts/datacenters/build_datacenters.py oh
 python scripts/connector/build_data.py oh       (Ohio)
 python scripts/states/fetch_state.py <st> all   (other states, repeat until done; settings in scripts/states/config.py)
-python scripts/states/extract_osm_state.py <st>
+python scripts/states/extract_osm_state.py <st>   (parcel states; others: extract_subs_fast.py <st>)
 python scripts/states/build_state.py <st>; python scripts/states/build_state.py <st> parcels
 python scripts/connector/build_data.py <st>
 cd connector

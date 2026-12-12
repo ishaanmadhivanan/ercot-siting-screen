@@ -65,7 +65,9 @@ GOV = re.compile(rf"\b(STATE OF {SNAME}|STATE OF {ABBR}|{SNAME} STATE|UNITED STA
                  r"NATIONAL FOREST|FOREST SERVICE|BUREAU OF LAND MANAGEMENT|FISH AND WILDLIFE|TRUSTEES OF THE INTERNAL IMPROVEMENT|"
                  r"LAND BANK|TRIBE|TRIBAL|NATION|COUNTY$)\b")
 CLASS_GOV = re.compile(r"federal|state|county|municipal|local government|city|town|tribal|government", re.I)
-RTO = {"PJM": "PJM", "MISO": "MISO", "SWPP": "SPP", "ERCO": "ERCOT"}
+RTO = {"PJM": "PJM", "MISO": "MISO", "SWPP": "SPP", "ERCO": "ERCOT", "CISO": "CAISO", "NYIS": "NYISO", "ISNE": "ISO-NE"}
+RTO_NAME = {"PJM": "PJM Interconnection", "MISO": "MISO", "SPP": "Southwest Power Pool (SPP)", "ERCOT": "ERCOT", "CAISO": "California ISO (CAISO)",
+            "NYISO": "New York ISO (NYISO)", "ISO-NE": "ISO New England (ISO-NE)"}
 
 
 def log(*a):
@@ -170,7 +172,22 @@ def county_grids(fips, names, plant_ba):
         out[f] = {"grid": main, "grids": grids, "from": how}
         for b in grids:
             raw = next((k for k, v in RTO.items() if v == b), b)
-            names_used[b] = {"PJM": "PJM Interconnection", "MISO": "MISO", "SPP": "Southwest Power Pool (SPP)", "ERCOT": "ERCOT"}.get(b, ba_name.get(raw, b))
+            names_used[b] = RTO_NAME.get(b, ba_name.get(raw, b))
+    if out or len(sales):
+        if out:
+            common = pd.Series([v["grid"] for v in out.values()]).mode().iloc[0]
+        else:       # no county matched (Connecticut's 2022 planning regions): the state's balancing authority by customers
+            w = defaultdict(float)
+            for u, b in ba_of.items():
+                if isinstance(b, str):
+                    w[RTO.get(b, b)] += cust.get(u, 0) or 0
+            common = max(w, key=w.get)
+            raw = next((k for k, v in RTO.items() if v == common), common)
+            names_used[common] = RTO_NAME.get(common, ba_name.get(raw, common))
+        for f in fips:
+            if f not in out:
+                out[f] = {"grid": common, "grids": [common], "from": "state's most common balancing authority (county not matched in EIA-861)"}
+                names_used.setdefault(common, common)
     return out, names_used
 
 
@@ -186,6 +203,11 @@ def fuel_of(text: str) -> str:
     if re.search(r"storage|battery|\bbess\b", t):
         return "Battery"
     return "Other"
+
+
+def num(v) -> float:
+    x = pd.to_numeric(v, errors="coerce")
+    return 0.0 if pd.isna(x) else float(x)
 
 
 def ym(v) -> str:
@@ -239,6 +261,37 @@ def queues(key, towns) -> pd.DataFrame:
                          "poi": (r["Substation or Line"] or "").strip(), "fips": key.get(k) or towns.get(re.sub(r"[^a-z0-9]", "", str(loc).lower())),
                          "location_text": loc, "mw": float(pd.to_numeric(r["Capacity"], errors="coerce") or 0), "fuel": fuel_of(gen), "tech": gen,
                          "status": str(r["Status"]).title(), "phase": r["Current Cluster"], "cod": ym(r["Commercial Operation Date"]), "as_of": as_of})
+    if "CAISO" in QUEUES[ST] and (qraw / "caiso_queue.xlsx").exists():
+        path = qraw / "caiso_queue.xlsx"
+        d = pd.read_excel(path, "Grid GenerationQueue", header=3)
+        d = d[d["State"].astype(str).str.strip().eq(ABBR) & d["Queue Position"].notna()]
+        as_of = pd.Timestamp(path.stat().st_mtime, unit="s").strftime("%Y-%m-%d")
+        for r in d.to_dict("records"):
+            fuels = " ".join(str(r.get(k) or "") for k in ("Fuel-1", "Fuel-2", "Fuel-3", "Type-1", "Type-2") if pd.notna(r.get(k)))
+            rows.append({"grid": "CAISO", "queue_id": str(r["Queue Position"]), "name": str(r["Project Name"]), "poi": str(r.get("Station or Transmission Line") or ""),
+                         "fips": key.get(ckey(r.get("County"))), "location_text": str(r.get("County") or ""),
+                         "mw": num(r.get("Net MWs to Grid")), "fuel": fuel_of(fuels), "tech": fuels.strip(),
+                         "status": str(r.get("Application Status") or "Active"), "phase": str(r.get("Study\nProcess") or ""),
+                         "cod": ym(r.get("Current\nOn-line Date")), "as_of": as_of})
+    if "NYISO" in QUEUES[ST] and (qraw / "nyiso_queue.xlsx").exists():
+        path = qraw / "nyiso_queue.xlsx"
+        as_of = pd.Timestamp(path.stat().st_mtime, unit="s").strftime("%Y-%m-%d")
+        code = {"S": "Solar", "W": "Wind", "OSW": "Offshore wind", "ES": "Battery storage", "CC": "Gas combined cycle", "CT": "Gas combustion turbine",
+                "NG": "Natural gas", "D": "Dual fuel", "H": "Hydro", "AC": "AC transmission", "DC": "DC transmission", "CR": "Capacity resource",
+                "CS": "Solar + storage", "FC": "Fuel cell", "O": "Other"}
+        for sheet in ("Interconnection Queue", " Cluster Projects"):
+            d = pd.read_excel(path, sheet)
+            d = d[d["State"].astype(str).str.strip().eq(ABBR) & d["Queue Pos."].notna()]
+            for r in d.to_dict("records"):
+                f = str(r.get("Type/ Fuel") or "").strip()
+                tech = code.get(f, f)
+                fuel = "Gas" if f in ("CC", "CT", "NG", "D") else "Solar" if f in ("S", "CS") else "Wind" if f in ("W", "OSW") else \
+                    "Battery" if f == "ES" else "Other"
+                rows.append({"grid": "NYISO", "queue_id": str(r["Queue Pos."]), "name": str(r.get("Project Name") or ""), "poi": str(r.get("Points of Interconnection") or ""),
+                             "fips": key.get(ckey(r.get("County"))), "location_text": str(r.get("County") or ""),
+                             "mw": num(r.get("SP (MW)")), "fuel": fuel, "tech": tech,
+                             "status": f"NYISO status {r.get('Project Status #')}" if pd.notna(r.get("Project Status #")) else "Active",
+                             "phase": "Cluster" if "Cluster" in sheet else "Serial", "cod": ym(r.get("Proposed COD")), "as_of": as_of})
     cols = ["grid", "queue_id", "name", "poi", "fips", "location_text", "mw", "fuel", "tech", "status", "phase", "cod", "as_of"]
     q = pd.DataFrame(rows, columns=cols)
     return q.drop_duplicates(["grid", "queue_id"], keep="last") if len(q) else q

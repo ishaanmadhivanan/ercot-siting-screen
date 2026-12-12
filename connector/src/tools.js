@@ -9,8 +9,8 @@ import { milesBetween, milesToLine, pointInRing, round1 } from "./geo.js";
 const OWNER_LABEL = { G: "government", C: "company", T: "trust_or_estate", I: "individual", U: "not_listed" };
 const OWNER_FROM_LABEL = Object.fromEntries(Object.entries(OWNER_LABEL).map(([k, v]) => [v, k]));
 const KV_COL = { 69: "ds69", 138: "ds138", 345: "ds345" };
-const STATE_LIST = "TX, OH, IN, WI, NC, WV, MS, AR, FL, MT, ND, UT";
-const STATE_PROP = { type: "string", description: `Two-letter state code, one of ${STATE_LIST}. Optional when a point, parcel ID or county name already says which state; needed for county names that exist in several states (Washington, Jefferson, Franklin...).` };
+const STATE_LIST = "all 50 states and DC (parcels in TX, OH, IN, WI, NC, WV, MS, AR, FL, MT, ND, UT)";
+const STATE_PROP = { type: "string", description: `Two-letter state code (${STATE_LIST}). Optional when a point, parcel ID or county name already says which state; needed for county names that exist in several states (Washington, Jefferson, Franklin...).` };
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 // Column order of rows inside grid cells (same as the build script).
 const COLS = {
@@ -116,8 +116,12 @@ async function pickRegion(a) {
   }
   const names = a.counties?.length ? a.counties : a.county ? [a.county] : [];
   if (names.length) {
+    const norm = (x) => String(x).toLowerCase().replace(/\b(county|parish|borough|census area|municipality|city and borough)\b/g, "").replace(/^st\.?\s/, "saint ").replace(/[^a-z]/g, "");
+    const want = String(names[0]).trim();
+    const cand = /^\d{5}$/.test(want) ? lites.filter((l) => l.fips2 === want.slice(0, 2))
+      : lites.filter((l) => !l.county_names || l.county_names.some((n) => norm(n) === norm(want)));
     const hits = [];
-    for (const l of lites) { const r = await getRegion(l.state); try { await resolveCounty(r, names[0]); hits.push(r); } catch { /* not in this state */ } }
+    for (const l of cand) { const r = await getRegion(l.state); try { await resolveCounty(r, names[0]); hits.push(r); } catch { /* not in this state */ } }
     if (hits.length > 1) throw new Error(`"${names[0]}" is a county name in ${hits.map((r) => r.state).join(", ")}; pass state.`);
     if (hits.length) return hits[0];
     throw new Error(`No county named "${names[0]}" in the states covered (${STATE_LIST}).`);
@@ -256,8 +260,13 @@ async function describeData(a = {}) {
 }
 
 // ------------------------------------------------------------------ tool: find_parcels
+function needParcels(region) {
+  if (!region.parcels?.n) throw new Error(`No parcel layer for ${region.name || region.state} yet: it has no free statewide parcel data in this build. Site reports by point (lat/lon), substations, queue projects and county profiles still work there.`);
+}
+
 async function findParcels(a) {
   const region = await pickRegion(a);
+  needParcels(region);
   const P = await getParcels(region);
   const c = P.cols;
   const M = region.parcels.missing_u16;
@@ -446,6 +455,7 @@ function nearest(rows, lat, lon, filter = () => true, k = 1, maxMiles = Infinity
 async function siteReport(a) {
   const region = await pickRegion(a);
   let lat = a.lat, lon = a.lon, parcel = null, fips;
+  if (a.parcel_id) needParcels(region);
   if (a.parcel_id) {
     const P = await getParcels(region);
     const i = await findParcelIndex(region, P, a.parcel_id);

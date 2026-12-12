@@ -72,9 +72,20 @@ OWNER_CODES = ["G", "C", "T", "I", "U"]   # government, company, trust/estate, i
 MISSING16 = 65535
 
 
+def _clean(o):
+    """NaN is not valid JSON: write null instead."""
+    if isinstance(o, float) and o != o:
+        return None
+    if isinstance(o, dict):
+        return {k: _clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_clean(v) for v in o]
+    return o
+
+
 def dump(path: Path, obj) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
-    s = json.dumps(obj, separators=(",", ":"), ensure_ascii=False)
+    s = json.dumps(_clean(obj), separators=(",", ":"), ensure_ascii=False, allow_nan=False)
     path.write_text(s, encoding="utf-8")
     return len(s.encode())
 
@@ -91,7 +102,7 @@ def write_blocks(sub: str, cells: dict) -> int:
     return sum(dump(d / f"{b}.json", v) for b, v in blocks.items())
 
 
-HEAVY = ("pipe_cells", "point_cells", "county_fips", "county_names", "parcels")
+HEAVY = ("pipe_cells", "point_cells", "county_fips", "parcels")
 
 
 def lite(r: dict) -> dict:
@@ -108,22 +119,25 @@ def r5(x):
 
 def generic_region(am, counties, n, layout, n_text, fips_list, pcells, point_cells) -> dict:
     """Region entry for states built by scripts/states/build_state.py (config.py)."""
-    P = CFG["parcels"]; name = CFG["name"]
+    P = CFG["parcels"] or {}; name = CFG["name"]
     gcount = {}
     for c in counties:
         gcount[c["grid"] or "not listed"] = gcount.get(c["grid"] or "not listed", 0) + 1
     gnames = am.get("grid_names", {})
     grid_txt = ", ".join(f"{k} ({gnames.get(k, k)}) {v}" if k not in ("PJM", "MISO", "SPP") else f"{k} {v}"
                          for k, v in sorted(gcount.items(), key=lambda kv: -kv[1]))
-    qs = QUEUES.get(STATE, [])
+    qs = sorted((am.get("queue_as_of") or {}).keys())      # grid operators with at least one request in the state
     n_flood = sum(1 for c in counties if c.get("flood_mapped"))
     return {
         "state": CFG["abbr"], "path": STATE, "name": name,
         "grid_operators": sorted({c["grid"] for c in counties if c["grid"]} | {g for c in counties for g in c.get("grids", [])}),
         "grid_names": gnames,
-        "note": (f"All {len(counties)} {name} counties; main grid by county: {grid_txt}. Parcels of 100+ acres in {n_text} counties from {P['source']}. "
-                 "Gas pipelines come from EIA's national map without diameters, so 20-inch-plus distances are blank. "
-                 f"Floodplain share is computed in the {n_flood} counties with a countywide FEMA digital map. "
+        "note": (f"All {len(counties)} {name} counties; main grid by county: {grid_txt}. "
+                 + (f"Parcels of 100+ acres in {n_text} counties from {P['source']}. " if P else
+                    f"No parcel layer: {name} has no free statewide parcel data in this build, so parcel search is not available; site reports by point work. ")
+                 + "Gas pipelines come from EIA's national map without diameters" + (", so 20-inch-plus distances are blank. " if P else ". ")
+                 + (f"Floodplain share is computed in the {n_flood} counties with a countywide FEMA digital map. " if P else
+                    f"{n_flood} of {len(counties)} counties have a countywide FEMA digital flood map. ")
                  + (f"Interconnection queue: {', '.join(qs)} requests in {name}. " if qs else "No interconnection queue data. ")
                  + (QUEUE_GAPS.get(STATE, "") + " " if QUEUE_GAPS.get(STATE) else "")
                  + (CFG.get("owner_note", "") + " " if CFG.get("owner_note") else "")
@@ -132,19 +146,20 @@ def generic_region(am, counties, n, layout, n_text, fips_list, pcells, point_cel
                     "missing_u16": MISSING16, "distance_scale": 0.1, "flood_missing": 255},
         "county_fips": fips_list, "county_names": [c["name"] for c in counties],
         "cell_deg": CELL, "block": BLOCK, "text_chunk": TEXT_CHUNK, "pipe_cells": sorted(pcells), "point_cells": point_cells,
-        "layers": {"pipe_diameter": False, "water": False, "prices": False, "datacenters": False, "flood": True, "county_scores": False},
+        "layers": {"parcels": bool(P), "pipe_diameter": False, "water": False, "prices": False, "datacenters": False, "flood": bool(P), "county_scores": False},
         "owner_office": CFG["owner_office"],
         "datasets": [
-            {"layer": "Parcels of 100+ acres", "source": P["source"], "as_of": "2026-12",
-             "notes": "Acres recomputed in an equal-area projection; shapes generalized to about 5 m by the server. Distances from the parcel edge, in miles."
-                      + (" " + CFG["owner_note"] if CFG.get("owner_note") else "")},
+            {"layer": "Parcels of 100+ acres", "source": P.get("source", "none (no free statewide parcel layer found yet)"), "as_of": "2026-12" if P else None,
+             "notes": ("Acres recomputed in an equal-area projection; shapes generalized to about 5 m by the server. Distances from the parcel edge, in miles."
+                       + (" " + CFG["owner_note"] if CFG.get("owner_note") else "")) if P else "Parcel search is not available for this state yet."},
             {"layer": "Gas transmission pipelines", "source": "EIA natural gas interstate and intrastate pipelines (via US DOT/BTS)", "as_of": am.get("pipes"),
              "notes": "Route, operator, interstate or intrastate. No diameter, capacity or pressure; operator names are as of 2020."},
             {"layer": "Substations and power lines", "source": f"OpenStreetMap (Geofabrik {name} extract)", "as_of": am.get("osm"),
              "notes": "Voltage where tagged; volunteer-mapped, gaps in small substations."},
             {"layer": "Interconnection queue", "source": "; ".join({"PJM": "PJM planning queues (PlanningQueues.xml, transitionProjects.xml)",
                                                                    "MISO": "MISO interconnection queue (misoenergy.org giqueue API)",
-                                                                   "SPP": "SPP active generation interconnection requests"}[g] for g in qs) or "none",
+                                                                   "SPP": "SPP active generation interconnection requests",
+                                                                   "CAISO": "CAISO public queue report", "NYISO": "NYISO interconnection queue"}[g] for g in qs) or "none",
              "as_of": "; ".join(f"{k} {v}" for k, v in sorted((am.get("queue_as_of") or {}).items())),
              "notes": ("Requests still in progress in " + name + ", matched to substations by name and voltage. " if qs else "")
                       + QUEUE_GAPS.get(STATE, "")},
@@ -155,7 +170,8 @@ def generic_region(am, counties, n, layout, n_text, fips_list, pcells, point_cel
             {"layer": "Ozone nonattainment", "source": "EPA Green Book", "as_of": "2026-11-30"},
             {"layer": "Towns", "source": "US Census Bureau places, 2023", "as_of": "2023"},
             {"layer": "Floodplain", "source": "FEMA National Flood Hazard Layer, special flood hazard areas (1% annual chance)", "as_of": "2026-12",
-             "notes": "Share of each parcel in the floodplain. Counties without a countywide digital FEMA map are left blank, not treated as dry."},
+             "notes": "Share of each parcel in the floodplain. Counties without a countywide digital FEMA map are left blank, not treated as dry."
+                      if P else "Only which counties have a countywide digital FEMA map (county profile)."},
         ],
         "queue_match": am.get("queue_match"),
     }
@@ -228,7 +244,7 @@ def main() -> None:
         })
         polys = [g] if g.geom_type == "Polygon" else list(g.geoms)
         shapes.append({"fips": p["fips"], "bbox": [r5(v) for v in g.bounds],
-                       "rings": [[[r5(x), r5(y)] for x, y in poly.exterior.coords] for poly in polys]})
+                       "rings": [[[r5(x), r5(y)] for x, y in poly.exterior.coords] for poly in polys], "_g": g})
     fips_list = [c["fips"] for c in counties]
     fips_idx = {f: i for i, f in enumerate(fips_list)}
     sizes["county_index.json"] = dump(SOUT / "county_index.json",
@@ -248,10 +264,16 @@ def main() -> None:
         cells.setdefault(cell_of(lon, lat), {}).setdefault(kind, []).append(row)
 
     for s_ in shapes:
-        w, so, e, n_ = s_["bbox"]
-        for i in range(math.floor(w / CELL), math.floor(e / CELL) + 1):
-            for j in range(math.floor(so / CELL), math.floor(n_ / CELL) + 1):
-                cells.setdefault(f"{i}_{j}", {}).setdefault("counties", []).append([s_["fips"], s_["rings"]])
+        g = s_.pop("_g")
+        for part in ([g] if g.geom_type == "Polygon" else list(g.geoms)):   # per part: Alaska and Hawaii counties span huge boxes
+            w, so, e, n_ = part.bounds
+            for i in range(math.floor(w / CELL), math.floor(e / CELL) + 1):
+                for j in range(math.floor(so / CELL), math.floor(n_ / CELL) + 1):
+                    if not part.intersects(shapely.box(i * CELL, j * CELL, (i + 1) * CELL, (j + 1) * CELL)):
+                        continue
+                    lst = cells.setdefault(f"{i}_{j}", {}).setdefault("counties", [])
+                    if not lst or lst[-1][0] != s_["fips"]:
+                        lst.append([s_["fips"], s_["rings"]])
 
     # ---------------------------------------------------------------- parcels (binary, column-major)
     rows = []

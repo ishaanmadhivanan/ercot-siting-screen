@@ -66,8 +66,8 @@ def box(margin: float = 0.45) -> tuple:
     import shapely
     keep = np.array([str(x).startswith(CFG["fips"]) for x in f[0]])
     b = shapely.total_bounds(shapely.from_wkb(g[keep]))
-    if b[0] < -150:        # none of these states cross the antimeridian; guard anyway
-        raise ValueError(b)
+    if CFG["abbr"] == "AK":   # the Aleutians cross the antimeridian; keep the mainland and southeast
+        b = [-170.0, 51.0, -129.0, 71.5]
     return (b[0] - margin, b[1] - margin, b[2] + margin, b[3] + margin)
 
 
@@ -75,6 +75,8 @@ def parcels() -> bool:
     """Pages by object ID. Shapes are generalized to about 5 m on the server (maxAllowableOffset), which keeps
     pages small; acres are recomputed later in an equal-area projection."""
     P = CFG["parcels"]
+    if not P:
+        print("parcels: no free statewide parcel source configured for this state"); return True
     urls = P.get("urls") or [P["url"]]
     out = RAW / "parcels"; out.mkdir(parents=True, exist_ok=True)
     state = out / "_state.json"
@@ -240,6 +242,8 @@ def fema() -> bool:
         got = json.loads(get(FEMA, {"where": f"DFIRM_ID LIKE '{pre}%'", "returnDistinctValues": "true", "outFields": "DFIRM_ID",
                                     "returnGeometry": "false", "f": "json"}))
         ids.write_text(json.dumps(sorted(f["attributes"]["DFIRM_ID"] for f in got["features"])))
+    if not CFG.get("parcels"):           # flood share is per parcel: without parcels only the map list is needed
+        print("fema: map list only (no parcels)"); return True
     state = d / "_state.json"
     st = json.loads(state.read_text()) if state.exists() else {"last": 0, "page": 0, "done": False}
     while not st["done"] and left() > 40:

@@ -159,3 +159,47 @@ QUEUE_GAPS = {
     "mt": "NorthWestern Energy (western Montana) runs its own queue; only the SPP and MISO parts of eastern Montana are covered.",
     "ms": "Mississippi Power (Southern Company) and TVA run their own queues; only MISO's part of Mississippi is covered.",
 }
+
+
+# ------------------------------------------------------------------ states without a free statewide parcel layer (yet)
+# Every base layer except parcels: substations (OpenStreetMap), queues, plants, pipelines, airports, grid by county,
+# ozone, and which counties have a digital FEMA map. Parcels get added per state when a free source is found.
+_BASE = [
+    ("al", "Alabama", "01", "AL", "alabama"), ("ak", "Alaska", "02", "AK", "alaska"), ("az", "Arizona", "04", "AZ", "arizona"),
+    ("ca", "California", "06", "CA", "california"), ("co", "Colorado", "08", "CO", "colorado"), ("ct", "Connecticut", "09", "CT", "connecticut"),
+    ("de", "Delaware", "10", "DE", "delaware"), ("dc", "District of Columbia", "11", "DC", "district-of-columbia"), ("ga", "Georgia", "13", "GA", "georgia"),
+    ("hi", "Hawaii", "15", "HI", "hawaii"), ("id", "Idaho", "16", "ID", "idaho"), ("il", "Illinois", "17", "IL", "illinois"),
+    ("ia", "Iowa", "19", "IA", "iowa"), ("ks", "Kansas", "20", "KS", "kansas"), ("ky", "Kentucky", "21", "KY", "kentucky"),
+    ("la", "Louisiana", "22", "LA", "louisiana"), ("me", "Maine", "23", "ME", "maine"), ("md", "Maryland", "24", "MD", "maryland"),
+    ("ma", "Massachusetts", "25", "MA", "massachusetts"), ("mi", "Michigan", "26", "MI", "michigan"), ("mn", "Minnesota", "27", "MN", "minnesota"),
+    ("mo", "Missouri", "29", "MO", "missouri"), ("ne", "Nebraska", "31", "NE", "nebraska"), ("nv", "Nevada", "32", "NV", "nevada"),
+    ("nh", "New Hampshire", "33", "NH", "new-hampshire"), ("nj", "New Jersey", "34", "NJ", "new-jersey"), ("nm", "New Mexico", "35", "NM", "new-mexico"),
+    ("ny", "New York", "36", "NY", "new-york"), ("ok", "Oklahoma", "40", "OK", "oklahoma"), ("or", "Oregon", "41", "OR", "oregon"),
+    ("pa", "Pennsylvania", "42", "PA", "pennsylvania"), ("ri", "Rhode Island", "44", "RI", "rhode-island"), ("sc", "South Carolina", "45", "SC", "south-carolina"),
+    ("sd", "South Dakota", "46", "SD", "south-dakota"), ("tn", "Tennessee", "47", "TN", "tennessee"), ("vt", "Vermont", "50", "VT", "vermont"),
+    ("va", "Virginia", "51", "VA", "virginia"), ("wa", "Washington", "53", "WA", "washington"), ("wy", "Wyoming", "56", "WY", "wyoming"),
+]
+for _st, _name, _fips, _abbr, _geo in _BASE:
+    STATES.setdefault(_st, {"name": _name, "fips": _fips, "abbr": _abbr, "geofabrik": _geo, "parcels": None,
+                            "owner_office": "County Assessor"})
+
+# Every queue source is filtered by each request's state field, so all of them can be read for every state.
+ALL_QUEUES = ["PJM", "MISO", "SPP", "CAISO", "NYISO"]
+for _st in STATES:
+    if _st not in ("tx", "oh"):
+        QUEUES[_st] = ALL_QUEUES
+QUEUE_GAPS.update({
+    "ct": "ISO New England's queue is not reachable from this build yet.", "ma": "ISO New England's queue is not reachable from this build yet.",
+    "me": "ISO New England's queue is not reachable from this build yet.", "nh": "ISO New England's queue is not reachable from this build yet.",
+    "ri": "ISO New England's queue is not reachable from this build yet.", "vt": "ISO New England's queue is not reachable from this build yet.",
+    "al": "Alabama Power (Southern Company) and TVA run their own queues; not included yet.",
+    "ga": "Georgia Power (Southern Company) and other utilities run their own queues; not included yet.",
+    "sc": "Duke, Dominion Energy South Carolina and Santee Cooper run their own queues; not included yet.",
+    "tn": "TVA runs its own queue; not included yet.",
+    "az": "Arizona utilities (APS, SRP, TEP) run their own queues; only CAISO requests sited in Arizona are included.",
+    "nv": "NV Energy runs its own queue; only CAISO requests sited in Nevada are included.",
+    "co": "Xcel Energy Colorado and others run their own queues (SPP's western expansion may add some); not included yet.",
+    "id": "Idaho Power and PacifiCorp run their own queues; not included yet.",
+    "or": "PacifiCorp, PGE and BPA run their own queues; not included yet.", "wa": "BPA and Washington utilities run their own queues; not included yet.",
+    "ak": "Alaska is not connected to the national grid; utilities run their own queues.", "hi": "Hawaii's utilities run their own queues; not included yet.",
+})
