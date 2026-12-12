@@ -45,12 +45,12 @@ files and redeploys the connector (and the website when Texas changed).
 | How often | Sources |
 |---|---|
 | daily | PJM, MISO, SPP, CAISO and NYISO queues; ERCOT's monthly GIS Report |
-| monthly (3rd) | OpenStreetMap substations (Geofabrik), FAA airports, FEMA flood-map list, EPA Green Book, new EIA-860 and EIA-861 years |
+| monthly (3rd) | OpenStreetMap substations (Geofabrik), FAA airports, FEMA flood-map list, EPA Green Book, new EIA-860 and EIA-861 years, power prices (MISO, SPP, NYISO and CAISO hourly files; EIA's ICE index; state gas prices) |
 | quarterly (5th of Jan, Apr, Jul, Oct) | whether each state's parcel source changed (reported, not rebuilt) |
 
 What it records is in `data/refresh/state.json`; the connector reads a copy (`public/data/_refresh.json`) and adds a
 note starting with `*` to answers whose data is old: either "potentially outdated, based on X, the most recent free
-version when last checked" or "not re-checked since ...". Not refreshed automatically: parcels (hours per state; run
+version when last checked" or "not re-checked since ...". Not refreshed automatically: PJM zone prices (they come from the market monitor's yearly and quarterly reports: add each new report to `data/raw/prices/pjm/` and `SOM` in `scripts/prices/build_prices_states.py`), parcels (hours per state; run
 the steps below for that state), Texas county scores, plants, ozone and water (Power BI / SQL build), El Paso
 Electric's queue (a PDF), EIA's 2020 pipeline map and Census 2023 places.
 

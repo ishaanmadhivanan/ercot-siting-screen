@@ -136,6 +136,7 @@ FRESH = {
     "Towns": (1100, 0, []),
     "Floodplain": (540, 31, ["fema:{st}"]),
     "Floodplain share": (540, 31, ["fema:{st}"]),
+    "Power prices": (75, 31, ["prices:iso"]),
 }
 MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 
@@ -168,6 +169,8 @@ def refreshed(sid: str, st: str) -> bool:
     if st == "tx" and kind in ("eia860", "eia861", "greenbook", "parcels"):    # Texas plants, grids and ozone come from the SQL build
         return False
     if st == "oh" and kind in ("eia861", "parcels"):
+        return False
+    if kind == "prices" and st in ("tx", "oh"):                    # Texas and Ohio prices have their own builds
         return False
     return kind != "parcels" or bool((STATES.get(st) or {}).get("parcels"))
 
@@ -577,6 +580,19 @@ def main() -> None:
             if (WEB / f).exists():
                 sizes[f] = dump(SOUT / f, json.loads((WEB / f).read_text()))
                 region["layers"]["prices" if f == "prices.json" else "datacenters"] = True
+        if (WEB / "prices.json").exists():                      # scripts/prices/build_prices_states.py
+            pj = json.loads((WEB / "prices.json").read_text())
+            mk = sorted({k for k in pj.get("sources", {}) if any(k in (v.get("kind") or "") or (k == "ICE" and "ICE" in (v.get("kind") or ""))
+                                                                 for v in list(pj["points"].values()) + list(pj.get("context_points", {}).values()))})
+            if {"PJM", "CAISO"} & set(mk):
+                mk.append("HIFLD")
+            region["datasets"].append({
+                "layer": "Power prices", "source": "; ".join(pj["sources"][k] for k in mk) or "none",
+                "as_of": f"2024 to {pj.get('through') or '?'}",
+                "notes": "Yearly averages at each county's public price point (zone, hub or utility load area). " + " ".join(pj.get("notes", [])[:2])
+                         + (f" Counties in utility areas with no public wholesale price: {nopr}." if (nopr := len([f for f in pj.get('county_notes', {})
+                                                                                                                    if f not in pj['county_points']])) else "")})
+            region["note"] = region["note"].replace("No water, power-price or data-center layers yet", "Power prices by county; no water or data-center layers yet")
     else:
         # prices and data centers built by scripts/states/oh/build_prices_oh.py and scripts/datacenters/build_datacenters.py oh
         prices = json.loads((WEB / "prices.json").read_text())

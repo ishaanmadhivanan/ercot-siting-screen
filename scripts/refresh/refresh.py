@@ -282,6 +282,30 @@ def eia861_check():
     return {"digest": str(have), "files": None, "latest": f"EIA-861 {have}"}
 
 
+def prices_check():
+    """Hourly hub and zone prices (scripts/prices/fetch_iso_prices.py adds the new days to data/raw/prices/iso/) and EIA's
+    ICE index file for this year. The digest is the last day on file for each grid operator."""
+    r = subprocess.run([PY, str(REPO / "scripts/prices/fetch_iso_prices.py")], capture_output=True, text=True, timeout=7200)
+    if r.returncode:
+        raise RuntimeError((r.stdout + r.stderr)[-300:])
+    files = {}
+    y = NOW.year
+    b = get(f"https://www.eia.gov/electricity/wholesale/xls/ice_electric-{y}.xlsx", timeout=120, tries=2)
+    if b[:2] == b"PK":
+        files[RAW / f"prices/eia_ice/ice_electric-{y}.xlsx"] = b
+    hh = get("https://www.eia.gov/dnav/ng/hist_xls/RNGWHHDd.xls", timeout=120, tries=2)
+    if hh[:4] == b"\xd0\xcf\x11\xe0":
+        files[RAW / "prices/eia_henry_hub_daily.xls"] = hh
+    last = {}
+    for f in sorted((RAW / "prices/iso").glob("*.csv")):
+        with open(f, "rb") as fh:
+            fh.seek(max(0, f.stat().st_size - 200)); last[f.stem] = fh.read().decode(errors="replace").strip().splitlines()[-1].split(",")[0]
+    for gf in (RAW / "prices/eia_gas").glob("*.xls"):     # state gas prices: fetched again by the build
+        gf.unlink()
+    return {"digest": sha(json.dumps(last, sort_keys=True) + str(len(b))), "files": files,
+            "latest": "through " + min(last.values()) if last else "?"}
+
+
 def parcels_check(st):
     """How many parcels each source would return now, and when the layer was last edited. A change is
     reported, not rebuilt: a parcel rebuild takes hours (workflow_dispatch, tier=parcels)."""
@@ -311,6 +335,7 @@ def sources() -> list[Source]:
         Source("queue:ERCOT", "daily", q_ercot, ["tx"], "ERCOT GIS Report"),
         Source("eia860", "monthly", eia860_check, [st for st in ALL if st != "tx"], "EIA Form 860"),
         Source("eia861", "monthly", eia861_check, [st for st in ALL if st not in ("tx", "oh")], "EIA Form 861"),
+        Source("prices:iso", "monthly", prices_check, [st for st in ALL if st not in ("tx", "oh")], "Grid operators' hub and zone prices; EIA ICE index"),
     ]
     for st in ALL:
         out.append(Source(f"osm:{st}", "monthly", osm_check(st), [st], f"OpenStreetMap substations ({GEOFABRIK[st]})"))
@@ -482,6 +507,8 @@ def run(tier: str, only: set | None, force: set, dry: bool, workers: int) -> int
         for st in rebuild:
             before[st] = counts(st)
             snapshot(st, backup)
+        if "prices:iso" in changed:                       # county price points for every state, from the new hourly files
+            sh([PY, REPO / "scripts/prices/build_prices_states.py"])
         order = sorted(rebuild, key=lambda s: s != "tx")      # Texas is the longest chain: start it first
         with ThreadPoolExecutor(workers) as ex:
             built = dict(zip(order, ex.map(lambda st: build_layers(st, changed), order)))

@@ -100,8 +100,25 @@ function countyPricesPJM(p, fips) {
   };
 }
 
+// Other states (scripts/prices/build_prices_states.py): each county's public price point(s), by year.
+function countyPricesMarket(p, fips) {
+  const ids = p.county_points[fips] || [];
+  const note = p.county_notes?.[fips];
+  if (!ids.length) return { note: note || "No public wholesale price point found for this county." };
+  return {
+    price_points: ids.map((id) => ({ name: p.points[id].name, kind: p.points[id].kind, by_year: p.points[id].by_year })),
+    split_county: ids.length > 1,
+    split_note: ids.length > 1 ? "More than one price point applies here: the county spans utilities or grids, and the site's own utility decides which." : undefined,
+    county_note: note,
+    unit: "$/MWh",
+    gas: p.gas,
+    notes: p.notes,
+  };
+}
+
 function countyPrices(p, fips, county) {
   if (p.format === "pjm_zone_annual") return countyPricesPJM(p, fips);
+  if (p.format === "market_points") return countyPricesMarket(p, fips);
   const hub = p.county_hub[fips];
   if (!hub) return { note: county?.grid && county.grid !== "ERCOT" ? `No price data yet for the ${county.grid} part of Texas.` : "No ERCOT price area found for this county." };
   const zone = p.hub_zone[hub];
@@ -912,7 +929,7 @@ export const TOOLS = [
     name: "power_prices",
     title: "Wholesale power and gas prices",
     description:
-      "Texas: ERCOT wholesale power prices by hub and load zone for each year since 2024 (average, weekday on-peak and off-peak, share of hours at or below $0). Ohio: PJM zone and hub annual averages (day-ahead and real-time) for 2024, 2025 and 2026 to date, and PJM Western Hub on-peak index. Natural gas prices (Henry Hub spot; average price paid by power plants in the state). Use to compare regions or to see what a plant might earn or a large load might pay. For one site's price area, use site_report or county_profile.",
+      "Wholesale power prices for a state, by year since 2024. Texas: ERCOT hubs and load zones (average, weekday on-peak and off-peak, share of hours at or below $0). PJM states (including Ohio): PJM zone and hub annual averages, day-ahead and real-time. MISO, SPP, NYISO and CAISO: trading hubs, zones or utility load areas from hourly day-ahead prices (MISO also real-time). ISO-NE and the West outside CAISO: ICE next-day on-peak index at the nearest hub. Southeast and other utility areas outside organized markets have no public wholesale price, and the answer says so. Natural gas prices (Henry Hub spot; price paid by power plants in the state). Use to compare regions or to see what a plant might earn or a large load might pay. For one site's price area, use site_report or county_profile.",
     inputSchema: { type: "object", properties: { state: STATE_PROP, market: { type: "string", enum: ["day_ahead", "real_time"], default: "day_ahead" } } },
     annotations: { readOnlyHint: true, openWorldHint: false },
     handler: powerPrices,
@@ -966,6 +983,20 @@ async function powerPrices(a) {
   const region = await pickRegion(a);
   needLayer(region, "prices", "Power prices");
   const p = await getPrices(region);
+  if (p.format === "market_points") {
+    const counties = {};
+    for (const ids of Object.values(p.county_points)) for (const id of ids) counties[id] = (counties[id] || 0) + 1;
+    const noPrice = Object.keys(p.county_notes || {}).filter((f) => !p.county_points[f]).length;
+    return {
+      state: region.state, unit: "$/MWh",
+      price_points: Object.entries(p.points).sort((x, y) => (counties[y[0]] || 0) - (counties[x[0]] || 0))
+        .map(([id, v]) => ({ name: v.name, kind: v.kind, counties: counties[id] || 0, by_year: v.by_year })),
+      market_hubs_for_context: Object.values(p.context_points || {}).map((v) => ({ name: v.name, kind: v.kind, by_year: v.by_year })),
+      counties_without_a_public_price: noPrice || undefined,
+      gas: p.gas, sources: p.sources, notes: p.notes,
+      how_counties_are_matched: "PJM: the zone of the investor-owned utility covering 10%+ of the county. MISO and SPP: nearest trading hub. NYISO: the zone NYISO's queue names for projects in the county. CAISO: the utility load area (PG&E, SCE, SDG&E). ISO-NE and the West outside CAISO: the nearest ICE trading hub. Call site_report or county_profile for one place.",
+    };
+  }
   if (p.format === "pjm_zone_annual") {
     const counties = {};
     for (const zs of Object.values(p.county_zones)) for (const z of zs) counties[p.zone_name[z] || z] = (counties[p.zone_name[z] || z] || 0) + 1;
