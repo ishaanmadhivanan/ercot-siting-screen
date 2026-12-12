@@ -6,6 +6,7 @@ and keeps those coordinates (plus substation nodes). Much faster than building a
 Writes data/raw/<st>/osm/osm_subs.json in the same Overpass-like shape as extract_osm_state.py.
 
     python scripts/states/extract_subs_fast.py <st>
+    python scripts/states/extract_subs_fast.py <st> <extract.osm.pbf> <out.json>
 """
 from __future__ import annotations
 
@@ -22,8 +23,9 @@ from config import STATES  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 ST = sys.argv[1].lower()
-SRC = REPO / "data/raw" / ST / "osm" / f"{STATES[ST]['geofabrik']}-latest.osm.pbf"
-OUT = REPO / "data/raw" / ST / "osm"
+# Optional: an explicit extract and output file (the refresh job uses these for Texas and Ohio too).
+SRC = Path(sys.argv[2]) if len(sys.argv) > 2 else REPO / "data/raw" / ST / "osm" / f"{STATES[ST]['geofabrik']}-latest.osm.pbf"
+OUT_FILE = Path(sys.argv[3]) if len(sys.argv) > 3 else REPO / "data/raw" / ST / "osm" / "osm_subs.json"
 t0 = time.time()
 
 ways, rel_ways = {}, {}
@@ -70,6 +72,9 @@ for rid, (tags, ws) in rel_ways.items():
     c = center(ids)
     if c:
         els.append({"type": "relation", "id": rid, "center": c, "tags": tags})
-stamp = dt.datetime.fromtimestamp(SRC.stat().st_mtime, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-(OUT / "osm_subs.json").write_text(json.dumps({"osm3s": {"timestamp_osm_base": stamp}, "elements": els}))
+# The extract's own date (Geofabrik writes it into the file header); the file date as a fallback.
+stamp = osmium.io.Reader(str(SRC), osmium.osm.NOTHING).header().get("osmosis_replication_timestamp") or \
+    dt.datetime.fromtimestamp(SRC.stat().st_mtime, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+OUT_FILE.write_text(json.dumps({"osm3s": {"timestamp_osm_base": stamp}, "elements": els}))
 print(f"{ST}: {len(els)} substations in {time.time() - t0:.0f}s")

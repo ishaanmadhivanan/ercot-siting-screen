@@ -163,7 +163,8 @@ def miso() -> tuple[pd.DataFrame, list]:
 def epe() -> pd.DataFrame:
     pdf = QRAW / "epe-interconnection-queue-active.pdf"
     info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True).stdout
-    as_of = pd.to_datetime(re.search(r"CreationDate:\s+(.+)", info).group(1).replace(" UTC", "")).strftime("%Y-%m-%d")
+    created = re.search(r"CreationDate:\s+(.+)", info).group(1).strip()
+    as_of = pd.to_datetime(re.sub(r"\s+[A-Z]{2,5}$", "", created)).strftime("%Y-%m-%d")   # drop "UTC"/"EST": pandas 3 will not guess zones
     text = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True).stdout
     rows = []
     for ln in text.splitlines():

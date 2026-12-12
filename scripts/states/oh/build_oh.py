@@ -179,7 +179,9 @@ def layers() -> None:
 
     # EIA-860 plants
     fuelmap = dict(pd.read_csv(REPO / "data/seed/dim_fuel.csv")[["technology", "fuel_category"]].values)
-    with zipfile.ZipFile(REPO / "data/raw/eia8602024.zip") as zf:
+    e860_zip = sorted(REPO.glob("data/raw/eia860*.zip"))[-1]
+    e860_year = int(re.search(r"(20\d\d)", e860_zip.name).group(1))
+    with zipfile.ZipFile(e860_zip) as zf:
         pm, gm = e860.find_member(zf, r"^2_+.*plant"), e860.find_member(zf, r"^3_1.*generator")
         pl = e860.read_sheet(zf, pm, 0, "Plant Code")
         pl = pl[pl[e860.pick(pl, "State")].astype(str).str.upper() == "OH"]
@@ -257,7 +259,9 @@ def layers() -> None:
            for f, n, p in zip(fips, names, polys)]
     write_fc("counties.geojson", cfe)
     meta = {"built": pd.Timestamp.now().strftime("%Y-%m-%d"), "osm": osm["osm3s"]["timestamp_osm_base"], "pipes": "EIA map, updated 2020",
-            "queue": stamp, "queue_as_of": {"PJM": stamp}, "eia": 2024, "airports": eff.replace("/", "-"),
+            "queue": stamp, "queue_as_of": {"PJM": stamp}, "eia": e860_year, "airports": eff.replace("/", "-"),
+            "greenbook": pd.Timestamp((RAW / "air/epa_greenbook_oh.html").stat().st_mtime, unit="s").strftime("%Y-%m-%d"),
+            "fema": pd.Timestamp((RAW / "fema_sfha/_dfirm_ids.json").stat().st_mtime, unit="s").strftime("%Y-%m-%d"),
             "queue_match": {k: {"n": int(v["n"]), "mw": float(v["mw"])} for k, v in stats.items()}}
     (OUT / "app_data.json").write_text(json.dumps({"meta": meta, "metrics": [], "counties": cs, "sub_queue": dict(sub_q)}))
     print("  counties:", len(cs), "ozone nonattainment:", sum(1 for c in cs.values() if c["a"]["ozone_classification"] != "Attainment"))
@@ -270,8 +274,8 @@ def ozone(fips) -> dict:
     yy = f"{int(m.group(1)[-4:]) % 100:02d}" if m else "26"
     df = pd.read_html(StringIO(html))[0].iloc[:, :9]
     df.columns = ["county", "naaqs", "area", "years", "redesig", "classification", "whole_part", "pop2010", "fips"]
-    years = df["years"].astype(str).str.findall(r"\b(\d{2})\b")
-    cur = years.apply(lambda ys: yy in ys) & ~df["redesig"].astype(str).str.contains(r"\d")
+    years = df["years"].fillna("").astype(str).str.findall(r"\b(\d{2})\b")     # missing cells stay missing in pandas 3: fill first
+    cur = years.apply(lambda ys: isinstance(ys, list) and yy in ys) & ~df["redesig"].fillna("").astype(str).str.contains(r"\d")
     oz = df[cur & df["naaqs"].isin({"8-Hour Ozone (2008)", "8-Hour Ozone (2015)"})].copy()
     rank = {"Marginal": 1, "Moderate": 2, "Serious": 3, "Severe": 4, "Extreme": 5}
     out = {}

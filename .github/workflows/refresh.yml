@@ -1,0 +1,133 @@
+# Keeps the siting data current. Each run checks the public sources, downloads what changed,
+# rebuilds only the states it touches, commits the new data, then redeploys the connector
+# (and the website, when Texas changed). See scripts/refresh/refresh.py.
+#
+# One-time set-up (repo Settings):
+#   1. Releases: a release tagged "refresh-inputs" holding refresh-inputs.tar.gz
+#      (python scripts/refresh/inputs.py pack release/refresh-inputs.tar.gz). The job updates it after each run.
+#   2. Secrets and variables > Actions: CLOUDFLARE_API_TOKEN (template "Edit Cloudflare Workers")
+#      and CLOUDFLARE_ACCOUNT_ID. Without them the data is still refreshed and committed, just not deployed.
+name: Refresh data
+
+on:
+  schedule:
+    - cron: "17 11 * * *"           # daily, 6:17 am Eastern: interconnection queues
+    - cron: "43 7 3 * *"            # 3rd of each month: + substations, airports, flood maps, ozone, EIA-860/861
+    - cron: "29 8 5 1,4,7,10 *"     # 5th of Jan, Apr, Jul, Oct: everything above + parcel source checks
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: "What to check"
+        type: choice
+        options: [daily, monthly, quarterly]
+        default: daily
+      rebuild:
+        description: "States to rebuild even if nothing changed (comma-separated, e.g. tx,ga)"
+        default: ""
+      only:
+        description: "Only these states (comma-separated; leaves shared sources alone)"
+        default: ""
+      deploy:
+        description: "Deploy the connector and website afterwards"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write     # commit the data, update the inputs release
+  actions: write      # start the website workflow
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REFRESH_TMP: /mnt/refresh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick what to check
+        id: plan
+        run: |
+          case "${{ github.event.schedule }}" in
+            "43 7 3 * *") tier=monthly ;;
+            "29 8 5 1,4,7,10 *") tier=quarterly ;;
+            "") tier="${{ inputs.tier }}" ;;
+            *) tier=daily ;;
+          esac
+          echo "tier=$tier" >> "$GITHUB_OUTPUT"
+          echo "Tier: $tier"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: scripts/refresh/requirements.txt
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          pip install -q -r scripts/refresh/requirements.txt
+          sudo mkdir -p /mnt/refresh && sudo chown "$USER" /mnt/refresh
+
+      - name: Get the inputs from the last run
+        run: |
+          gh release download refresh-inputs --pattern refresh-inputs.tar.gz --dir /mnt/refresh
+          tar xzf /mnt/refresh/refresh-inputs.tar.gz
+          rm /mnt/refresh/refresh-inputs.tar.gz
+
+      - name: Refresh
+        id: run
+        run: |
+          set +e
+          python scripts/refresh/refresh.py run "${{ steps.plan.outputs.tier }}" \
+            --rebuild "${{ inputs.rebuild }}" --only "${{ inputs.only }}" --workers 4
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json; r = json.load(open("data/refresh/last_run.json"))
+          print("rebuilt=" + ",".join(r["rebuilt"]))
+          print("changed=" + ("1" if r["changed"] else ""))
+          PY
+
+      - name: Commit the new data
+        id: commit
+        run: |
+          git config core.fileMode false
+          git config user.name "siting-data-refresh[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add connector/public/data web/data data/refresh
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          echo "connector=$(git diff --cached --name-only -- connector/public/data | head -1)" >> "$GITHUB_OUTPUT"
+          echo "web=$(git diff --cached --name-only -- web/data | head -1)" >> "$GITHUB_OUTPUT"
+          rebuilt="${{ steps.run.outputs.rebuilt }}"
+          git commit -q -m "Data refresh (${{ steps.plan.outputs.tier }}): ${rebuilt:-sources checked, nothing rebuilt}"
+          for i in 1 2 3; do git pull -q --rebase -X theirs && git push -q && break; sleep 10; done
+
+      - name: Save the inputs for the next run
+        if: steps.run.outputs.changed == '1'
+        run: |
+          python scripts/refresh/inputs.py pack /mnt/refresh/refresh-inputs.tar.gz
+          gh release upload refresh-inputs /mnt/refresh/refresh-inputs.tar.gz --clobber
+
+      - name: Deploy the connector
+        if: steps.commit.outputs.connector != '' && (github.event_name == 'schedule' || inputs.deploy)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::No CLOUDFLARE_API_TOKEN secret: data committed but not deployed."; exit 0; fi
+          cd connector && npm ci --no-audit --no-fund && npx wrangler deploy
+
+      - name: Publish the website
+        if: steps.commit.outputs.web != '' && (github.event_name == 'schedule' || inputs.deploy)
+        run: gh workflow run pages.yml --ref "${{ github.ref_name }}"
+
+      - name: Report failed checks
+        if: steps.run.outputs.code != '0'
+        run: |
+          echo "::error::Some states failed their checks; their previous data was kept. See the run summary."
+          exit 1

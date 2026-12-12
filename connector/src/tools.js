@@ -23,6 +23,39 @@ const rowObj = (kind, r) => Object.fromEntries(COLS[kind].map((c, i) => [c, r[i]
 
 // ------------------------------------------------------------------ shared helpers
 const titleCase = (t) => String(t).toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
+
+// ------------------------------------------------------------------ data freshness
+// Each dataset carries the date its data describes (vintage), how old it may get before answers flag it
+// (max_age_days) and which refresh-job sources cover it. _refresh.json says when the refresh job last
+// checked each source. Notes are worked out at question time, so they appear even if refreshes stop.
+const DAY_MS = 86400000;
+async function getRefresh() {
+  try { return await getJSON("_refresh.json"); } catch { return { sources: {} }; }
+}
+function freshness(ds, refresh, now = Date.now()) {
+  if (!ds?.vintage) return null;
+  const ids = ds.refresh?.sources || [];
+  const dates = ids.map((id) => refresh.sources?.[id]?.checked).filter(Boolean).sort();
+  const checked = ids.length && dates.length === ids.length ? dates[0] : null;
+  const age = Math.max(0, Math.floor((now - Date.parse(ds.vintage)) / DAY_MS));
+  const out = { data_date: ds.vintage, age_days: age };
+  if (ids.length) out.last_checked = checked;
+  const overdue = refresh.last_run && ids.length &&
+    (!checked || (now - Date.parse(checked)) / DAY_MS > Math.max(7, 3 * (ds.refresh.every_days || 30)));
+  if (overdue) out.note = `* ${ds.layer}: not re-checked against ${ds.source} since ${checked || "the last build"}; newer data may exist.`;
+  else if (age > ds.max_age_days)
+    out.note = `* ${ds.layer}: potentially outdated. It is based on ${ds.source} (${ds.as_of}), ${checked
+      ? `which was the most recent free version when last checked on ${checked}`
+      : "the most recent free version when this layer was built; it is not refreshed automatically"}.`;
+  return out;
+}
+// Notes for the layers an answer used (all layers when none are named). Empty when everything is current.
+async function dataNotes(region, layers = null) {
+  const refresh = await getRefresh();
+  return (region.datasets || [])
+    .filter((d) => !layers || layers.some((l) => d.layer.startsWith(l)))
+    .map((d) => freshness(d, refresh)?.note).filter(Boolean);
+}
 function waterNames(w, codes) {
   const g = codes.gcd ? w.gcd_list[codes.gcd - 1] : null;
   return {
@@ -240,14 +273,15 @@ async function parcelRecord(region, P, i) {
 
 // ------------------------------------------------------------------ tool: describe_data
 async function describeData(a = {}) {
-  const meta = await getMeta();
+  const [meta, refresh] = await Promise.all([getMeta(), getRefresh()]);
   const want = a.state ? String(a.state).toUpperCase() : null;
   if (want && !meta.regions.some((r) => r.state === want)) throw new Error(`No data for state "${want}". Covered: ${STATE_LIST}.`);
   const full = (r) => ({
     state: r.state, name: r.name || (r.state === "TX" ? "Texas" : r.state === "OH" ? "Ohio" : r.state),
     grid_operators: r.grid_operators, grid_names: r.grid_names, note: r.note,
     parcels: { count: r.n_parcels ?? r.parcels?.n, min_acres: 100 }, layers: r.layers, owner_office: r.owner_office,
-    queue_match_quality: r.queue_match, datasets: r.datasets,
+    queue_match_quality: r.queue_match,
+    datasets: (r.datasets || []).map(({ vintage, max_age_days, refresh: rf, ...d }) => ({ ...d, freshness: freshness({ vintage, max_age_days, refresh: rf, ...d }, refresh) || undefined })),
   });
   return {
     name: meta.name, built: meta.built, website: meta.website, privacy: meta.privacy, limits: meta.limits,
@@ -255,6 +289,8 @@ async function describeData(a = {}) {
       : meta.regions.map((r) => ({ state: r.state, name: full(r).name, parcels: full(r).parcels.count, grid_operators: r.grid_operators,
         layers: Object.entries(r.layers || {}).filter(([, v]) => v).map(([k]) => k) })),
     detail_note: want ? undefined : "Call describe_data with state for that state's sources, dates and gaps.",
+    refresh: refresh.last_run ? { last_run: refresh.last_run.date, tier: refresh.last_run.tier,
+      how: "Queues are checked daily; substations, airports, flood maps, ozone and EIA plant and utility data monthly; parcel sources quarterly. Datasets marked * in freshness notes are potentially outdated." } : undefined,
     owner_types: Object.values(OWNER_LABEL),
   };
 }
@@ -400,6 +436,7 @@ async function findParcels(a) {
       region.state === "TX" ? "Only parcels of 100 acres or more are included, in every Texas county except Donley (no parcel file)." : `Only parcels of 100 acres or more are included. ${region.note}`,
       ...(a.grid ? ["The grid filter uses each county's main grid; split counties are counted under their main grid only."] : []),
       "A nearby substation or pipeline does not mean spare capacity; this is a screen, not a capacity check.",
+      ...await dataNotes(region, ["Parcels", "Gas transmission", "Substations", "Floodplain", "Airports", "Towns"]),
     ],
   };
 }
@@ -575,6 +612,7 @@ async function siteReport(a) {
   if (here.groundwater_district) flags.push(`Inside ${here.groundwater_district}: wells need its permit and follow its pumping limits.`);
   report.screening_flags = flags;
   report.flag_note = "Flags use this connector's rule-of-thumb thresholds for a first screen. They are not regulatory determinations.";
+  report.data_notes = await dataNotes(region);
   return report;
 }
 
@@ -617,6 +655,7 @@ async function substations(a) {
       "Substations and voltages come from OpenStreetMap. Queue projects are matched to substations by connection-point name and voltage, so counts are a floor.",
       "'Tap' projects connect on a line near this substation, not at it.",
       "Queue load shows competition for grid capacity; it does not show how much capacity is left.",
+      ...await dataNotes(region, ["Substations", "Interconnection queue"]),
     ],
   };
 }
@@ -647,6 +686,7 @@ async function countyProfile(a) {
     water: has(region, "water") ? countyWater(await getWater(region), cty.fips) : `No water layer for ${region.state} yet.`,
     power_prices: has(region, "prices") ? countyPrices(await getPrices(region), cty.fips, cty) : `No power prices for ${region.state} yet.`,
     floodplain_mapped: cty.flood_mapped,
+    data_notes: await dataNotes(region),
   };
 }
 
@@ -729,6 +769,7 @@ async function queueProjects(a) {
       `Sources: ${qds?.source || "grid operators' interconnection queues"} (as of ${qds?.as_of || "see describe_data"}). Most queued projects are never built.`,
       "MISO hides the location of its newest requests until later, so some MISO projects are missing.",
       "location_confidence 'none' means the connection point could not be placed; those projects sit at the county center.",
+      ...await dataNotes(region, ["Interconnection queue"]),
     ],
   };
 }
@@ -744,7 +785,7 @@ export const TOOLS = [
   {
     name: "describe_data",
     title: "What data this connector has",
-    description: "Coverage, sources, data dates, limits and privacy rules of the siting data. Without state: the 12 states covered and which layers each has. With state: that state's sources, dates and known gaps. Call this when unsure what can be answered, and to cite sources and dates.",
+    description: "Coverage, sources, data dates, limits and privacy rules of the siting data. Without state: the states covered and which layers each has. With state: that state's sources, dates, how current each dataset is, and known gaps. Call this when unsure what can be answered, and to cite sources and dates.",
     inputSchema: { type: "object", properties: { state: STATE_PROP } },
     annotations: READ_ONLY,
     handler: describeData,

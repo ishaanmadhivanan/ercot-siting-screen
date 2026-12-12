@@ -17,6 +17,7 @@ trust or estate names and no addresses.
     python scripts/connector/build_data.py          # Texas (from the website build)
     python scripts/connector/build_data.py oh       # Ohio (from scripts/states/oh/build_oh.py)
     python scripts/connector/build_data.py in       # any state in scripts/states/config.py (from scripts/states/build_state.py)
+    python scripts/connector/build_data.py meta     # only meta.json and _refresh.json (after states built with SKIP_META=1)
 
 Each state writes its files and a _region.json under connector/public/data/<state>/;
 meta.json is then assembled from every state's _region.json.
@@ -27,6 +28,7 @@ import csv
 import glob
 import json
 import math
+import os
 import shutil
 import sys
 import zipfile
@@ -117,6 +119,75 @@ def r5(x):
     return None if x is None else round(float(x), 5)
 
 
+# ------------------------------------------------------------------ freshness
+# For each layer: how old its data may get before answers flag it, how often the refresh job
+# (scripts/refresh/refresh.py) checks the source, and which of the job's source IDs cover it.
+# The Worker turns these into notes at question time, so a note appears even if refreshes stop.
+FRESH = {
+    "Parcels of 100+ acres": (540, 92, ["parcels:{st}"]),
+    "Gas transmission pipelines": (730, 0, []),
+    "Substations and power lines": (180, 31, ["osm:{st}"]),
+    "Interconnection queue": (60, 3, ["queue:{grid}"]),
+    "Grid by county": (760, 31, ["eia861"]),
+    "Power plants": (640, 31, ["eia860"]),
+    "Airports": (120, 31, ["airports:{st}"]),
+    "Ozone nonattainment": (400, 31, ["greenbook:{st}"]),
+    "Ozone nonattainment and NOx offsets": (400, 0, []),
+    "Towns": (1100, 0, []),
+    "Floodplain": (540, 31, ["fema:{st}"]),
+    "Floodplain share": (540, 31, ["fema:{st}"]),
+}
+MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+
+
+def vintage(text) -> str | None:
+    """The date a dataset describes, from its as_of text: '2026-11-26', '2024' (end of year), 'Sept 2026',
+    'PJM 2026-12-01; MISO 2026-11-30' (the oldest), '2024 to Sept 2026' (the end)."""
+    import calendar
+    import re
+    t = str(text or "")
+    if " to " in t:
+        t = t.split(" to ")[-1]
+    t = re.sub(r"\b20\d\d-(20\d\d)\b", r"\1", t)       # a span of years: its end
+    found = []
+    for m in re.finditer(r"(?:([A-Za-z]{3,9})\.? )?(20\d\d)(?:-(0[1-9]|1[0-2])(?!\d)(?:-(\d\d))?)?", t):
+        y, mo, d = int(m.group(2)), m.group(3), m.group(4)
+        mon = MONTHS.get((m.group(1) or "")[:3].lower())
+        mo = int(mo) if mo else (mon or 12)
+        d = int(d) if d else calendar.monthrange(y, mo)[1]
+        found.append(f"{y:04d}-{mo:02d}-{d:02d}")
+    return min(found) if found else None
+
+
+AUTO_QUEUES = {"PJM", "MISO", "SPP", "CAISO", "NYISO", "ERCOT"}     # queues the refresh job downloads (not El Paso's PDF)
+
+
+def refreshed(sid: str, st: str) -> bool:
+    """Whether scripts/refresh/refresh.py checks this source for this state."""
+    kind = sid.split(":")[0]
+    if st == "tx" and kind in ("eia860", "eia861", "greenbook", "parcels"):    # Texas plants, grids and ozone come from the SQL build
+        return False
+    if st == "oh" and kind in ("eia861", "parcels"):
+        return False
+    return kind != "parcels" or bool((STATES.get(st) or {}).get("parcels"))
+
+
+def add_freshness(datasets: list, st: str, grids: list) -> list:
+    for ds in datasets:
+        if not ds.get("as_of"):                       # layer not available in this state
+            continue
+        rule = FRESH.get(ds["layer"], (400, 0, []))
+        ids = []
+        for t in rule[2]:
+            ids += [t.format(st=st, grid=g) for g in grids if g in AUTO_QUEUES] if "{grid}" in t else [t.format(st=st)]
+        ids = [i for i in ids if refreshed(i, st)]
+        ds["vintage"] = vintage(ds.get("as_of"))
+        ds["max_age_days"] = rule[0]
+        if ids:
+            ds["refresh"] = {"sources": ids, "every_days": rule[1]}
+    return datasets
+
+
 def generic_region(am, counties, n, layout, n_text, fips_list, pcells, point_cells) -> dict:
     """Region entry for states built by scripts/states/build_state.py (config.py)."""
     P = CFG["parcels"] or {}; name = CFG["name"]
@@ -149,7 +220,7 @@ def generic_region(am, counties, n, layout, n_text, fips_list, pcells, point_cel
         "layers": {"parcels": bool(P), "pipe_diameter": False, "water": False, "prices": False, "datacenters": False, "flood": bool(P), "county_scores": False},
         "owner_office": CFG["owner_office"],
         "datasets": [
-            {"layer": "Parcels of 100+ acres", "source": P.get("source", "none (no free statewide parcel layer found yet)"), "as_of": "2026-12" if P else None,
+            {"layer": "Parcels of 100+ acres", "source": P.get("source", "none (no free statewide parcel layer found yet)"), "as_of": (am.get("parcels") or "2026-12") if P else None,
              "notes": ("Acres recomputed in an equal-area projection; shapes generalized to about 5 m by the server. Distances from the parcel edge, in miles."
                        + (" " + CFG["owner_note"] if CFG.get("owner_note") else "")) if P else "Parcel search is not available for this state yet."},
             {"layer": "Gas transmission pipelines", "source": "EIA natural gas interstate and intrastate pipelines (via US DOT/BTS)", "as_of": am.get("pipes"),
@@ -163,13 +234,13 @@ def generic_region(am, counties, n, layout, n_text, fips_list, pcells, point_cel
              "as_of": "; ".join(f"{k} {v}" for k, v in sorted((am.get("queue_as_of") or {}).items())),
              "notes": ("Requests still in progress in " + name + ", matched to substations by name and voltage. " if qs else "")
                       + QUEUE_GAPS.get(STATE, "")},
-            {"layer": "Grid by county", "source": "EIA-861 2025 utility service territories and each utility's balancing authority; EIA-860 plant balancing authorities",
-             "as_of": "2025", "notes": "Main grid = balancing authority with the most operating plant capacity in the county, else the largest utility's. Every grid present is listed; split counties need a check with the local utility."},
+            {"layer": "Grid by county", "source": f"EIA-861 {am.get('eia861', 2025)} utility service territories and each utility's balancing authority; EIA-860 plant balancing authorities",
+             "as_of": str(am.get("eia861", 2025)), "notes": "Main grid = balancing authority with the most operating plant capacity in the county, else the largest utility's. Every grid present is listed; split counties need a check with the local utility."},
             {"layer": "Power plants", "source": "EIA Form 860", "as_of": str(am.get("eia"))},
             {"layer": "Airports", "source": "FAA", "as_of": am.get("airports")},
-            {"layer": "Ozone nonattainment", "source": "EPA Green Book", "as_of": "2026-11-30"},
+            {"layer": "Ozone nonattainment", "source": "EPA Green Book", "as_of": am.get("greenbook") or "2026-11-30"},
             {"layer": "Towns", "source": "US Census Bureau places, 2023", "as_of": "2023"},
-            {"layer": "Floodplain", "source": "FEMA National Flood Hazard Layer, special flood hazard areas (1% annual chance)", "as_of": "2026-12",
+            {"layer": "Floodplain", "source": "FEMA National Flood Hazard Layer, special flood hazard areas (1% annual chance)", "as_of": am.get("fema") or "2026-12",
              "notes": "Share of each parcel in the floodplain. Counties without a countywide digital FEMA map are left blank, not treated as dry."
                       if P else "Only which counties have a countywide digital FEMA map (county profile)."},
         ],
@@ -203,10 +274,10 @@ def state_region(am, counties, n, layout, n_text, fips_list, pcells, point_cells
              "notes": "Active, suspended, engineering and under-construction requests in Ohio, matched to substations by name and voltage. New Cycle 1 requests may not be in these files."},
             {"layer": "Power plants", "source": "EIA Form 860", "as_of": str(am.get("eia"))},
             {"layer": "Airports", "source": "FAA", "as_of": am.get("airports")},
-            {"layer": "Ozone nonattainment", "source": "EPA Green Book", "as_of": "2026-11-30",
+            {"layer": "Ozone nonattainment", "source": "EPA Green Book", "as_of": am.get("greenbook") or "2026-11-30",
              "notes": "No Ohio county is in nonattainment for the 2008 or 2015 ozone standards (Cleveland was redesignated to maintenance in June 2026)."},
             {"layer": "Towns", "source": "US Census Bureau places, 2023", "as_of": "2023"},
-            {"layer": "Floodplain", "source": "FEMA National Flood Hazard Layer, special flood hazard areas (1% annual chance)", "as_of": "2026-12",
+            {"layer": "Floodplain", "source": "FEMA National Flood Hazard Layer, special flood hazard areas (1% annual chance)", "as_of": am.get("fema") or "2026-12",
              "notes": "Share of each parcel in the floodplain. Counties without a countywide digital FEMA map are left blank, not treated as dry."},
             {"layer": "Power prices", "source": "Monitoring Analytics (PJM Independent Market Monitor), State of the Market 2024, 2025 and Q3 2026, Tables 3-34 and 3-35",
              "as_of": "2024 to Sept 2026", "notes": "Annual average day-ahead and real-time settlement price (PLMP) by PJM zone (AEP, ATSI, DAY, DEOK) and hub. County zones from EIA-861 2025 utility service territories. PJM's hourly data needs an API key and is not included."},
@@ -512,12 +583,31 @@ def main() -> None:
         sizes["prices.json"] = dump(SOUT / "prices.json", prices)
         sizes["datacenters.json"] = dump(SOUT / "datacenters.json", json.loads((WEB / "datacenters.json").read_text()))
         region = state_region(am, counties, n, layout, len(text), fips_list, pcells, point_cells, prices)
+    grids = sorted((am.get("queue_as_of") or {}).keys()) or (["PJM"] if STATE == "oh" else [])
+    add_freshness(region.get("datasets", []), STATE, grids)
     bb = [min(s_["bbox"][0] for s_ in shapes), min(s_["bbox"][1] for s_ in shapes), max(s_["bbox"][2] for s_ in shapes), max(s_["bbox"][3] for s_ in shapes)]
     region["bbox"] = [r5(v) for v in bb]
     dump(SOUT / "_region.json", region)
+    if not os.environ.get("SKIP_META"):           # the refresh job builds states in parallel, then writes meta.json once
+        write_meta(am.get("built"))
+    total = sum(sizes.values())
+    print(json.dumps(sizes, indent=1)); print("parcels:", n, "total bytes:", total)
+
+
+def write_meta(built: str | None = None) -> None:
+    """meta.json from every state's _region.json, plus _refresh.json: when the refresh job last checked each source."""
+    import datetime as dt
     regions = [json.loads(p.read_text()) for p in sorted(OUT.glob("*/_region.json"))]
+    state = REPO / "data" / "refresh" / "state.json"
+    if state.exists():
+        st = json.loads(state.read_text())
+        dump(OUT / "_refresh.json", {"last_run": st.get("last_run"),
+                                     "sources": {k: {f: v.get(f) for f in ("checked", "changed", "status", "latest")}
+                                                 for k, v in st.get("sources", {}).items()}})
     dump(OUT / "meta.json", {
-        "name": f"Siting connector ({len(regions)} states: {', '.join(r['state'] for r in regions)})", "built": am.get("built"), "version": 4,
+        "name": f"Siting connector ({len(regions)} states: {', '.join(r['state'] for r in regions)})",
+        "built": built or (json.loads((OUT / "meta.json").read_text()).get("built") if (OUT / "meta.json").exists() else None)
+                 or dt.date.today().isoformat(), "version": 4,
         "website": "https://ishaanmadhivanan.github.io/ercot-siting-screen/",
         "privacy": "Owner names are given only for government bodies and registered businesses. Individuals', trusts' and estates' names and all addresses are never included; use the parcel ID with the county office that keeps property records.",
         "limits": ["Screening only, not due diligence.",
@@ -525,9 +615,7 @@ def main() -> None:
                    "Cannot confirm gas supply, pressure or capacity on a pipeline.",
                    "Cannot confirm that land is for sale, its price or its zoning."],
         "regions": [lite(r) for r in regions]})
-    total = sum(sizes.values())
-    print(json.dumps(sizes, indent=1)); print("parcels:", n, "total bytes:", total)
 
 
 if __name__ == "__main__":
-    main()
+    write_meta(sys.argv[2] if len(sys.argv) > 2 else None) if STATE == "meta" else main()

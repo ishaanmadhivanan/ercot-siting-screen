@@ -35,7 +35,42 @@ npx wrangler deploy
 
 Settings > Connectors > Add custom connector. Name: `ERCOT siting`. URL: the address above ending in `/mcp`. No authentication. Then switch it on in a chat from the + menu.
 
-## Refresh the data
+## Automatic refresh
+
+`.github/workflows/refresh.yml` runs `scripts/refresh/refresh.py` on GitHub every day. It checks each public source,
+downloads what changed, rebuilds only the states it touches, checks the result against the previous build (a state
+whose substations, plants or queue shrink sharply, or whose parcel count moves, keeps its old data), commits the new
+files and redeploys the connector (and the website when Texas changed).
+
+| How often | Sources |
+|---|---|
+| daily | PJM, MISO, SPP, CAISO and NYISO queues; ERCOT's monthly GIS Report |
+| monthly (3rd) | OpenStreetMap substations (Geofabrik), FAA airports, FEMA flood-map list, EPA Green Book, new EIA-860 and EIA-861 years |
+| quarterly (5th of Jan, Apr, Jul, Oct) | whether each state's parcel source changed (reported, not rebuilt) |
+
+What it records is in `data/refresh/state.json`; the connector reads a copy (`public/data/_refresh.json`) and adds a
+note starting with `*` to answers whose data is old: either "potentially outdated, based on X, the most recent free
+version when last checked" or "not re-checked since ...". Not refreshed automatically: parcels (hours per state; run
+the steps below for that state), Texas county scores, plants, ozone and water (Power BI / SQL build), El Paso
+Electric's queue (a PDF), EIA's 2020 pipeline map and Census 2023 places.
+
+The job runs on a fresh machine, so the gitignored inputs it needs (about 110 MB packed) live in the GitHub release
+`refresh-inputs`; each run downloads them and uploads the updated set. To create or reset it from this laptop:
+
+```
+python scripts/refresh/inputs.py pack release/refresh-inputs.tar.gz
+gh release create refresh-inputs release/refresh-inputs.tar.gz --prerelease --title "Refresh inputs" --notes "Used by the refresh workflow"
+```
+
+Deploys need two repository secrets: `CLOUDFLARE_API_TOKEN` (Cloudflare's "Edit Cloudflare Workers" token
+template) and `CLOUDFLARE_ACCOUNT_ID`. Run it by hand from the Actions tab (Refresh data > Run workflow), or locally:
+`python scripts/refresh/refresh.py run daily` (`status` shows what was checked when). Pull before working: the job
+commits to `main`.
+
+For a benchmark, freeze the data by deploying a tagged copy under another Worker name, which the job never touches:
+`git tag bench-YYYY-MM-DD`, then `cd connector; npx wrangler deploy --name ercot-siting-bench`.
+
+## Refresh the data by hand
 
 The data files in `public/data/` are built from the website's data, so refresh the website first (see the main README), then:
 

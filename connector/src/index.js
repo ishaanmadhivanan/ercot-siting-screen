@@ -5,7 +5,7 @@
 import { setAssets, getMeta } from "./data.js";
 import { TOOLS } from "./tools.js";
 
-const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "4.1.0" };
+const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "4.2.0" };
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS = [
   "Public siting data for all 50 states and DC: substations by voltage with interconnection-queue load (PJM, MISO, SPP, CAISO and NYISO queues; Texas also ERCOT and El Paso),",
@@ -16,6 +16,7 @@ const INSTRUCTIONS = [
   "Pass state when a question names neither a point, a parcel ID nor a county unique to one state.",
   "It is a first screen, not due diligence: it cannot confirm grid capacity, gas supply, or whether land is for sale.",
   "Cite the data source and date from describe_data when giving numbers.",
+  "The data refreshes itself on a schedule; when a result includes data_notes or notes that start with '*', the data behind them is potentially outdated: pass that caveat on next to the numbers it affects.",
   "Individual landowners' names and addresses are deliberately not included; point users to the county office named in each parcel's owner_lookup, with the parcel ID.",
 ].join(" ");
 const TOOL_INDEX = new Map(TOOLS.map((t) => [t.name, t]));

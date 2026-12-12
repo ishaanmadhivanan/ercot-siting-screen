@@ -139,14 +139,25 @@ def places_zip():
     return RAW / "web" / f"cb_2023_{FIPS2}_place_500k.zip"
 
 
+def latest(pattern: str) -> tuple[Path, int]:
+    """Newest yearly file matching a glob under data/raw (the refresh job adds new years as EIA publishes them)."""
+    found = sorted(REPO.glob("data/raw/" + pattern), key=lambda p: int(re.search(r"(20\d\d)", p.name).group(1)))
+    return found[-1], int(re.search(r"(20\d\d)", found[-1].name).group(1))
+
+
+def file_date(p: Path) -> str:
+    return pd.Timestamp(p.stat().st_mtime, unit="s").strftime("%Y-%m-%d") if p.exists() else ""
+
+
 # ------------------------------------------------------------------ grids by county (EIA-861)
 def county_grids(fips, names, plant_ba):
-    e = REPO / "data/raw/eia861"
-    st = pd.read_excel(e / "Service_Territory_2025.xlsx", sheet_name="Counties_States")
+    zpath, y = latest("eia861/f861*.zip")
+    with zipfile.ZipFile(zpath) as z:
+        st = pd.read_excel(z.open(next(n for n in z.namelist() if n.startswith("Service_Territory"))), sheet_name="Counties_States")
     st = st[st.State == ABBR]
-    with zipfile.ZipFile(e / "f8612025.zip") as z:
-        sales = pd.read_excel(z.open("Sales_Ult_Cust_2025.xlsx"), header=2)
-        bas = pd.read_excel(z.open("Balancing_Authority_2025.xlsx"))
+    with zipfile.ZipFile(zpath) as z:
+        sales = pd.read_excel(z.open(f"Sales_Ult_Cust_{y}.xlsx"), header=2)
+        bas = pd.read_excel(z.open(f"Balancing_Authority_{y}.xlsx"))
     sales = sales[sales.State == ABBR]
     ba_of = sales.groupby("Utility Number")["BA Code"].agg(lambda s: s.dropna().mode().iloc[0] if s.notna().any() else None).to_dict()
     cust = pd.to_numeric(sales["Count"], errors="coerce").groupby(sales["Utility Number"]).max().to_dict()
@@ -166,7 +177,7 @@ def county_grids(fips, names, plant_ba):
             continue
         grids = sorted(bas_here, key=lambda b: -bas_here[b])
         pl = plant_ba.get(f, {})
-        main, how = (max(pl, key=pl.get), "power plant capacity (EIA-860)") if pl else (grids[0], "largest utility serving the county (EIA-861 2025)")
+        main, how = (max(pl, key=pl.get), "power plant capacity (EIA-860)") if pl else (grids[0], f"largest utility serving the county (EIA-861 {y})")
         if main not in grids:
             grids.insert(0, main)
         out[f] = {"grid": main, "grids": grids, "from": how}
@@ -356,7 +367,8 @@ def layers() -> None:
 
     # EIA-860 plants, with each plant's balancing authority
     fuelmap = dict(pd.read_csv(REPO / "data/seed/dim_fuel.csv")[["technology", "fuel_category"]].values)
-    with zipfile.ZipFile(REPO / "data/raw/eia8602024.zip") as zf:
+    e860_zip, e860_year = latest("eia860*.zip")
+    with zipfile.ZipFile(e860_zip) as zf:
         pm, gm = e860.find_member(zf, r"^2_+.*plant"), e860.find_member(zf, r"^3_1.*generator")
         pl = e860.read_sheet(zf, pm, 0, "Plant Code")
         pl = pl[pl[e860.pick(pl, "State")].astype(str).str.upper() == ABBR]
@@ -443,7 +455,9 @@ def layers() -> None:
     write_fc("counties.geojson", cfe)
     qa = {g: str(s.max()) for g, s in q.groupby("grid").as_of} if len(q) else {}
     meta = {"built": pd.Timestamp.now().strftime("%Y-%m-%d"), "osm": osm["osm3s"]["timestamp_osm_base"], "pipes": "EIA map, updated 2020",
-            "queue": max(qa.values()) if qa else "", "queue_as_of": qa, "eia": 2024, "airports": eff.replace("/", "-"),
+            "queue": max(qa.values()) if qa else "", "queue_as_of": qa, "eia": e860_year, "eia861": latest("eia861/f861*.zip")[1],
+            "airports": eff.replace("/", "-"), "greenbook": OZ_DATE[0] or file_date(RAW / "air" / f"epa_greenbook_{ST}.html"),
+            "fema": file_date(RAW / "fema_sfha" / "_dfirm_ids.json"), "parcels": file_date(RAW / "parcels" / "_state.json")[:7],
             "queue_match": {k: {"n": int(v["n"]), "mw": float(v["mw"])} for k, v in stats.items()},
             "queue_unplaced": int(len(unplaced)), "grid_names": grid_names}
     (OUT / "app_data.json").write_text(json.dumps({"meta": meta, "metrics": [], "counties": cs, "sub_queue": dict(sub_q)}))
@@ -454,20 +468,25 @@ def layers() -> None:
         sum(1 for c in cs.values() if c["a"]["ozone_classification"] != "Attainment"), "flood-mapped:", sum(c["flood_mapped"] for c in cs.values()))
 
 
+OZ_DATE = [""]          # "data current as of" date printed on the Green Book page
+
+
 def ozone(fips) -> dict:
     from io import StringIO
     html = (RAW / "air" / f"epa_greenbook_{ST}.html").read_text(errors="replace")
     if not html.strip():
         log("  Green Book: EPA lists no nonattainment area in this state"); return {}
     m = re.search(r"current as of ([A-Za-z]+ \d{1,2}, \d{4})", html)
+    if m:
+        OZ_DATE[0] = pd.to_datetime(m.group(1)).strftime("%Y-%m-%d")
     yy = f"{int(m.group(1)[-4:]) % 100:02d}" if m else "26"
     try:
         df = pd.read_html(StringIO(html))[0].iloc[:, :9]
     except ValueError:
         log("  Green Book: no table (no nonattainment areas listed)"); return {}
     df.columns = ["county", "naaqs", "area", "years", "redesig", "classification", "whole_part", "pop2010", "fips"]
-    years = df["years"].astype(str).str.findall(r"\b(\d{2})\b")
-    cur = years.apply(lambda ys: yy in ys) & ~df["redesig"].astype(str).str.contains(r"\d")
+    years = df["years"].fillna("").astype(str).str.findall(r"\b(\d{2})\b")     # missing cells stay missing in pandas 3: fill first
+    cur = years.apply(lambda ys: isinstance(ys, list) and yy in ys) & ~df["redesig"].fillna("").astype(str).str.contains(r"\d")
     oz = df[cur & df["naaqs"].isin({"8-Hour Ozone (2008)", "8-Hour Ozone (2015)"})].copy()
     rank = {"Marginal": 1, "Moderate": 2, "Serious": 3, "Severe": 4, "Extreme": 5}
     out = {}
@@ -679,5 +698,17 @@ def parcels() -> None:
     log(f"  parcels written: {tot} in {len(rows)} counties ({skipped + dropped} right-of-way, water and unnumbered shapes dropped)")
 
 
+def qdigest() -> None:
+    """Fingerprint of this state's queue requests (dates left out), so the refresh job rebuilds only states whose queue changed."""
+    fips, names, polys = counties()
+    key = {ckey(n): f for f, n in zip(fips, names)}
+    _, _, plg, plf = pyogrio.raw.read(f"/vsizip/{places_zip()}", columns=["NAME"])
+    pl_cty = county_of([(p.x, p.y) for p in shapely.point_on_surface(shapely.from_wkb(plg))], fips, polys)
+    towns = {re.sub(r"[^a-z0-9]", "", str(n).lower()): f for n, f in zip(plf[0], pl_cty) if f}
+    q = queues(key, towns)
+    body = q.drop(columns=["as_of"]).sort_values(["grid", "queue_id"]).to_csv(index=False) if len(q) else ""
+    print(json.dumps({"state": ST, "n": int(len(q)), "digest": hashlib.sha256(body.encode()).hexdigest()[:16]}))
+
+
 if __name__ == "__main__":
-    {"parcels": parcels, "clean": clean}.get((sys.argv[2:] or [""])[0], layers)()
+    {"parcels": parcels, "clean": clean, "qdigest": qdigest}.get((sys.argv[2:] or [""])[0], layers)()
