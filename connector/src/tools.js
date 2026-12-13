@@ -40,8 +40,10 @@ function freshness(ds, refresh, now = Date.now()) {
   const age = Math.max(0, Math.floor((now - Date.parse(ds.vintage)) / DAY_MS));
   const out = { data_date: ds.vintage, age_days: age };
   if (ids.length) out.last_checked = checked;
-  const overdue = refresh.last_run && ids.length &&
-    (!checked || (now - Date.parse(checked)) / DAY_MS > Math.max(7, 3 * (ds.refresh.every_days || 30)));
+  // Only a check that has happened can be overdue: a source that no scheduled run has reached yet (e.g. monthly
+  // sources before the first monthly run) is judged by the data's own age below.
+  const overdue = refresh.last_run && ids.length && checked &&
+    (now - Date.parse(checked)) / DAY_MS > Math.max(7, 3 * (ds.refresh.every_days || 30));
   if (overdue) out.note = `* ${ds.layer}: not re-checked against ${ds.source} since ${checked || "the last build"}; newer data may exist.`;
   else if (age > ds.max_age_days)
     out.note = `* ${ds.layer}: potentially outdated. It is based on ${ds.source} (${ds.as_of}), ${checked
