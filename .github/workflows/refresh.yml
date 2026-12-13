@@ -79,6 +79,7 @@ jobs:
           gh release download refresh-inputs --pattern refresh-inputs.tar.gz --dir /mnt/refresh
           tar xzf /mnt/refresh/refresh-inputs.tar.gz
           rm /mnt/refresh/refresh-inputs.tar.gz
+          chmod -R u+w data    # the bundle was made on Windows and some files come out read-only
 
       - name: Refresh
         id: run
@@ -88,7 +89,9 @@ jobs:
             --rebuild "${{ inputs.rebuild }}" --only "${{ inputs.only }}" --workers 4
           echo "code=$?" >> "$GITHUB_OUTPUT"
           python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json; r = json.load(open("data/refresh/last_run.json"))
+          import json, os
+          p = "data/refresh/last_run.json"          # missing if the run stopped early: nothing to commit
+          r = json.load(open(p)) if os.path.exists(p) else {"rebuilt": [], "changed": False}
           print("rebuilt=" + ",".join(r["rebuilt"]))
           print("changed=" + ("1" if r["changed"] else ""))
           PY

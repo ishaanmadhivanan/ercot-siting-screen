@@ -91,6 +91,9 @@ def stream(url: str, dest: Path, timeout: int = 120) -> None:
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r, open(dest, "wb") as fh:
                 shutil.copyfileobj(r, fh, 1 << 22)
+                want = r.headers.get("Content-Length")
+            if want and dest.stat().st_size != int(want):      # connection dropped early: the file is cut off
+                raise OSError(f"got {dest.stat().st_size} of {want} bytes")
             return
         except Exception:  # noqa: BLE001
             if k == 3:
@@ -98,11 +101,21 @@ def stream(url: str, dest: Path, timeout: int = 120) -> None:
             time.sleep(10 * (k + 1))
 
 
+def put(dest: Path, b: bytes) -> None:
+    """Write a file even when the copy unpacked from the inputs bundle is read-only (Windows tar keeps that flag)."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists() and not os.access(dest, os.W_OK):
+        dest.chmod(0o644)
+    dest.write_bytes(b)
+
+
 def sha(b: bytes | str) -> str:
     return hashlib.sha256(b.encode() if isinstance(b, str) else b).hexdigest()[:16]
 
 
 def xlsx_digest(b: bytes) -> str:
+    if b[:2] != b"PK":
+        raise ValueError(f"not an Excel file ({len(b)} bytes starting {b[:40]!r}); the site may be refusing automated downloads")
     """Cell values only: a re-saved workbook with the same rows keeps its digest."""
     import pandas as pd
     sheets = pd.read_excel(io.BytesIO(b), sheet_name=None, header=None)
@@ -172,10 +185,15 @@ def osm_check(st):
         with tempfile.TemporaryDirectory(dir=os.environ.get("REFRESH_TMP")) as tmp:
             pbf = Path(tmp) / f"{GEOFABRIK[st]}-latest.osm.pbf"
             base = os.environ.get("GEOFABRIK_BASE", "https://download.geofabrik.de/north-america/us")
-            stream(f"{base}/{GEOFABRIK[st]}-latest.osm.pbf", pbf, timeout=300)
             out = Path(tmp) / "osm_subs.json"
-            subprocess.run([PY, str(REPO / "scripts/states/extract_subs_fast.py"), st, str(pbf), str(out)], check=True,
-                           stdout=subprocess.DEVNULL)
+            for attempt in (1, 2):                     # a cut-off download shows up as "PBF error: unexpected EOF"
+                stream(f"{base}/{GEOFABRIK[st]}-latest.osm.pbf", pbf, timeout=300)
+                p = subprocess.run([PY, str(REPO / "scripts/states/extract_subs_fast.py"), st, str(pbf), str(out)],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+                if p.returncode == 0:
+                    break
+                if attempt == 2:
+                    raise RuntimeError("OSM extract unreadable twice: " + p.stderr.strip().splitlines()[-1][:200])
             b = out.read_bytes()
         d = json.loads(b)
         keep = []
@@ -479,7 +497,18 @@ def load_state() -> dict:
     return json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {"sources": {}, "qdigest": {}, "runs": []}
 
 
+def writable(*dirs: Path) -> None:
+    """Files unpacked from the inputs bundle can be read-only (made on Windows); the builds rewrite them in place."""
+    for d in dirs:
+        for root, _, files in os.walk(d):
+            for f in files:
+                p = os.path.join(root, f)
+                if not os.access(p, os.W_OK):
+                    os.chmod(p, 0o644)
+
+
 def run(tier: str, only: set | None, force: set, dry: bool, workers: int) -> int:
+    writable(REPO / "data", REPO / "web/data", CONNECTOR)
     state = load_state()
     want = [s for s in sources() if TIERS.index(s.tier) <= TIERS.index(tier)]
     if only:      # sources shared with other states are left alone, or those states would miss the change
@@ -522,9 +551,13 @@ def run(tier: str, only: set | None, force: set, dry: bool, workers: int) -> int
             continue
         rec["status"] = "ok"
         if new and not dry:
-            for dest, b in (res["files"] or {}).items():
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(b)
+            try:
+                for dest, b in (res["files"] or {}).items():
+                    put(dest, b)
+            except Exception as e:  # noqa: BLE001
+                rec.update(status="error", error=f"saving files: {type(e).__name__}: {e}"[:300], error_at=TODAY)
+                log(f"  {s.id:22s} ERROR saving files: {e}")
+                continue
             rec.update(digest=res["digest"], changed=TODAY, latest=res["latest"])
             changed.add(s.id)
         rec["latest"] = res["latest"]
