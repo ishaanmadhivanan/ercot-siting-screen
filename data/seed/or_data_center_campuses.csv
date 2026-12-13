@@ -1,0 +1,13 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+aws_boardman,Boardman campuses (US West Oregon region),Amazon Web Services,,Morrow,Boardman,,,266,266 MW (tracker); $15.6B,Not stated,Operating; expanding,2026-12,https://servercountry.org/data/states/oregon/,
+aws_boardman_exascale,Boardman exascale site,Amazon Web Services,,Morrow,Boardman,,,1000,1 GW; $8B,Not stated,Planned,2026-12,https://servercountry.org/data/states/oregon/,
+aws_arlington,Arlington expansion,Amazon Web Services,,Gilliam,Arlington,,,500,500 MW; $3.5B,Not stated,Planned,2026-12,https://servercountry.org/data/states/oregon/,
+aws_hermiston,Hermiston campuses,Amazon Web Services,,Umatilla,Hermiston,,,200,200 MW; $2.8B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/oregon/,
+google_the_dalles,The Dalles campus,Google,,Wasco,The Dalles,,,,Not stated; $7B,Not stated,Operating; expanding,2026-12,https://servercountry.org/data/states/oregon/,
+meta_prineville,Prineville campus,Meta,,Crook,Prineville,,,,Not stated; $2B,Pacific Power,Operating,2026-12,https://servercountry.org/data/states/oregon/,
+apple_prineville,Prineville campus,Apple,,Crook,Prineville,,,200,200 MW (tracker),Pacific Power,Operating; expanding,2026-12,https://servercountry.org/data/states/oregon/,
+qts_hillsboro,Hillsboro campus,QTS,,Washington,Hillsboro,,,300,300 MW; $1.8B,PGE,Expansion,2026-12,https://servercountry.org/data/states/oregon/,
+flexential_hillsboro,Hillsboro campus,Flexential,,Washington,Hillsboro,,,140,140 MW,PGE,Expansion,2026-12,https://servercountry.org/data/states/oregon/,
+stack_por03,POR03 (Hillsboro),STACK Infrastructure,,Washington,Hillsboro,,,121,121 MW,PGE,Expansion,2026-12,https://servercountry.org/data/states/oregon/,
+sabey_umatilla,Umatilla campus,Sabey Data Centers,,Umatilla,Umatilla,,,100,100 MW; $520M,Not stated,Under construction,2026-12,https://servercountry.org/data/states/oregon/,
+verrus_salem,Oakline at Mill Creek (Salem),Verrus,,Marion,Salem,,,,Not stated; $5B,Not stated,Planned,2026-12,https://servercountry.org/data/states/oregon/,

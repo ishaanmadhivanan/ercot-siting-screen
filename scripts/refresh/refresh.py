@@ -363,7 +363,18 @@ def sources() -> list[Source]:
             out.append(Source(f"greenbook:{st}", "monthly", greenbook_check(st), [st], "EPA Green Book"))
         if STATES.get(st, {}).get("parcels"):
             out.append(Source(f"parcels:{st}", "quarterly", parcels_check(st), [], "parcel source"))
+        if (REPO / f"data/seed/{st}_data_center_campuses.csv").exists():
+            out.append(Source(f"seed:{st}", "daily", seed_check(st), [st], "hand-compiled data-center list (data/seed)"))
     return out
+
+
+def seed_check(st):
+    """The data-center campus and policy files kept in git: an edit rebuilds that state on the next run."""
+    def run():
+        b = b"".join((REPO / f"data/seed/{st}_data_center_{k}").read_bytes() for k in ("campuses.csv", "policy.json")
+                     if (REPO / f"data/seed/{st}_data_center_{k}").exists())
+        return {"digest": sha(b), "files": {}, "latest": TODAY}
+    return run
 
 
 # ------------------------------------------------------------------ rebuilds

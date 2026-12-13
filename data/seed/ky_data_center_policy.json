@@ -1,0 +1,23 @@
+{
+ "policy": [
+  {
+   "date": "2025-10",
+   "event": "PSC approved LG&E/KU's Mill Creek and Brown gas units on condition they not proceed if data-center load does not materialize; new data centers of 100 MW+ go on an 'extremely high load factor' tariff.",
+   "source": "https://caer.uky.edu/sites/default/files/2026-06/epic-report-no-2026-001.pdf"
+  },
+  {
+   "date": "2026-04-15",
+   "event": "Data-center rules (HB 593) were stripped from a bill as the session closed.",
+   "source": "https://www.wvxu.org/2026-04-15/kentucky-data-center-regulations-stripped-from-bill-as-legislative-session-closes"
+  },
+  {
+   "date": "2026-06",
+   "event": "Kentucky Energy Planning and Inventory Commission published its data-center policy analysis for the General Assembly.",
+   "source": "https://caer.uky.edu/sites/default/files/2026-06/epic-report-no-2026-001.pdf"
+  }
+ ],
+ "large_load": {
+  "note": "LG&E/KU (PPL), Kentucky Power (AEP, PJM), East Kentucky Power Co-op (PJM), Big Rivers and TVA distributors.",
+  "points": []
+ }
+}

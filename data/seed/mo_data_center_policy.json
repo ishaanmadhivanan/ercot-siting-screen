@@ -1,0 +1,23 @@
+{
+ "policy": [
+  {
+   "date": "2025-04-09",
+   "event": "Governor signed SB 4 (effective Aug 28, 2025): investor-owned utilities must file large-load tariffs.",
+   "source": "https://www.efis.psc.mo.gov/Document/Display/855426"
+  },
+  {
+   "date": "2025-11",
+   "event": "PSC approved Evergy's and Ameren Missouri's large-load tariffs (Ameren: 75 MW+; minimum 12-year service; 100% of direct interconnection costs up front).",
+   "source": "https://www.stlpr.org/health-science-environment/2025-11-24/missouri-utility-regulators-approve-ameren-rates-data-centers"
+  },
+  {
+   "date": "2026",
+   "event": "Liberty Utilities' large-load tariff case (ET-2026-0184) in progress.",
+   "source": "https://psc.mo.gov/General/Utility_Tariffs_for_Large_Load_Customers"
+  }
+ ],
+ "large_load": {
+  "note": "Ameren Missouri serves the east (St. Louis), Evergy the west (Kansas City), Liberty the southwest.",
+  "points": []
+ }
+}

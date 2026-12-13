@@ -1,0 +1,8 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+terawulf_hawesville,Justified Data Campus (Hawesville),TeraWulf,,Hancock,Hawesville,,,482,482 MW; $13.5B,Not stated,Planned,2026-12,https://servercountry.org/data/states/kentucky/,
+powerhouse_louisville,Louisville campus,PowerHouse Data Centers,,Jefferson,,,,525,525 MW; $2.8B,LG&E,Under construction,2026-12,https://servercountry.org/data/states/kentucky/,
+mason_tech,Mason County Technology Campus,Undisclosed Fortune 100 company,,Mason,Maysville,,,2200,2.2 GW (tracker),Not stated,Planned,2026-12,https://servercountry.org/data/states/kentucky/,
+terawulf_muskie,Muskie Data Campus (Wurtland),TeraWulf,,Greenup,Wurtland,,,1000,1 GW (tracker),Not stated,Planned,2026-12,https://servercountry.org/data/states/kentucky/,
+tenkey_franklin,Franklin-Simpson campus,TenKey LandCo,,Simpson,Franklin,,,,Not stated; $4.8B,Not stated,Planned,2026-12,https://servercountry.org/data/states/kentucky/,
+core_calvert_city,Calvert City campus,Core Scientific,,Marshall,Calvert City,,,150,150 MW,Not stated,Operating,2026-12,https://servercountry.org/data/states/kentucky/,
+whp_oldham,Project Lincoln (Oldham County),Western Hospitality Partners,,Oldham,,,,600,600 MW; $6B,Not stated,Cancelled,2026-12,https://servercountry.org/data/states/kentucky/,

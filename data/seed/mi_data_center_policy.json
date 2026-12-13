@@ -1,0 +1,35 @@
+{
+ "policy": [
+  {
+   "date": "2025-11-06",
+   "event": "MPSC approved Consumers Energy's terms for data centers of 100 MW+; Consumers had inquiries totalling about 15 GW.",
+   "source": "https://www.michigan.gov/mpsc/commission/news-releases/2025/11/06/mpsc-approves-terms-of-service-between-consumers-energy-and-data-centers"
+  },
+  {
+   "date": "2025-12-18",
+   "event": "MPSC approved DTE's contracts for the 1.4 GW Saline Township data center and ordered DTE to file a large-load tariff.",
+   "source": "https://www.michigan.gov/mpsc/commission/news-releases/2025/12/18/mpsc-approves-dte-electric-energy-contracts-for-data-center"
+  },
+  {
+   "date": "2026-08-27",
+   "event": "MPSC approved Indiana Michigan Power's amended tariff for loads of 50 MW+ until a stand-alone class in its next rate case.",
+   "source": "https://www.michigan.gov/mpsc/commission/news-releases/2026/08/27/mpsc-approves-siting-settlement-on-ingham-county-solar-project"
+  },
+  {
+   "date": "2026-10-01",
+   "event": "MPSC conditionally approved DTE's 20-year contracts for a Google data center in Wayne County (service from December 2027).",
+   "source": "https://www.michigan.gov/mpsc/commission/news-releases/2026/10/01/mpsc-approves-dte-electric-google-data-center-and-contracts-protects-customers-from-project-cost"
+  }
+ ],
+ "large_load": {
+  "note": "DTE Electric serves southeast Michigan, Consumers Energy most of the Lower Peninsula, Indiana Michigan Power the southwest corner.",
+  "points": [
+   {
+    "as_of": "2025-11",
+    "gw": 15,
+    "what": "data-center inquiries to Consumers Energy",
+    "source": "https://www.michiganpublic.org/transportation-infrastructure/2025-11-07/new-decision-could-protect-residential-customers-from-rate-hikes"
+   }
+  ]
+ }
+}

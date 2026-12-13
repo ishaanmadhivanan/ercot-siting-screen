@@ -1,0 +1,10 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+msft_quincy,Quincy campus,Microsoft,,Grant,Quincy,,,210,210 MW (tracker),Grant County PUD,Operating,2026-12,https://servercountry.org/data/states/washington/,
+sabey_quincy,SDC Quincy,Sabey Data Centers,,Grant,Quincy,,,123,123 MW,Grant County PUD,Operating,2026-12,https://servercountry.org/data/states/washington/,
+cyrusone_quincy,PNW1 (Quincy),CyrusOne,,Grant,Quincy,,,90,90 MW,Grant County PUD,Operating,2026-12,https://servercountry.org/data/states/washington/,
+vantage_quincy,WA1 (Quincy),Vantage Data Centers,,Grant,Quincy,,,89,89 MW; $1B,Grant County PUD,Operating,2026-12,https://servercountry.org/data/states/washington/,
+msft_malaga,Malaga campus,Microsoft,,Chelan,Malaga,,,288,288 MW,Chelan County PUD,Under construction,2026-12,https://servercountry.org/data/states/washington/,
+msft_east_wenatchee,East Wenatchee campus,Microsoft,,Douglas,East Wenatchee,,,180,180 MW; $1B,Douglas County PUD,Under construction,2026-12,https://servercountry.org/data/states/washington/,
+amazon_wallula,Project Tree (Wallula),Amazon Data Services,,Walla Walla,Wallula,,,,Not stated; $5B,Not stated,Planned,2026-12,https://servercountry.org/data/states/washington/,
+amazon_walla_walla,Project Forest (Port of Walla Walla),Amazon Data Services,,Walla Walla,Walla Walla,,,100,100 MW; $4.8B,Not stated,Planned,2026-12,https://servercountry.org/data/states/washington/,
+atlas_agro_richland,Richland campus,Atlas Agro North America,,Benton,Richland,,,350,350 MW,Not stated,Planned,2026-12,https://servercountry.org/data/states/washington/,

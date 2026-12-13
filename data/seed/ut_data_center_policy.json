@@ -1,0 +1,31 @@
+{
+ "policy": [
+  {
+   "date": "2025-03",
+   "event": "SB 132 let Rocky Mountain Power contract with large loads (100 MW+ within five years) and let them source their own generation.",
+   "source": "https://www.latitudemedia.com/news/utah-is-taking-a-different-approach-to-new-data-center-load/"
+  },
+  {
+   "date": "2026-02-06",
+   "event": "First major agreement under the 2025 law ('Operation Gigawatt') announced by the governor and Rocky Mountain Power.",
+   "source": "https://www.utahbusiness.com/press-releases/2026/02/06/rocky-mountain-power-advances-utah-operation-gigawatt-landmark-energy-agreement"
+  }
+ ],
+ "large_load": {
+  "note": "Rocky Mountain Power (PacifiCorp) serves most of the state. Legislative staff counted 48 operating data centers (about 920 MW) and about 2.6 GW under construction (April 2026).",
+  "points": [
+   {
+    "as_of": "2026-04",
+    "gw": 0.92,
+    "what": "operating data centers in Utah (48 sites)",
+    "source": "https://le.utah.gov/interim/2026/pdf/00003139.pdf"
+   },
+   {
+    "as_of": "2026-04",
+    "gw": 2.6,
+    "what": "data centers under construction in Utah",
+    "source": "https://le.utah.gov/interim/2026/pdf/00003139.pdf"
+   }
+  ]
+ }
+}

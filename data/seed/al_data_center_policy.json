@@ -1,0 +1,36 @@
+{
+ "policy": [
+  {
+   "date": "2026-07-08",
+   "event": "PSC opened a generic proceeding on reviewing Alabama Power contracts with large-load data centers.",
+   "source": "https://psc.alabama.gov/docket-33709-public-comment-and-reply-info/"
+  },
+  {
+   "date": "2026-10-01",
+   "event": "Act 2026-610 (SB 270) took effect: PSC must find that contracts with data centers of 150 MW or more recover their incremental costs and benefit other customers.",
+   "source": "https://www.alabamapower.com/company/media-room/energy-answers/data-center-facts-for-alabama-communities/data-center-agreements-and-redactions.html"
+  },
+  {
+   "date": "2026-10-06",
+   "event": "PSC adopted review procedures: a vote on each large data-center contract within 90 days.",
+   "source": "https://abc3340.com/news/alabama-news/alabama-psc-adopts-new-review-rules-for-large-data-center-power-contracts"
+  }
+ ],
+ "large_load": {
+  "note": "Alabama Power (Southern Company) serves central and south Alabama; TVA distributors serve the north. Southern Company's figure covers all its states.",
+  "points": [
+   {
+    "as_of": "2026-Q2",
+    "gw": 17,
+    "what": "Southern Company contracted large load through the mid-2030s, all states",
+    "source": "https://www.fool.com/earnings/call-transcripts/2026/07/30/southern-company-so-q2-2026-earnings-call-transcript/"
+   },
+   {
+    "as_of": "2026-Q2",
+    "gw": 1.2,
+    "what": "Southern Company data-center load in service, all states",
+    "source": "https://www.fool.com/earnings/call-transcripts/2026/07/30/southern-company-so-q2-2026-earnings-call-transcript/"
+   }
+  ]
+ }
+}

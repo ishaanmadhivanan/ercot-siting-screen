@@ -1,0 +1,11 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+stream_stamp,STAMP campus (Town of Alabama),Stream Data Centers,,Genesee,,,,500,500 MW; $19.5B,Not stated,Planned,2026-12,https://servercountry.org/data/states/new-york/,
+ncc_massena,Massena campus,North Country Collocation Services,NYDIG,St. Lawrence,Massena,,,635,635 MW (tracker); $5B,Not stated,Expansion,2026-12,https://servercountry.org/data/states/new-york/,
+treetop_east_fishkill,East Fishkill campus,Treetop Companies,,Dutchess,,,,1000,1 GW (tracker),Not stated,Planned,2026-12,https://servercountry.org/data/states/new-york/,
+riverview_tonawanda,Riverview Innovation and Technology Campus,Riverview Innovation & Technology Campus,,Erie,Tonawanda,,,300,300 MW; $2B,Not stated,Planned,2026-12,https://servercountry.org/data/states/new-york/,
+kenwood_albany,Kenwood Tech Center,EKG Group,,Albany,Albany,,,180,180 MW; $2.8B,Not stated,Planned,2026-12,https://servercountry.org/data/states/new-york/,
+remington_ilion,Remington factory redevelopment,Turin Management,,Herkimer,Ilion,,,200,200 MW; $2B,Not stated,Planned,2026-12,https://servercountry.org/data/states/new-york/,
+ranalli_lysander,Lysander campus,Ranalli SuperDC,,Onondaga,,,,270,270 MW,Not stated,Planned,2026-12,https://servercountry.org/data/states/new-york/,
+terawulf_lake_mariner,Lake Mariner (Somerset),TeraWulf,Core42,Niagara,,,,168,168 MW,Not stated,Expansion,2026-12,https://servercountry.org/data/states/new-york/,
+niagara_digital,Niagara Digital Campus,Niagara Falls Redevelopment,,Niagara,Niagara Falls,,,140,140 MW; $1.5B,Not stated,Planned,2026-12,https://servercountry.org/data/states/new-york/,
+indian_point,Indian Point campus redevelopment,Holtec,,Westchester,Buchanan,,,200,200 MW,Not stated,Planned,2026-12,https://servercountry.org/data/states/new-york/,

@@ -1,0 +1,28 @@
+{
+ "policy": [
+  {
+   "date": "2025-12-17",
+   "event": "PSC adopted a fast-track ('Lightning') rule for power plants serving data centers; large users must cover at least half the upfront cost.",
+   "source": "https://lailluminator.com/2025/12/19/electricity-data-centers/"
+  },
+  {
+   "date": "2026-04-15",
+   "event": "PSC set a fast-track schedule for Entergy Louisiana's plan to add seven more gas plants for Meta's Hyperion campus.",
+   "source": "https://www.ucs.org/about/news/louisiana-regulators-fast-track-7-gas-plant-proposal-meta-data-center"
+  },
+  {
+   "date": "2026-05-07",
+   "event": "PSC technical conference on non-binding guidelines for large-load customers.",
+   "source": "https://lpsc.louisiana.gov/docs/general/Undocketed-Technical-Conference-5-7-26.pdf"
+  },
+  {
+   "date": "2026-08-12",
+   "event": "PSC voted 3-1 to let Meta keep its job and electricity-need calculations private, overruling its judge.",
+   "source": "https://lailluminator.com/2026/08/13/meta-data-center-private/?channel=brytalocals"
+  }
+ ],
+ "large_load": {
+  "note": "Entergy Louisiana, Cleco and SWEPCO serve most large sites. Hyperion's planned peak is about twice New Orleans' load (UCS).",
+  "points": []
+ }
+}

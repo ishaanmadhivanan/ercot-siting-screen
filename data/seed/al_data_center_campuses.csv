@@ -1,0 +1,8 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+nebius_birmingham,Birmingham AI factory,Nebius,,Jefferson,Birmingham,,,300,300 MW (tracker),Not stated,Under construction,2026-12,https://servercountry.org/data/states/alabama/,
+qts_bessemer,Project Marvel (Bessemer),QTS,,Jefferson,Bessemer,,,1200,1.2 GW; $14.5B,Not stated,Planned,2026-12,https://servercountry.org/data/states/alabama/,
+whp_childersburg,Childersburg campus,Western Hospitality Partners,,Talladega,Childersburg,,,500,500 MW; $6B,Not stated,Planned,2026-12,https://servercountry.org/data/states/alabama/,
+google_bridgeport,Bridgeport campus (Jackson County),Google,,Jackson,Bridgeport,,,143,143 MW (tracker); $2B,"TVA, through the local power company",Operating; expanding,2026-12,https://servercountry.org/data/states/alabama/,
+meta_montgomery,Montgomery campus,Meta,,Montgomery,Montgomery,,,195,195 MW; $1.5B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/alabama/,
+meta_huntsville,Huntsville campus,Meta,,Madison,,,,214,214 MW (tracker); $1.5B,"TVA, through the local power company",Operating,2026-12,https://servercountry.org/data/states/alabama/,
+dcblox_montgomery,Montgomery campus,DC BLOX,,Montgomery,Montgomery,,,40,40 MW,Not stated,Under construction,2026-12,https://servercountry.org/data/states/alabama/,

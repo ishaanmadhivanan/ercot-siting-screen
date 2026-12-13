@@ -1,0 +1,25 @@
+{
+ "policy": [
+  {
+   "date": "2026-03",
+   "event": "Legislature adjourned without passing HB 2515 on 'emerging large energy use facilities' (data centers over 20 MW).",
+   "source": "https://www.dwt.com/blogs/energy--environmental-law-blog/2026/03/washington-legislature-delays-data-center-bill"
+  },
+  {
+   "date": "2026-04-07",
+   "event": "Utilities and Transportation Commission opened a docket on connecting large loads to investor-owned utilities.",
+   "source": "https://www.utc.wa.gov/news/2026/utc-host-technical-conference-large-energy-loads-april-27"
+  }
+ ],
+ "large_load": {
+  "note": "Most data centers are served by public utility districts (Grant, Chelan, Douglas), which the state commission does not regulate. Data centers are about 45% of Grant PUD's average load (about 800 MW).",
+  "points": [
+   {
+    "as_of": "2026-02",
+    "gw": 0.8,
+    "what": "data-center load on Grant County PUD (about 45% of its average load)",
+    "source": "https://columbiabasinherald.com/news/2026/feb/02/washington-lawmakers-push-to-regulate-data-centers"
+   }
+  ]
+ }
+}

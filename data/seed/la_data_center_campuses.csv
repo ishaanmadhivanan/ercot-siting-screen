@@ -1,0 +1,5 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+meta_hyperion,Hyperion campus (Richland Parish),Meta,,Richland,,,,5000,5 GW (tracker); $50B,Entergy Louisiana (three gas plants approved 2025; seven more proposed 2026),Under construction,2026-12,https://servercountry.org/data/states/louisiana/,
+aws_nwla,Northwest Louisiana campuses,Amazon Web Services,STACK Infrastructure,Bossier,,,,,Not stated; $12B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/louisiana/,"Sites in Caddo and Bossier parishes (Blanchard, Benton); placed at Bossier Parish's center."
+hut8_river_bend,West Feliciana campus,Hut 8,"Fluidstack, Google",West Feliciana,St. Francisville,,,330,330 MW; $10B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/louisiana/,
+applied_digital_boyce,Delta Forge 1 (Boyce),Applied Digital,,Rapides,Boyce,,,430,430 MW; $3.6B,Cleco,Under construction,2026-12,https://servercountry.org/data/states/louisiana/,

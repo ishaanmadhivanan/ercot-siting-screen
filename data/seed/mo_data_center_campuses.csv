@@ -1,0 +1,10 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+google_new_florence,New Florence campus,Google,,Montgomery,New Florence,,,1200,1.2 GW; $15B,Ameren Missouri,Planned,2026-12,https://servercountry.org/data/states/missouri/,
+aws_new_florence,Project Green (New Florence),Amazon Web Services,,Montgomery,New Florence,,,1300,1.3 GW; $10B,Ameren Missouri,Planned,2026-12,https://servercountry.org/data/states/missouri/,
+crusoe_warrenton,Warrenton campus,Crusoe,,Warren,Warrenton,,,,Not stated; $25.5B,Not stated,Planned,2026-12,https://servercountry.org/data/states/missouri/,
+beltline_pacific,Meramec Valley Technology Park (Pacific),Beltline Energy,,Franklin,Pacific,,,1300,1.3 GW; $16B,Not stated,Planned,2026-12,https://servercountry.org/data/states/missouri/,
+crg_festus,Festus campus,CRG,,Jefferson,Festus,,,1000,1 GW; $6B,Not stated,Planned,2026-12,https://servercountry.org/data/states/missouri/,
+nebius_independence,Independence campus,Nebius,,Jackson,Independence,,,800,800 MW; $6.6B,Evergy,Under construction,2026-12,https://servercountry.org/data/states/missouri/,
+whitecloud_maryville,White Cloud Acres campus,Scale Microgrids,,Nodaway,Maryville,,,600,600 MW; $6.3B,Not stated,Planned,2026-12,https://servercountry.org/data/states/missouri/,
+metrobloks_liberty,Liberty campus,Metrobloks,,Clay,Liberty,,,150,150 MW; $1.4B,Not stated,Planned,2026-12,https://servercountry.org/data/states/missouri/,
+diode_peculiar,Harper Road Technology Park (Peculiar),Diode Ventures,,Cass,Peculiar,,,214,214 MW; $1.5B,Not stated,Cancelled,2026-12,https://servercountry.org/data/states/missouri/,

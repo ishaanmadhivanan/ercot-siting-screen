@@ -1,0 +1,23 @@
+{
+ "policy": [
+  {
+   "date": "2026-04",
+   "event": "OG&E agreed to power three Google data centers in Muskogee and Stillwater; Google covers grid-connection costs and its share of new generation.",
+   "source": "https://www.news9.com/data-centers-in-oklahoma/oklahoma-data-centers-electric-bill-impact"
+  },
+  {
+   "date": "2026-05",
+   "event": "Governor Stitt signed HB 2992, the Data Center Consumer Ratepayer Protection Act of 2026; it took effect July 1, 2026 (17 O.S. 900-906).",
+   "source": "https://www.kgou.org/energy/2026-05-13/stitt-signs-bill-to-prevent-higher-utility-costs-from-data-centers-into-law"
+  },
+  {
+   "date": "2026-11-05",
+   "event": "Corporation Commission approved PSO's rate case with a new large-load tariff; key details left for further study (Order 761871, PUD2025-000075).",
+   "source": "https://gcn.com/oklahoma-regulators-approve-pso-rate-hike/23300/"
+  }
+ ],
+ "large_load": {
+  "note": "PSO (AEP) and OG&E serve most large sites; GRDA and co-ops serve others. Both PSO and OG&E joined the Ratepayer Protection Pledge (July 2026).",
+  "points": []
+ }
+}

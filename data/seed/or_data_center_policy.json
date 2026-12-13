@@ -1,0 +1,28 @@
+{
+ "policy": [
+  {
+   "date": "2025",
+   "event": "POWER Act (HB 3546) requires a separate rate class for large data centers so costs are not shifted to other customers.",
+   "source": "https://www.oregon.gov/puc/news-events/Documents/PR-202609.pdf"
+  },
+  {
+   "date": "2026-05-07",
+   "event": "PUC approved PGE's large-load framework (Schedule 96) for data centers over 20 MW: long-term contracts, customer-paid upgrades, a surcharge for the largest.",
+   "source": "https://www.utilitydive.com/news/oregon-puc-approves-pges-large-load-tariff-framework-for-data-centers/821361/?.tsrc=rss"
+  },
+  {
+   "date": "2026-07-07",
+   "event": "PUC approved PGE's 29.7% rate increase for data centers and large users, with lower rates for other classes.",
+   "source": "https://www.opb.org/article/2026/07/07/oregon-data-center-general-electric-rate-hikes/?ICID=ref_fark"
+  },
+  {
+   "date": "2026",
+   "event": "PUC approved a similar large-load framework for Pacific Power, with a 1 cent/kWh surcharge on very large data centers.",
+   "source": "https://www.oregon.gov/puc/news-events/Documents/PR-202629.pdf"
+  }
+ ],
+ "large_load": {
+  "note": "PGE serves the Portland/Hillsboro area, Pacific Power central and eastern Oregon; Umatilla Electric Co-op and PUDs serve many eastern sites.",
+  "points": []
+ }
+}

@@ -1,0 +1,6 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+qts_aurora,Aurora-Denver campus,QTS,,Arapahoe,Aurora,,,177,177 MW; $1B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/colorado/,Aurora spans three counties; placed at the city.
+vantage_co21,CO21 campus (Aurora),Vantage Data Centers,,Arapahoe,Aurora,,,376,376 MW,Not stated,Planned,2026-12,https://servercountry.org/data/states/colorado/,Aurora spans three counties; placed at the city.
+global_ai_windsor,Windsor campus,Global AI,,Weld,Windsor,,,1000,1 GW (tracker),Not stated,Planned,2026-12,https://servercountry.org/data/states/colorado/,
+cielo_hudson,Hudson campus,Cielo Digital Infrastructure,,Weld,Hudson,,,750,750 MW,Not stated,Planned,2026-12,https://servercountry.org/data/states/colorado/,
+t5_colorado_springs,Colorado Springs campus,T5 Data Centers,,El Paso,Colorado Springs,,,100,100 MW; $800M,Not stated,Operating,2026-12,https://servercountry.org/data/states/colorado/,

@@ -22,7 +22,7 @@ Output: data/processed/datacenters.json (Texas) or data/processed/states/<st>/da
 
     python scripts/datacenters/build_datacenters.py        # Texas
     python scripts/datacenters/build_datacenters.py oh     # Ohio (data/seed/oh_*, peeringdb_fac_oh.json)
-    python scripts/datacenters/build_datacenters.py va     # also ga, az, pa, il, in, nc, sc, tn, nv, ne, ia, wi, mn (data/seed/<st>_*, peeringdb_fac_<st>.json)
+    python scripts/datacenters/build_datacenters.py va     # also ga, az, pa, il, in, nc, sc, tn, nv, ne, ia, wi, mn, ok, la, ms, al, ky, mo, mi, ny, co, ut, or, wa (data/seed/<st>_*, peeringdb_fac_<st>.json)
 """
 from __future__ import annotations
 
@@ -51,7 +51,11 @@ _IX = {"va": {"ashburn", "reston", "richmond", "herndon", "vienna", "sterling", 
        "az": {"phoenix", "tempe", "mesa", "chandler", "tucson"}, "pa": {"philadelphia", "pittsburgh"}, "il": {"chicago"},
        "in": {"indianapolis"}, "nc": {"charlotte", "raleigh", "durham"}, "sc": {"columbia", "charleston", "greenville"},
        "tn": {"nashville", "memphis", "chattanooga", "knoxville"}, "nv": {"las vegas", "reno"}, "ne": {"omaha", "lincoln"},
-       "ia": {"des moines", "cedar rapids"}, "wi": {"milwaukee", "madison"}, "mn": {"minneapolis", "minneapolis, mn", "st. paul", "saint paul"}}
+       "ia": {"des moines", "cedar rapids"}, "wi": {"milwaukee", "madison"}, "mn": {"minneapolis", "minneapolis, mn", "st. paul", "saint paul"},
+       "ok": {"oklahoma city", "tulsa"}, "la": {"new orleans", "baton rouge"}, "ms": {"jackson"}, "al": {"birmingham", "huntsville"},
+       "ky": {"louisville", "lexington"}, "mo": {"kansas city", "st. louis", "saint louis"}, "mi": {"detroit", "southfield", "grand rapids"},
+       "ny": {"new york", "buffalo", "albany", "syracuse", "rochester"}, "co": {"denver"}, "ut": {"salt lake city"},
+       "or": {"portland", "hillsboro"}, "wa": {"seattle", "quincy", "moses lake"}}
 if CFG is None:                       # states added later: names and paths from scripts/states/config.py
     sys.path.insert(0, str(REPO / "scripts/states"))
     from config import STATES  # noqa: E402

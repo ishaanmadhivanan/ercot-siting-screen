@@ -1,0 +1,23 @@
+{
+ "policy": [
+  {
+   "date": "2025-11",
+   "event": "PUC adopted guiding principles for serving large loads and ordered Xcel to file a tariff.",
+   "source": "https://i2i.org/xcel-energy-proposes-large-load-tariff-for-data-centers/"
+  },
+  {
+   "date": "2026-04-02",
+   "event": "Xcel Energy filed its Large Load Tariff (Proceeding 26AL-0137E) for new loads of 50 MW+: data centers pay for the new generation and transmission they need.",
+   "source": "https://content.govdelivery.com/accounts/CODORA/bulletins/4136266"
+  },
+  {
+   "date": "2026",
+   "event": "Legislature postponed SB26-102 (large-load data-center accountability).",
+   "source": "https://earthjustice.org/press/2026/public-interest-groups-seek-intervention-in-xcel-energy-data-center-tariff-proceeding"
+  }
+ ],
+ "large_load": {
+  "note": "Xcel Energy (Public Service Co. of Colorado) serves the Front Range; Black Hills and co-ops elsewhere.",
+  "points": []
+ }
+}

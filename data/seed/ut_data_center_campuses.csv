@@ -1,0 +1,13 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+wonder_valley,Wonder Valley / Stratos campus (Golden Spike area),O'Leary Digital,,Box Elder,,,,9000,9 GW (tracker); $100B,Not stated,Planned,2026-12,https://servercountry.org/data/states/utah/,
+delta_gigasite,Delta Gigasite,Fibernet MercuryDelta,"Creekstone Energy, BluSky AI",Millard,Delta,,,10000,10 GW (tracker); $17.1B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/utah/,
+joule_millard,Millard County campus,Joule Capital Partners,Caterpillar,Millard,Delta,,,1400,1.4 GW,Not stated,Under construction,2026-12,https://servercountry.org/data/states/utah/,
+antelope_cedar,Antelope Data Center,Pronghorn Development,,Iron,Cedar City,,,1500,1.5 GW; $30B,Not stated,Planned,2026-12,https://servercountry.org/data/states/utah/,
+qts_eagle_mountain,Eagle Mountain campus,QTS,,Utah,Eagle Mountain,,,650,650 MW; $6B,Rocky Mountain Power,Under construction,2026-12,https://servercountry.org/data/states/utah/,
+tract_tripletail,Project Tripletail (Eagle Mountain),Tract,,Utah,Eagle Mountain,,,400,400 MW; $7B,Not stated,Planned,2026-12,https://servercountry.org/data/states/utah/,
+meta_eagle_mountain,Eagle Mountain campus,Meta,,Utah,Eagle Mountain,,,200,200 MW (tracker),Rocky Mountain Power,Operating,2026-12,https://servercountry.org/data/states/utah/,
+google_eagle_mountain,Eagle Mountain site,Google,,Utah,Eagle Mountain,,,171,"171 MW; delayed for lack of power (Salt Lake Tribune, Feb 2026)",Rocky Mountain Power,Planned,2026-12,https://servercountry.org/data/states/utah/,
+novva_west_jordan,West Jordan campus,Novva Data Centers,,Salt Lake,West Jordan,,,175,175 MW; $2B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/utah/,
+cyrusone_dugway,Dugway Proving Ground campus,CyrusOne,U.S. Army,Tooele,,,,1000,1 GW; $2B,Not stated,Planned,2026-12,https://servercountry.org/data/states/utah/,
+volition_spanish_fork,Spanish Fork campus,Volition Industries,Bloom Energy,Utah,Spanish Fork,,,400,400 MW; $1B,Not stated,Planned,2026-12,https://servercountry.org/data/states/utah/,
+nine_mile,Nine Mile Data Center (Myton area),Nine Mile Data,,Duchesne,,,,,Not stated; $10B,Not stated,Planned,2026-12,https://servercountry.org/data/states/utah/,

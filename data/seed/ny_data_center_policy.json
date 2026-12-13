@@ -1,0 +1,18 @@
+{
+ "policy": [
+  {
+   "date": "2026-02-12",
+   "event": "PSC opened the Energize NY Development proceeding (Case 26-E-0045) on interconnection, cost allocation and tariffs for large loads.",
+   "source": "https://natlawreview.com/article/new-york-state-public-service-commission-initiates-new-proceeding-address"
+  },
+  {
+   "date": "2026-09",
+   "event": "Under Governor Hochul's data-center moratorium executive order, PSC adopted a draft scope for a generic environmental review of data centers and large loads.",
+   "source": "https://content.govdelivery.com/attachments/NYSDPSPO/2026/09/17/file_attachments/3784596/pr26085-PSC%20Adopts%20Draft%20Scope%20for%20Environmental%20Review%20Of%20Data%20Centers%20and%20Large%20Electric%20Loads%20.pdf"
+  }
+ ],
+ "large_load": {
+  "note": "A state moratorium executive order and environmental review are in progress; check the current status before assuming a new data center can connect.",
+  "points": []
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "policy": [
+  {
+   "date": "2024",
+   "event": "SB 2001 let Entergy Mississippi serve Amazon's data centers under confidential contracts, removing the 4% cap on related rate increases.",
+   "source": "https://mississippitoday.org/2026/06/09/amazon-data-centers-electric-bills/"
+  },
+  {
+   "date": "2026-04-09",
+   "event": "Amazon announced an $11 billion Madison County expansion and a $1 billion Clinton project, bringing its Mississippi investment to $25 billion.",
+   "source": "https://www.entergy.com/amazon-expands-and-entergy-mississippi-stands-ready-to-deliver-benefits-for-all-our-customers"
+  },
+  {
+   "date": "2026-05",
+   "event": "Synapse report for Earthjustice estimated data-center infrastructure may already cost Entergy Mississippi households about $11 a month.",
+   "source": "https://earthjustice.org/feature/data-center-mississippi-report"
+  }
+ ],
+ "large_load": {
+  "note": "Entergy Mississippi serves Amazon's sites; Mississippi Power and TVA distributors serve other areas.",
+  "points": []
+ }
+}

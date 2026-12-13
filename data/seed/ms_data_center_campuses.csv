@@ -1,0 +1,7 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+aws_madison,"Madison County campuses (Canton, Ridgeland)",Amazon Web Services,,Madison,Canton,,,2000,1 GW first campus + 1 GW expansion (tracker); $21B + $11B,Entergy Mississippi,Operating; expanding,2026-12,https://servercountry.org/data/states/mississippi/,
+xai_southaven,Southaven campus (MACROHARDRR),xAI,,DeSoto,Southaven,,,2000,2 GW (tracker); $20B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/mississippi/,xAI also built a gas plant in Southaven to power its Memphis campuses.
+compass_meridian,Meridian campus,Compass Datacenters,,Lauderdale,Meridian,,,320,320 MW; $10B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/mississippi/,
+avaio_brandon,Taurus hub (Brandon),AVAIO Digital Partners,,Rankin,Brandon,,,116,116 MW; $6B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/mississippi/,
+aws_vicksburg,Vicksburg campus,Amazon Web Services,,Warren,Vicksburg,,,,Not stated; $3B,Entergy Mississippi,Planned,2026-12,https://servercountry.org/data/states/mississippi/,
+aws_clinton,Clinton campus,Amazon Web Services,,Hinds,Clinton,,,,Not stated; $1B,Entergy Mississippi,Planned,2026-12,https://servercountry.org/data/states/mississippi/,
