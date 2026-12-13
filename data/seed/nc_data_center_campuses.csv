@@ -1,0 +1,15 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+aws_richmond,Richmond County campus,Amazon Web Services,,Richmond,Hamlet,,,1600,1.6 GW; $10B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/north-carolina/,
+apple_maiden,Maiden campus,Apple,,Catawba,Maiden,,,714,714 MW (tracker); $4.2B,Not stated,Operating,2026-12,https://servercountry.org/data/states/north-carolina/,
+msft_catawba,Catawba County campus (several sites),Microsoft,,Catawba,,,,720,720 MW (tracker); $1B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/north-carolina/,Spread over several sites in the county.
+google_lenoir,Lenoir campus,Google,,Caldwell,Lenoir,,,,200 to 999 MW (tracker range); $1B expansion,Not stated,Operating; expanding,2026-12,https://servercountry.org/data/states/north-carolina/,
+meta_forest_city,Forest City campus,Meta,,Rutherford,Forest City,,,70,70 MW (tracker); $750M,Not stated,Operating,2026-12,https://servercountry.org/data/states/north-carolina/,
+compass_statesville,Statesville campus,Compass Datacenters,,Iredell,Statesville,,,500,500 MW; $1B,Not stated,Announced,2026-12,https://servercountry.org/data/states/north-carolina/,
+powerhouse_charlotte,Charlotte campus,PowerHouse Data Centers,,Mecklenburg,Charlotte,,,300,300 MW; $3.5B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/north-carolina/,
+dlr_moores_chapel,Moores Chapel Road campus (West Charlotte),Digital Realty,,Mecklenburg,Charlotte,,,400,400 MW planned,Not stated,Planned (another tracker: under construction),2026-12,https://servercountry.org/data/states/north-carolina/,
+ecotip_moncure,Moncure campus,Eco TIP West,,Chatham,,,,750,750 MW planned,Not stated,Planned,2026-12,https://servercountry.org/data/states/north-carolina/,
+msft_person,Person County mega park,Microsoft,,Person,Roxboro,,,,Not stated,Not stated,Planned,2026-12,https://servercountry.org/data/states/north-carolina/,
+whitefiber_madison,NC-1 Madison,WhiteFiber,,Rockingham,Madison,,,40,40 MW; $1B,Not stated,Under construction (another tracker: operating),2026-12,https://servercountry.org/data/states/north-carolina/,
+drox_rural_hall,Rural Hall campus (Project Iron Spur),The Drox Group,,Forsyth,Rural Hall,,,,Not stated; $3B,Not stated,Planned,2026-12,https://servercountry.org/data/states/north-carolina/,
+core_marble,Marble campus,Core Scientific,,Cherokee,Marble,,,,Under 200 MW (tracker range),Not stated,Operating,2026-12,https://cleanview.co/data-centers/north-carolina,
+tract_mooresville,Mooresville Technology Park,Tract,,Iredell,Mooresville,,,,$30B proposed,Not stated,Cancelled,2026-12,https://servercountry.org/data/states/north-carolina/,Often cited; kept so a question about it gets the status.

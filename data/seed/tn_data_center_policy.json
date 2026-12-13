@@ -1,0 +1,30 @@
+{
+ "policy": [
+  {
+   "date": "2026-02-11",
+   "event": "TVA's board doubled the power xAI's Memphis operations can take from its grid, to up to 300 MW, through MLGW. TVA's board must approve any new load over 100 MW.",
+   "source": "https://www.yahoo.com/news/articles/tva-votes-double-power-provides-145613139.html"
+  },
+  {
+   "date": "2026-04",
+   "event": "Tennessee bill to let data centers supply their own power with limited regulation.",
+   "source": "https://www.newsfromthestates.com/node/404391"
+  },
+  {
+   "date": "2026-08-20",
+   "event": "TVA's board approved its 2026 Integrated Resource Plan, a rate class for large loads such as data centers and an updated policy for new loads over 100 MW, including an upfront cost. The new data-center rate took effect October 1, 2026.",
+   "source": "https://newschannel9.com/news/local/tva-proposes-new-data-center-power-rate-starting-in-october-with-10-average-increase-tennessee-valley-authority"
+  }
+ ],
+ "large_load": {
+  "note": "TVA supplies power through local power companies (153 of them). Data centers were about 18% of TVA's industrial load in 2025; TVA expects that to double by 2030.",
+  "points": [
+   {
+    "as_of": "2040",
+    "gw": 9,
+    "what": "TVA's expected load growth by 2040, low end (range 9 to 33 GW)",
+    "source": "https://www.wfae.org/2026-08-25/tva-welcomes-data-centers-but-at-a-price"
+   }
+  ]
+ }
+}

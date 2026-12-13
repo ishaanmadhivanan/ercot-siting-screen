@@ -1,0 +1,35 @@
+{
+ "policy": [
+  {
+   "date": "2025",
+   "event": "Santee Cooper's board adopted an experimental four-year rate for new loads of 50 MW or more, with a three-year ramp to full contracted demand; it expects over 1 GW of large-load need by 2030.",
+   "source": "https://www.datacenterdynamics.com/en/news/south-carolina-utility-santee-cooper-enacts-new-electricity-rates-for-data-centers-and-other-large-loads/"
+  },
+  {
+   "date": "2026-03-18",
+   "event": "South Carolina's electric cooperatives approved a new rate for data centers and other very large users.",
+   "source": "https://www.wrdw.com/2026/03/18/sc-electric-co-ops-adopt-new-data-center-rate-protect-customers/?outputType=amp"
+  },
+  {
+   "date": "2026",
+   "event": "Bills on data-center certification (S. 902), ratepayer protection (H. 5215) and a Data Center Development Act (S. 867) were filed in the 2025-2026 session.",
+   "source": "https://www.scstatehouse.gov/sess126_2025-2026/bills/902"
+  },
+  {
+   "date": "2026-07-23",
+   "event": "Governor McMaster signed the national Ratepayer Protection Pledge; Duke Energy, Dominion Energy and Santee Cooper support it. The pledge does not change state law.",
+   "source": "https://www.aarp.org/states/south-carolina/what-gov-mcmasters-ratepayer-protection-pledge-could-mean-for-your-electric-bill/"
+  }
+ ],
+ "large_load": {
+  "note": "Utilities: Duke Energy Carolinas and Progress, Dominion Energy South Carolina, Santee Cooper and the cooperatives.",
+  "points": [
+   {
+    "as_of": "2025",
+    "gw": 1,
+    "what": "Santee Cooper's expected new large-load need by 2030 (more than 1 GW)",
+    "source": "https://www.datacenterdynamics.com/en/news/south-carolina-utility-santee-cooper-enacts-new-electricity-rates-for-data-centers-and-other-large-loads/"
+   }
+  ]
+ }
+}

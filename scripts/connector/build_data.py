@@ -619,6 +619,14 @@ def main() -> None:
         sizes["prices.json"] = dump(SOUT / "prices.json", prices)
         sizes["datacenters.json"] = dump(SOUT / "datacenters.json", json.loads((WEB / "datacenters.json").read_text()))
         region = state_region(am, counties, n, layout, len(text), fips_list, pcells, point_cells, prices)
+        if (WEB / "aquifers.json").exists():                    # scripts/water/build_aquifers_states.py oh
+            aq = json.loads((WEB / "aquifers.json").read_text())
+            sizes["aquifers.json"] = dump(SOUT / "aquifers.json", aq)
+            region["layers"]["aquifers"] = True
+            region["datasets"].append({"layer": "Aquifers", "source": aq["source"], "as_of": aq["as_of"],
+                                       "notes": "Principal (regional) aquifers only; no well yields, depth to water, water rights or permits."})
+            region["note"] = region["note"].replace("No water layer and no county 0-100 scores.",
+                                                    "Principal aquifers from USGS's 2003 national map; no water-plan layer and no county 0-100 scores.")
     grids = sorted((am.get("queue_as_of") or {}).keys()) or (["PJM"] if STATE == "oh" else [])
     add_freshness(region.get("datasets", []), STATE, grids)
     bb = [min(s_["bbox"][0] for s_ in shapes), min(s_["bbox"][1] for s_ in shapes), max(s_["bbox"][2] for s_ in shapes), max(s_["bbox"][3] for s_ in shapes)]

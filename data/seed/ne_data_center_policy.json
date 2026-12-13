@@ -1,0 +1,13 @@
+{
+ "policy": [
+  {
+   "date": "2026-04-10",
+   "event": "Legislature passed LB 1010, including the Large Load Customer Regulation Act: public power suppliers set interconnection standards for large loads, can require load-study fees and curtailment in emergencies. Effective July 18, 2026.",
+   "source": "https://www.nebraskalegislature.gov/laws/statutes.php?statute=70-2203"
+  }
+ ],
+ "large_load": {
+  "note": "Nebraska is all public power (OPPD, NPPD, LES and others).",
+  "points": []
+ }
+}

@@ -1,0 +1,10 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+tract_farmington,Farmington Technology Park,Tract,,Dakota,Farmington,,,714,714 MW; $5B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/minnesota/,
+meta_rosemount,Rosemount campus,Meta,,Dakota,Rosemount,,,150,150 MW; $800M,Xcel Energy,Under construction,2026-12,https://servercountry.org/data/states/minnesota/,
+google_pine_island,Pine Island campus (Project Skyway),Google (Echo Zone LLC),,Goodhue,Pine Island,,,,"Nearly 1 GW (Xcel); Xcel to supply 1.9 GW of new wind, solar and storage","Xcel Energy (service agreement filed April 14, 2026)",Planned,2026-12,https://mn.gov/puc/activities/v-l-e-c/data-centers/index.jsp,
+tract_cannon_falls,Cannon Falls Technology Park,Tract,,Goodhue,Cannon Falls,,,500,500 MW,Not stated,Planned,2026-12,https://servercountry.org/data/states/minnesota/,
+google_hermantown,Hermantown campus,Google (reported),,St. Louis,Hermantown,,,600,600 MW; $1.2B,Not stated,Planned,2026-12,https://servercountry.org/data/states/minnesota/,
+monticello_tech,Monticello Tech,Monticello Tech LLC,,Wright,Monticello,,,400,400 MW; $5B,Not stated,Planned,2026-12,https://servercountry.org/data/states/minnesota/,
+cloudhq_chaska,MSP campus (Chaska),CloudHQ,,Carver,Chaska,,,200,200 MW; $1B,Not stated,Planned,2026-12,https://servercountry.org/data/states/minnesota/,
+archer_faribault,Faribault campus,Archer Datacenters,,Rice,Faribault,,,120,120 MW,Not stated,Planned,2026-12,https://servercountry.org/data/states/minnesota/,
+amazon_becker,Becker campus,Amazon,,Sherburne,Becker,,,600,600 MW,Not stated,Cancelled,2026-12,https://servercountry.org/data/states/minnesota/,

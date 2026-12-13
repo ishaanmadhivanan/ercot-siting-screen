@@ -1,0 +1,36 @@
+{
+ "policy": [
+  {
+   "date": "2026-01-15",
+   "event": "NV Energy held workshops on revising its Rule 9 so data-center interconnection costs are not spread to other customers, as ordered by the PUCN.",
+   "source": "https://www.nvenergy.com/publish/content/dam/nvenergy/brochures_arch/cleanenergy/Rule-9-Workshop-Revisions.pdf"
+  },
+  {
+   "date": "2026",
+   "event": "NV Energy filed its 2026 Integrated Resource Plan and proposed a Large Load Electric Service Agreement for customers typically over 25 MW that need new generation or transmission. Both are before the PUCN.",
+   "source": "https://www.nvenergy.com/publish/content/dam/nvenergy/brochures_arch/help/brochures/Large-Load-Electric-Service-Agreement-LLESA-Fact-Sheet.pdf"
+  },
+  {
+   "date": "2026",
+   "event": "NV Energy sued Tract over its Peru Shelf and South Valley parks, saying cost terms belong before the PUCN rather than in private arbitration.",
+   "source": "https://san.com/cc/data-centers-want-a-closed-door-deal-nevadas-electric-utility-is-suing-to-stop-it/"
+  }
+ ],
+ "large_load": {
+  "note": "NV Energy serves most of the state; Valley Electric Association serves the Pahrump area. Inquiries are not contracts.",
+  "points": [
+   {
+    "as_of": "2026",
+    "gw": 22,
+    "what": "data-center interest inquiries (NV Energy IRP)",
+    "source": "https://missoulacurrent.com/nv-energy-data/"
+   },
+   {
+    "as_of": "2026",
+    "gw": 6,
+    "what": "agreements executed for transmission, substation and high-voltage service (about 6 GW)",
+    "source": "https://missoulacurrent.com/nv-energy-data/"
+   }
+  ]
+ }
+}

@@ -31,6 +31,8 @@ PATTERNS = [
     # power prices (scripts/prices/): hourly hub and zone files, market monitor tables, ICE index, utility territories
     "data/raw/prices/iso/*", "data/raw/prices/pjm/*", "data/raw/prices/eia_ice/*", "data/raw/prices/eia_henry_hub_daily.xls",
     "data/raw/prices/territories/*",
+    # data-center layers (scripts/datacenters/: PeeringDB facilities and exchanges) and the USGS aquifer map (scripts/water/)
+    "data/raw/datacenters/*", "data/raw/water_us/us_aquifers.*",
     # every state's built layers, including parcels with their distances
     "data/processed/states/**/*",
 ]

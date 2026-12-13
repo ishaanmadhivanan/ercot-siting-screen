@@ -57,7 +57,7 @@ async function dataNotes(region, layers = null) {
     .map((d) => freshness(d, refresh)?.note).filter(Boolean);
 }
 // States other than Texas: USGS principal aquifers (national map, 2003).
-const AQ_NOTE = "USGS principal aquifers (National Atlas map, 1:2,500,000, 2003): the most recent free national aquifer map. It shows which regional aquifer lies under a place, not well yields, depth to water, water rights or permits; check the state water agency and local wells.";
+const AQ_NOTE = "USGS principal aquifers (National Atlas map, 1:2,500,000, 2003): the most recent free national aquifer map. Glacial sand-and-gravel aquifers, important across the northern states, are not on it. It shows which regional aquifer lies under a place, not well yields, depth to water, water rights or permits; check the state water agency and local wells.";
 function countyAquifers(aq, fips) {
   return (aq.county[fips] || []).map(([k, share]) => ({ aquifer: aq.aquifers[k][0], rock_type: aq.aquifers[k][1], share_of_county_pct: share }));
 }
@@ -599,7 +599,8 @@ async function siteReport(a) {
     nearest_interconnection_facility: fac ? { name: fac.name, city: fac.city, networks: fac.networks, miles: fac.miles,
       note: "Carrier-neutral facility where networks meet (PeeringDB); a stand-in for access to fiber backbone." } : null,
     policy_note: { TX: "Texas paused data-center grid energization (ERCOT, Aug 2026) and TCEQ permits (Sept to Nov 2026); call data_centers for the dated timeline.",
-      OH: "In AEP Ohio's territory, new data centers of 25 MW or more must pay for at least 85% of contracted demand for up to 12 years (PUCO, July 2025). Ohio's HB 15 (2025) allows behind-the-meter generation off the customer's premises. Call data_centers for the dated timeline." }[region.state] || `No data-center layer for ${region.state} yet.`,
+      OH: "In AEP Ohio's territory, new data centers of 25 MW or more must pay for at least 85% of contracted demand for up to 12 years (PUCO, July 2025). Ohio's HB 15 (2025) allows behind-the-meter generation off the customer's premises. Call data_centers for the dated timeline." }[region.state]
+      || (has(region, "datacenters") ? `Call data_centers with state ${region.state} for the dated policy timeline (large-load tariffs, laws) and utility large-load figures.` : `No data-center layer for ${region.state} yet.`),
   };
 
   // Flags use the parcel's edge distances when there is a parcel, else distances from the point.
@@ -635,7 +636,7 @@ async function siteReport(a) {
   if (cw?.shortfall_pct_of_demand?.[2050] >= 10)
     flags.push(`County water plan projects a ${cw.shortfall_pct_of_demand[2050]}% shortfall by 2050 in a drought: plan for water supply early (or dry cooling).`);
   if (W && !here.major_aquifer && !here.minor_aquifer) flags.push("No mapped aquifer under the site: groundwater supply is unlikely; look for surface water or a utility contract.");
-  if (AQ && !aqHere) flags.push("No principal aquifer under the site on USGS's national map: large groundwater supply is less certain; check local wells, surface water or a utility contract.");
+  if (AQ && !aqHere) flags.push("No principal aquifer under the site on USGS's national map: large groundwater supply is less certain (glacial sand-and-gravel aquifers, common in northern states, are not on that map); check local wells, surface water or a utility contract.");
   const big = near50.filter((x) => x.miles <= 25 && (x.mw || 0) >= 500);
   if (big.length) flags.push(`Large announced data-center campus within 25 miles (${big.map((x) => `${x.name}, ${x.mw} MW`).join("; ")}): expect competition for grid capacity, gas, water and labor.`);
   if (here.groundwater_district) flags.push(`Inside ${here.groundwater_district}: wells need its permit and follow its pumping limits.`);
@@ -952,7 +953,7 @@ export const TOOLS = [
     name: "data_centers",
     title: "Data center campuses, network hubs and data-center policy",
     description:
-      "Announced, under-construction and large operating data center campuses in Texas, Ohio, Virginia, Georgia, Arizona, Pennsylvania, Illinois and Indiana (developer, tenant, MW, power plan, status, one source link each), carrier-neutral interconnection facilities as a stand-in for fiber access, utility large-load totals (ERCOT, AEP Ohio, Dominion, Georgia Power, APS/SRP, PPL, ComEd, Indiana utilities), and a dated timeline of state policy actions on data centers (tariffs for large loads, tax exemptions and pauses, court rulings, new laws). Filter by county or by distance from a point.",
+      "Announced, under-construction and large operating data center campuses in Texas, Ohio, Virginia, Georgia, Arizona, Pennsylvania, Illinois, Indiana, North Carolina, South Carolina, Tennessee, Nevada, Nebraska, Iowa, Wisconsin and Minnesota (developer, tenant, MW, power plan, status, one source link each), carrier-neutral interconnection facilities as a stand-in for fiber access, utility large-load totals (ERCOT, AEP Ohio, Dominion, Georgia Power, APS/SRP, PPL, ComEd, Indiana utilities, Santee Cooper, TVA, NV Energy, Xcel), and a dated timeline of state policy actions on data centers (tariffs for large loads, tax exemptions and pauses, court rulings, new laws). Filter by county or by distance from a point.",
     inputSchema: { type: "object", properties: {
       state: STATE_PROP, county: { type: "string" }, near: NEAR, min_mw: { type: "number" },
       include: { type: "array", items: { type: "string", enum: ["campuses", "facilities", "policy", "large_load"] }, description: "Default: all." },

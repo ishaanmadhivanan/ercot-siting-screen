@@ -1,0 +1,8 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+xai_colossus,Colossus and Colossus 2,xAI,,Shelby,Memphis,,,1600,1.6 GW (tracker); TVA approved up to 300 MW from its grid (Feb 2026),"MLGW (TVA) plus xAI's own gas turbines, including a plant in Southaven, Mississippi",Operating; expanding,2026-12,https://servercountry.org/data/states/tennessee/,
+meta_gallatin,Gallatin campus,Meta,,Sumner,Gallatin,,,300,300 MW; $1.5B,"TVA, through the local power company",Operating,2026-12,https://servercountry.org/data/states/tennessee/,
+evoque_gallatin,Nashville campus (Gallatin),Evoque Data Center Solutions,Archer Datacenters,Sumner,Gallatin,,,100,100 MW; $200M,"TVA, through the local power company",Under construction,2026-12,https://servercountry.org/data/states/tennessee/,
+google_clarksville,Montgomery County campus,Google,,Montgomery,Clarksville,,,60,60 MW; $600M,"TVA, through the local power company",Operating,2026-12,https://servercountry.org/data/states/tennessee/,
+cielo_clarksville,Clarksville campus,Cielo Digital Infrastructure,,Montgomery,Clarksville,,,350,350 MW,"TVA, through the local power company",Planned,2026-12,https://servercountry.org/data/states/tennessee/,
+dcblox_nashville,Nashville campus,DC BLOX,,Davidson,,,,50,50 MW; $380M,"TVA, through the local power company",Planned,2026-12,https://servercountry.org/data/states/tennessee/,
+fivec_memphis,MEM01,5C Data Centers,,Shelby,Memphis,,,64,64 MW; $152M,"TVA, through the local power company",Planned,2026-12,https://servercountry.org/data/states/tennessee/,

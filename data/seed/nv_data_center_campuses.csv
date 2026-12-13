@@ -1,0 +1,15 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+switch_citadel,Citadel campus (Tahoe Reno Industrial Center),Switch,,Storey,,,,2000,2 GW (tracker),NV Energy,Operating; expanding,2026-12,https://servercountry.org/data/states/nevada/,
+tract_peru_shelf,Peru Shelf Technology Park (TRIC),Tract,Fleet Data Centers and others build on lots,Storey,,,,810,810 MW at full build,NV Energy,Under construction,2026-12,https://servercountry.org/data/states/nevada/,NV Energy sued Tract over cost terms for this park and South Valley (2026).
+tract_south_valley,South Valley Technology Park (TRIC),Tract,,Storey,,,,1200,1.2 GW; $4.6B,NV Energy,Under construction,2026-12,https://servercountry.org/data/states/nevada/,
+vantage_nv1,NV1 campus,Vantage Data Centers,,Storey,,,,224,224 MW; $3B,NV Energy,Under construction,2026-12,https://servercountry.org/data/states/nevada/,
+edgecore_reno,Reno campus (TRIC),EdgeCore Digital Infrastructure,,Storey,,,,216,216 MW; $1.2B,NV Energy,Under construction,2026-12,https://servercountry.org/data/states/nevada/,
+google_storey,Storey County campus,Google,,Storey,,,,86,86 MW (tracker),NV Energy,Operating,2026-12,https://servercountry.org/data/states/nevada/,
+switch_core_lv,CORE campus (Las Vegas),Switch,,Clark,Las Vegas,,,495,495 MW; $3.5B,NV Energy,Operating; expanding,2026-12,https://servercountry.org/data/states/nevada/,
+google_henderson,Henderson campus,Google,,Clark,Henderson,,,86,86 MW (tracker),NV Energy,Operating,2026-12,https://servercountry.org/data/states/nevada/,
+novva_nlv,North Las Vegas campus,Novva Data Centers,,Clark,North Las Vegas,,,100,100 MW,NV Energy,Operating,2026-12,https://servercountry.org/data/states/nevada/,
+tract_silver_springs,Silver Springs Data Center Park,Tract,,Lyon,Silver Springs,,,1600,1.6 GW planned,NV Energy,Planned,2026-12,https://servercountry.org/data/states/nevada/,
+msft_silver_springs,Silver Springs campus,Microsoft,,Lyon,Silver Springs,,,,Not stated,Not stated,Planned,2026-12,https://servercountry.org/data/states/nevada/,
+copia_monarch,Monarch Data Center (Yerington),Copia Power,,Lyon,Yerington,,,1000,1 GW; $12B,Not stated,Planned,2026-12,https://servercountry.org/data/states/nevada/,
+blackjack_pahrump,Blackjack Data Center,Not publicly identified,,Nye,Pahrump,,,,MW not stated; $18.4B,Not stated,Planned,2026-12,https://servercountry.org/data/states/nevada/,
+osprey_pahrump,Osprey Data Center,Not stated,,Nye,Pahrump,,,1600,1.6 GW (tracker),Not stated,Planned,2026-12,https://servercountry.org/data/states/nevada/,

@@ -1,0 +1,6 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+google_omaha,Northwest Omaha campus,Google,,Douglas,Omaha,,,420,420 MW (tracker); $750M,OPPD,Operating,2026-12,https://servercountry.org/data/states/nebraska/,
+meta_sarpy,Sarpy campus,Meta,,Sarpy,Papillion,,,320,320 MW (tracker); $1.5B,OPPD,Operating,2026-12,https://servercountry.org/data/states/nebraska/,
+google_papillion,Papillion campus,Google,,Sarpy,Papillion,,,,Not stated; $600M,OPPD,Operating,2026-12,https://servercountry.org/data/states/nebraska/,
+google_lincoln,Lincoln campus (Agate project),Google,,Lancaster,Lincoln,,,70,70 MW (tracker); $600M. Reports say it could need as much as Lincoln's own peak or more,Lincoln Electric System,Under construction,2026-12,https://servercountry.org/data/states/nebraska/,
+h5_lavista,Omaha campus (La Vista),H5 Data Centers,,Sarpy,La Vista,,,17,17.3 MW,OPPD,Operating,2026-12,https://servercountry.org/data/states/nebraska/,

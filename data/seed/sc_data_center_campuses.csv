@@ -1,0 +1,12 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+qts_york,York County campus,QTS,,York,,,,702,702 MW; $8B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/south-carolina/,
+eaglerock_colleton,Colleton County campus,Eagle Rock Partners,,Colleton,Walterboro,,,1000,1 GW planned; $6B,Not stated,Planned,2026-12,https://servercountry.org/data/states/south-carolina/,
+northmark_moc1,Project Moc-1,NorthMark Strategies,,Spartanburg,Spartanburg,,,457,457 MW; $2.8B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/south-carolina/,
+cielo_gaffney,Cherokee County campus,Cielo Digital Infrastructure,,Cherokee,Gaffney,,,300,300 MW; $2.1B,Not stated,Planned,2026-12,https://servercountry.org/data/states/south-carolina/,
+google_st_george,Winding Woods Commerce Park campus,Google,,Dorchester,St. George,,,236,236 MW; $1.6B,Not stated,Under construction,2026-12,https://servercountry.org/data/states/south-carolina/,
+google_berkeley,Berkeley County campus,Google,,Berkeley,Moncks Corner,,,,Not stated; $1.3B expansion,Not stated,Operating; expanding,2026-12,https://servercountry.org/data/states/south-carolina/,
+google_pine_hill,Pine Hill Business Campus,Google,,Dorchester,Ridgeville,,,,Not stated; $510M,Not stated,Under construction,2026-12,https://servercountry.org/data/states/south-carolina/,
+meta_aiken,Sage Mill Industrial Park campus,Meta,,Aiken,Aiken,,,200,200 MW; $800M,Not stated,Under construction,2026-12,https://servercountry.org/data/states/south-carolina/,
+dcblox_camp_hall,Camp Hall campus,DC BLOX,,Berkeley,,,,45,45 MW,Not stated,Announced,2026-12,https://servercountry.org/data/states/south-carolina/,
+stream_marion,Project Liberty,Stream Data Centers,,Marion,Marion,,,400,400 MW; $2.4B,Not stated,Cancelled,2026-12,https://servercountry.org/data/states/south-carolina/,
+tigerdc_spero,Project Spero (SC1),TigerDC,,Spartanburg,,,,100,100 MW; $3B,Not stated,Cancelled,2026-12,https://servercountry.org/data/states/south-carolina/,

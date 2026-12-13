@@ -1,0 +1,12 @@
+id,name,developer,tenant_or_partner,county,town,lat,lon,mw,mw_note,power,status,status_as_of,source_url,notes
+vantage_port_washington,Port Washington campus (Lighthouse),Vantage Data Centers,OpenAI and Oracle,Ozaukee,Port Washington,,,902,902 MW; $15B,We Energies,Under construction,2026-12,https://servercountry.org/data/states/wisconsin/,
+msft_mt_pleasant,Fairwater campus (Mount Pleasant),Microsoft,,Racine,Mount Pleasant,,,450,450 MW first phase (tracker); second phase $4B under construction,We Energies,Operating; second phase under construction,2026-12,https://servercountry.org/data/states/wisconsin/,
+msft_kenosha,Kenosha campus,Microsoft,,Kenosha,Kenosha,,,107,107 MW; $750M,We Energies,Planned,2026-12,https://servercountry.org/data/states/wisconsin/,
+meta_beaver_dam,Beaver Dam campus,Meta,,Dodge,Beaver Dam,,,220,220 MW; $1B,"Alliant Energy (PSC-reviewed service agreement, May 2026)",Under construction,2026-12,https://servercountry.org/data/states/wisconsin/,
+viridian_janesville,Janesville campus (APECS),Viridian Partners,,Rock,Janesville,,,800,800 MW; $8B,Not stated,Planned,2026-12,https://servercountry.org/data/states/wisconsin/,
+meta_beloit,Project Cornmaze (Beloit),Panattoni Development,"Meta (reported, unconfirmed)",Rock,Beloit,,,,Not stated; $1B,Not stated,Planned,2026-12,https://servercountry.org/data/states/wisconsin/,
+cloverleaf_wrightstown,Wrightstown prospect,Cloverleaf Infrastructure,,Brown,Wrightstown,,,1000,1 GW (tracker),Not stated,Planned,2026-12,https://servercountry.org/data/states/wisconsin/,
+balloonist_menomonie,Menomonie / Red Cedar campus,Balloonist LLC,,Dunn,Menomonie,,,450,450 MW; $1.6B,Not stated,Planned,2026-12,https://servercountry.org/data/states/wisconsin/,
+pch_wisconsin_rapids,Wisconsin Rapids campus,PCH WI Holdings / PNK Group,,Wood,Wisconsin Rapids,,,150,150 MW,Not stated,Planned,2026-12,https://servercountry.org/data/states/wisconsin/,
+aws_oregon_wi,Oregon campus,Amazon Web Services,,Dane,Oregon,,,30,30 MW; $210M,Not stated,Operating,2026-12,https://servercountry.org/data/states/wisconsin/,
+qts_vienna,Vienna campus (Dane County),QTS,,Dane,,,,429,429 MW; $12B,Not stated,Cancelled,2026-12,https://servercountry.org/data/states/wisconsin/,

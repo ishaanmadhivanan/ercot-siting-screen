@@ -1,0 +1,33 @@
+{
+ "policy": [
+  {
+   "date": "2025",
+   "event": "House Bill 1180 filed: would require each utility to file a data-center tariff with a minimum 10-year term and take-or-pay of at least 85% of requested demand. Not enacted.",
+   "source": "https://ncleg.gov/Sessions/2025/Bills/House/PDF/H1180v0.pdf"
+  },
+  {
+   "date": "2026-02",
+   "event": "Governor Stein's Energy Policy Task Force considered data-center protections; about 75% of the demand in Duke Energy's economic-development pipeline comes from proposed data centers. Both Duke subsidiaries already had voluntary large-load tariffs.",
+   "source": "https://www.wfae.org/energy-environment/2026-02-17/steins-energy-task-force-considers-data-center-protections-for-residents-and-businesses"
+  },
+  {
+   "date": "2026-06",
+   "event": "NC House passed a bill putting guardrails on data centers (closed-loop cooling, noise studies) and barring Duke from retiring coal or gas plants until it gets approval for a large new nuclear plant.",
+   "source": "https://www.wunc.org/politics/2026-06-04/nc-house-passes-data-center-regulation"
+  },
+  {
+   "date": "2026-07",
+   "event": "Duke Energy Carolinas, the Public Staff and others settled to set large-load tariffs in a fast-track proceeding; Duke joined the federal Ratepayer Protection Pledge.",
+   "source": "https://ncdoj.gov/gov-stein-ag-jackson-will-hold-duke-energy-to-new-federal-data-center-pledge/"
+  },
+  {
+   "date": "2026-10",
+   "event": "Duke Energy reached an agreement with data-center operators on a large-load tariff in North Carolina.",
+   "source": "https://www.wunc.org/2026-10-07/duke-energy-comes-to-an-agreement-on-long-sought-large-load-tariff-for-data-centers-in-north-carolina"
+  }
+ ],
+ "large_load": {
+  "note": "Duke Energy Carolinas and Duke Energy Progress serve most of the state. Duke does not publish a site list.",
+  "points": []
+ }
+}

@@ -416,15 +416,62 @@ def restore(st: str, frm: Path) -> None:
                     p.unlink()
 
 
+AQ_MAP = REPO / "data/raw/water_us/us_aquifers.shp"
+DC_RAW = REPO / "data/raw/datacenters"
+
+
+def static_inputs(states) -> None:
+    """Fetch the few fixed inputs a rebuild needs that an older inputs bundle may lack (once, before parallel builds)."""
+    import zipfile
+    if not AQ_MAP.exists():
+        try:
+            z = zipfile.ZipFile(io.BytesIO(get("https://water.usgs.gov/GIS/dsdl/aquifers_us.zip")))
+            AQ_MAP.parent.mkdir(parents=True, exist_ok=True)
+            for n in z.namelist():
+                if Path(n).name.startswith("us_aquifers."):
+                    (AQ_MAP.parent / Path(n).name).write_bytes(z.read(n))
+        except Exception as e:  # noqa: BLE001  aquifers then keep their bundled aquifers.json
+            log(f"  USGS aquifer map not fetched: {e}")
+    need = [("peeringdb_ix_us.json", "https://www.peeringdb.com/api/ix?country=US")]
+    need += [(f"peeringdb_fac_{st}.json", f"https://www.peeringdb.com/api/fac?state={st.upper()}&country=US")
+             for st in states if (REPO / f"data/seed/{st}_data_center_campuses.csv").exists() and st != "tx"]
+    if (REPO / "data/seed/tx_data_center_campuses.csv").exists() and "tx" in states:
+        need.append(("peeringdb_fac_tx.json", "https://www.peeringdb.com/api/fac?state=TX&country=US"))
+    for name, url in need:
+        if not (DC_RAW / name).exists():
+            try:
+                b = get(url)
+                json.loads(b)["data"]
+                DC_RAW.mkdir(parents=True, exist_ok=True)
+                (DC_RAW / name).write_bytes(b)
+                time.sleep(3)                             # PeeringDB rate-limits anonymous requests
+            except Exception as e:  # noqa: BLE001
+                log(f"  PeeringDB {name} not fetched: {e}")
+
+
 def build_layers(st: str, changed_ids: set) -> tuple[bool, str]:
     if st == "tx":                                    # queues (seconds), then the website's core layers
         ok, out = sh([PY, REPO / "scripts/queues/build_queues.py"])
         if not ok:
             return ok, out
-        return sh([PY, REPO / "scripts/web/build_layers.py", "core"])
-    if st == "oh":
-        return sh([PY, REPO / "scripts/states/oh/build_oh.py"])
-    return sh([PY, REPO / "scripts/states/build_state.py", st])
+        ok, out = sh([PY, REPO / "scripts/web/build_layers.py", "core"])
+    elif st == "oh":
+        ok, out = sh([PY, REPO / "scripts/states/oh/build_oh.py"])
+    else:
+        ok, out = sh([PY, REPO / "scripts/states/build_state.py", st])
+    if not ok:
+        return ok, out
+    # hand-compiled data-center lists (data/seed/<st>_data_center_*) and principal aquifers: rebuilt each time,
+    # so an edited seed file reaches the connector on the next rebuild of that state
+    if (REPO / f"data/seed/{st}_data_center_campuses.csv").exists() and (DC_RAW / f"peeringdb_fac_{st}.json").exists():
+        ok, o2 = sh([PY, REPO / "scripts/datacenters/build_datacenters.py", st])
+        if not ok:
+            return ok, o2
+    if st not in ("tx", "ak") and AQ_MAP.exists():
+        ok, o3 = sh([PY, REPO / "scripts/water/build_aquifers_states.py", st])
+        if not ok:
+            return ok, o3
+    return True, out
 
 
 # ------------------------------------------------------------------ run
@@ -509,6 +556,7 @@ def run(tier: str, only: set | None, force: set, dry: bool, workers: int) -> int
             snapshot(st, backup)
         if "prices:iso" in changed:                       # county price points for every state, from the new hourly files
             sh([PY, REPO / "scripts/prices/build_prices_states.py"])
+        static_inputs(rebuild)
         order = sorted(rebuild, key=lambda s: s != "tx")      # Texas is the longest chain: start it first
         with ThreadPoolExecutor(workers) as ex:
             built = dict(zip(order, ex.map(lambda st: build_layers(st, changed), order)))

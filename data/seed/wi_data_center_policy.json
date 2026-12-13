@@ -1,0 +1,18 @@
+{
+ "policy": [
+  {
+   "date": "2026-04-24",
+   "event": "PSC approved We Energies' Very Large Customer and Bespoke Resources tariffs with major changes: data centers pay the full cost of generation and grid built for them, a lower size threshold and a 15-year term.",
+   "source": "https://content.govdelivery.com/attachments/WIPSC/2026/04/24/file_attachments/3629258/PSC%20Overhauls%20We%20Energies%20Data%20Center%20Tariff,%20Makes%20Improvements%20to%20Protect%20Existing%20Customers.pdf"
+  },
+  {
+   "date": "2026-05-07",
+   "event": "PSC reviewed Alliant Energy's service agreement for the Beaver Dam data center and ordered Alliant to file a stand-alone large-load tariff.",
+   "source": "https://psc.wi.gov/Documents/PressReleases/05.08.26PressRelease.PDF"
+  }
+ ],
+ "large_load": {
+  "note": "We Energies serves southeast Wisconsin, where data centers in Mount Pleasant and Port Washington could double its demand by 2030.",
+  "points": []
+ }
+}

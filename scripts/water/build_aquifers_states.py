@@ -86,4 +86,4 @@ def main(states):
 
 
 if __name__ == "__main__":
-    main([s.lower() for s in sys.argv[1:]] or sorted(STATES))
+    main([s.lower() for s in sys.argv[1:]] or sorted(set(STATES) | {"oh"}))   # Ohio is built by scripts/states/oh/

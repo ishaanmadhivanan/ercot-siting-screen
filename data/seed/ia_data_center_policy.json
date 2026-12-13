@@ -1,0 +1,18 @@
+{
+ "policy": [
+  {
+   "date": "2026-02",
+   "event": "Bills HF 2447 and HF 2690 would require a separate data-center rate class and energy and water reporting; HF 2447 died in committee.",
+   "source": "https://www.billtrack50.com/billdetail/1972798"
+  },
+  {
+   "date": "2026-12-09",
+   "event": "MidAmerican Energy filed a large-load tariff with the Iowa Utilities Commission so large users pay for the generation and grid they need; it asked for it to take effect February 1.",
+   "source": "https://www.newsfromthestates.com/node/441676"
+  }
+ ],
+ "large_load": {
+  "note": "MidAmerican Energy and Alliant Energy (Interstate Power and Light) serve most large sites. Iowa utilities have served large data centers under individual contracts.",
+  "points": []
+ }
+}

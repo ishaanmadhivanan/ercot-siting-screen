@@ -1,0 +1,41 @@
+{
+ "policy": [
+  {
+   "date": "2025-06-15",
+   "event": "Data-center law (2025 1st Special Session, ch. 12) took effect: fees on large data centers, a sales-tax exemption for qualified sites, and a very-large-customer class to be set by the PUC by December 15, 2026.",
+   "source": "https://www.house.mn.gov/NewLaws/story/2025/5641"
+  },
+  {
+   "date": "2025-06",
+   "event": "PUC order set requirements for utilities serving very large loads and directed Xcel Energy to propose a large-load tariff (filed July 2025).",
+   "source": "https://pineislandmn.gov/vertical/sites/%7B52A5D060-3422-4069-8E86-A961C2752B7F%7D/uploads/MN_Data_Center_Regulation_Information_Sheet.pdf"
+  },
+  {
+   "date": "2026-04-14",
+   "event": "Xcel Energy filed its service agreement with Echo Zone (Google) for the Pine Island data center.",
+   "source": "https://mn.gov/puc/activities/v-l-e-c/data-centers/index.jsp"
+  },
+  {
+   "date": "2026-05-18",
+   "event": "PUC adopted further consumer protections for very large electricity customers.",
+   "source": "https://content.govdelivery.com/bulletins/gd/MNPUBUC-417d139"
+  }
+ ],
+ "large_load": {
+  "note": "Xcel Energy serves the Twin Cities and southeast Minnesota; Minnesota Power the northeast. Xcel's pipeline figure covers all its states.",
+  "points": [
+   {
+    "as_of": "2026-Q1",
+    "gw": 20,
+    "what": "Xcel Energy pipeline of potential hyperscale demand, all states",
+    "source": "https://www.spglobal.com/energy/en/news-research/latest-news/electric-power/060826-interview-xcel-energys-renewables-rich-footprint-is-primed-for-hyperscalers-ceo-says"
+   },
+   {
+    "as_of": "2026-Q1",
+    "gw": 2,
+    "what": "Xcel data centers contracted or under construction, all states",
+    "source": "https://finance.yahoo.com/sectors/energy/articles/xcel-energy-ceo-google-deal-090000377.html"
+   }
+  ]
+ }
+}
