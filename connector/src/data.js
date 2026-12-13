@@ -92,6 +92,7 @@ export function waterCodesAt(w, lon, lat) {
 export const getPrices = (region) => getJSON(`${region.path}/prices.json`);
 export const getDataCenters = (region) => getJSON(`${region.path}/datacenters.json`);
 export const getAquifers = (region) => getJSON(`${region.path}/aquifers.json`);
+export const getIxCosts = (region) => getJSON(`${region.path}/ixcosts.json`);
 
 // Point in polygon (rings: outer ring first, then holes), for the national aquifer map.
 function inRing(ring, x, y) {

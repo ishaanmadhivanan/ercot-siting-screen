@@ -353,6 +353,7 @@ def sources() -> list[Source]:
         Source("queue:ERCOT", "daily", q_ercot, ["tx"], "ERCOT GIS Report"),
         Source("eia860", "monthly", eia860_check, [st for st in ALL if st != "tx"], "EIA Form 860"),
         Source("eia861", "monthly", eia861_check, [st for st in ALL if st not in ("tx", "oh")], "EIA Form 861"),
+        Source("lbnl", "daily", lbnl_check, [st for st in ALL if st != "tx"], "Berkeley Lab queue and interconnection-cost files (hand-downloaded)"),
         Source("prices:iso", "monthly", prices_check, [st for st in ALL if st not in ("tx", "oh")], "Grid operators' hub and zone prices; EIA ICE index"),
     ]
     for st in ALL:
@@ -366,6 +367,16 @@ def sources() -> list[Source]:
         if (REPO / f"data/seed/{st}_data_center_campuses.csv").exists():
             out.append(Source(f"seed:{st}", "daily", seed_check(st), [st], "hand-compiled data-center list (data/seed)"))
     return out
+
+
+def lbnl_check():
+    """Berkeley Lab refuses automated downloads, so its files arrive by hand in the inputs bundle
+    (data/raw/queues/utility/). A new or changed file rebuilds every state but Texas."""
+    fs = sorted((RAW / "queues/utility").glob("*.xlsx"))
+    if not fs:
+        raise FileNotFoundError("no Berkeley Lab files in data/raw/queues/utility")
+    return {"digest": sha(b"".join(f.name.encode() + f.read_bytes() for f in fs)), "files": {},
+            "latest": ", ".join(f.name for f in fs if "Queue_Data" in f.name)}
 
 
 def seed_check(st):
@@ -598,6 +609,8 @@ def run(tier: str, only: set | None, force: set, dry: bool, workers: int) -> int
         for st in rebuild:
             before[st] = counts(st)
             snapshot(st, backup)
+        if "lbnl" in changed:                             # utility queues and interconnection costs for every state
+            sh([PY, REPO / "scripts/queues/build_lbnl.py"])
         if "prices:iso" in changed:                       # county price points for every state, from the new hourly files
             sh([PY, REPO / "scripts/prices/build_prices_states.py"])
         static_inputs(rebuild)

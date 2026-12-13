@@ -5,17 +5,17 @@
 import { setAssets, getMeta } from "./data.js";
 import { TOOLS } from "./tools.js";
 
-const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "4.7.0" };
+const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "4.8.0" };
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS = [
-  "Public siting data for all 50 states and DC: substations by voltage with interconnection-queue load (PJM, MISO, SPP, CAISO and NYISO queues; Texas also ERCOT and El Paso),",
+  "Public siting data for all 50 states and DC: substations by voltage with interconnection-queue load (live PJM, MISO, SPP, CAISO and NYISO queues; Texas also ERCOT and El Paso; utilities outside the markets and ISO-NE from Berkeley Lab's end-of-2025 dataset),",
   "gas transmission lines, power plants, which grid or utility balancing authority serves each county, airports, towns and ozone status.",
   "Parcel search (land parcels of 100+ acres with distances to gas lines, substations, roads, towns and airports, and floodplain share) exists in 24 states:",
   "Texas, Ohio, Indiana, Wisconsin, North Carolina, West Virginia, Mississippi, Arkansas, Florida, Montana, North Dakota, Utah, Colorado, Connecticut, Delaware, Hawaii, Iowa (2017 data),",
   "Massachusetts, Minnesota (counties that publish openly), Nebraska, New Jersey, Virginia, Vermont and Washington; elsewhere use site_report with a point.",
   "Wholesale power prices by county come from each grid operator's public prices (PJM zones, MISO and SPP hubs, NYISO zones, CAISO load areas; ICE indexes for ISO-NE and the West); utility areas outside organized markets have none.",
   "Data-center campuses, utility large-load figures and state policy timelines exist for Texas, Ohio, Virginia, Georgia, Arizona, Pennsylvania, Illinois, Indiana, North Carolina, South Carolina, Tennessee, Nevada, Nebraska, Iowa, Wisconsin, Minnesota, Oklahoma, Louisiana, Mississippi, Alabama, Kentucky, Missouri, Michigan, New York, Colorado, Utah, Oregon and Washington.",
-  "Texas also has pipe diameters, water and county scores; other states (not Alaska) have principal aquifers from USGS's 2003 national map. Call describe_data with a state for its sources and gaps.",
+  "Site reports and county profiles in most states outside Texas also give generator interconnection costs ($/kW) from Berkeley Lab's studies of PJM, MISO, SPP, NYISO, PacifiCorp, BPA and Duke. Texas also has pipe diameters, water and county scores; other states (not Alaska) have principal aquifers from USGS's 2003 national map. Call describe_data with a state for its sources and gaps.",
   "Pass state when a question names neither a point, a parcel ID nor a county unique to one state.",
   "It is a first screen, not due diligence: it cannot confirm grid capacity, gas supply, or whether land is for sale.",
   "Cite the data source and date from describe_data when giving numbers.",

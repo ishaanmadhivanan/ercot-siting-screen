@@ -303,6 +303,15 @@ def queues(key, towns) -> pd.DataFrame:
                              "mw": num(r.get("SP (MW)")), "fuel": fuel, "tech": tech,
                              "status": f"NYISO status {r.get('Project Status #')}" if pd.notna(r.get("Project Status #")) else "Active",
                              "phase": "Cluster" if "Cluster" in sheet else "Serial", "cod": ym(r.get("Proposed COD")), "as_of": as_of})
+    lb = qraw / "lbnl_active.csv"          # utilities outside the markets, and ISO-NE: Berkeley Lab snapshot (scripts/queues/build_lbnl.py)
+    if lb.exists():
+        d = pd.read_csv(lb, dtype=str).fillna("")
+        for r in d[d.state.eq(ABBR)].to_dict("records"):
+            fips = r["fips"] if r["fips"].startswith(CFG["fips"]) else key.get(ckey(r["county"]))
+            rows.append({"grid": r["grid"], "queue_id": r["queue_id"], "name": r["name"] or r["queue_id"], "poi": r["poi"],
+                         "fips": fips, "location_text": r["county"], "mw": num(r["mw"]), "fuel": fuel_of(r["type"]), "tech": r["type"],
+                         "status": r["status"].title() + " (end of 2025, Berkeley Lab)", "phase": r["phase"], "cod": r["cod"],
+                         "as_of": r["as_of"]})
     cols = ["grid", "queue_id", "name", "poi", "fips", "location_text", "mw", "fuel", "tech", "status", "phase", "cod", "as_of"]
     q = pd.DataFrame(rows, columns=cols)
     return q.drop_duplicates(["grid", "queue_id"], keep="last") if len(q) else q

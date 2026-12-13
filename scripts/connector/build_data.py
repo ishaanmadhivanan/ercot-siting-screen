@@ -139,7 +139,14 @@ FRESH = {
     "Power prices": (75, 31, ["prices:iso"]),
     "Data centers": (120, 0, []),
     "Aquifers": (1825, 0, []),
+    "Utility interconnection queues": (180, 0, []),
+    "Interconnection costs": (730, 0, []),
 }
+LIVE_QUEUES = {"PJM", "MISO", "SPP", "CAISO", "NYISO", "ERCOT"}
+LBNL_QUEUE_SRC = "Berkeley Lab \"Queued Up\" interconnection queue dataset, through 2025 (with Interconnection.fyi)"
+IXCOST_NOTE = ("Generator interconnection costs assigned in the grid operators' and utilities' own studies (Berkeley Lab), in real $/kW: "
+               "POI = equipment at the point of interconnection, network = wider grid upgrades. Withdrawn projects usually carry higher "
+               "estimates; a data center's load connection is studied differently, so treat these as a guide to how costly the local grid is to join.")
 MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 
 
@@ -202,7 +209,11 @@ def generic_region(am, counties, n, layout, n_text, fips_list, pcells, point_cel
     gnames = am.get("grid_names", {})
     grid_txt = ", ".join(f"{k} ({gnames.get(k, k)}) {v}" if k not in ("PJM", "MISO", "SPP") else f"{k} {v}"
                          for k, v in sorted(gcount.items(), key=lambda kv: -kv[1]))
-    qs = sorted((am.get("queue_as_of") or {}).keys())      # grid operators with at least one request in the state
+    qall = sorted((am.get("queue_as_of") or {}).keys())    # grid operators and utilities with at least one request in the state
+    qs = [g for g in qall if g in LIVE_QUEUES]
+    ql = [g for g in qall if g not in LIVE_QUEUES]          # Berkeley Lab snapshot: utilities outside the markets, ISO-NE
+    gap = (f"Utility queues ({', '.join(ql)}) come from Berkeley Lab's dataset as of the end of 2025, not a live feed."
+           if ql else QUEUE_GAPS.get(STATE, ""))
     n_flood = sum(1 for c in counties if c.get("flood_mapped"))
     return {
         "state": CFG["abbr"], "path": STATE, "name": name,
@@ -214,8 +225,8 @@ def generic_region(am, counties, n, layout, n_text, fips_list, pcells, point_cel
                  + "Gas pipelines come from EIA's national map without diameters" + (", so 20-inch-plus distances are blank. " if P else ". ")
                  + (f"Floodplain share is computed in the {n_flood} counties with a countywide FEMA digital map. " if P else
                     f"{n_flood} of {len(counties)} counties have a countywide FEMA digital flood map. ")
-                 + (f"Interconnection queue: {', '.join(qs)} requests in {name}. " if qs else "No interconnection queue data. ")
-                 + (QUEUE_GAPS.get(STATE, "") + " " if QUEUE_GAPS.get(STATE) else "")
+                 + (f"Interconnection queue: {', '.join(qall)} requests in {name}. " if qall else "No interconnection queue data. ")
+                 + (gap + " " if gap else "")
                  + (CFG.get("owner_note", "") + " " if CFG.get("owner_note") else "")
                  + "No water, power-price or data-center layers yet, and no county 0-100 scores."),
         "parcels": {"n": n, "min_acres": 100, "layout": layout, "owner_codes": OWNER_CODES,
@@ -236,9 +247,9 @@ def generic_region(am, counties, n, layout, n_text, fips_list, pcells, point_cel
                                                                    "MISO": "MISO interconnection queue (misoenergy.org giqueue API)",
                                                                    "SPP": "SPP active generation interconnection requests",
                                                                    "CAISO": "CAISO public queue report", "NYISO": "NYISO interconnection queue"}[g] for g in qs) or "none",
-             "as_of": "; ".join(f"{k} {v}" for k, v in sorted((am.get("queue_as_of") or {}).items())),
+             "as_of": "; ".join(f"{k} {v}" for k, v in sorted((am.get("queue_as_of") or {}).items()) if k in LIVE_QUEUES),
              "notes": ("Requests still in progress in " + name + ", matched to substations by name and voltage. " if qs else "")
-                      + QUEUE_GAPS.get(STATE, "")},
+                      + gap},
             {"layer": "Grid by county", "source": f"EIA-861 {am.get('eia861', 2025)} utility service territories and each utility's balancing authority; EIA-860 plant balancing authorities",
              "as_of": str(am.get("eia861", 2025)), "notes": "Main grid = balancing authority with the most operating plant capacity in the county, else the largest utility's. Every grid present is listed; split counties need a check with the local utility."},
             {"layer": "Power plants", "source": "EIA Form 860", "as_of": str(am.get("eia"))},
@@ -627,7 +638,22 @@ def main() -> None:
                                        "notes": "Principal (regional) aquifers only; no well yields, depth to water, water rights or permits."})
             region["note"] = region["note"].replace("No water layer and no county 0-100 scores.",
                                                     "Principal aquifers from USGS's 2003 national map; no water-plan layer and no county 0-100 scores.")
-    grids = sorted((am.get("queue_as_of") or {}).keys()) or (["PJM"] if STATE == "oh" else [])
+    lq = {k: v for k, v in (am.get("queue_as_of") or {}).items() if k not in LIVE_QUEUES}
+    if lq:                                                      # scripts/queues/build_lbnl.py: utilities and ISO-NE, end of 2025
+        region["datasets"].append({"layer": "Utility interconnection queues", "source": LBNL_QUEUE_SRC, "as_of": max(lq.values()),
+                                   "notes": f"Active and suspended requests at {', '.join(sorted(lq))}, status as of the end of 2025; "
+                                            "matched to substations by name and voltage. Berkeley Lab publishes once a year and its file "
+                                            "must be downloaded by hand, so this is not refreshed automatically."})
+    if (WEB / "ixcosts.json").exists():                         # scripts/queues/build_lbnl.py
+        ix = json.loads((WEB / "ixcosts.json").read_text())
+        sizes["ixcosts.json"] = dump(SOUT / "ixcosts.json", ix)
+        region["layers"]["ixcosts"] = True
+        src = ix["sources"]
+        region["datasets"].append({"layer": "Interconnection costs", "source": "Berkeley Lab generator interconnection cost studies: "
+                                   + "; ".join(f"{'non-ISO utilities (PacifiCorp, BPA, Duke)' if k == 'BA' else k} studies through {v['study_years_through']}"
+                                               for k, v in src.items()),
+                                   "as_of": min(v["study_years_through"] for v in src.values()) if src else None, "notes": IXCOST_NOTE})
+    grids = sorted(k for k in (am.get("queue_as_of") or {}) if k in LIVE_QUEUES) or (["PJM"] if STATE == "oh" else [])
     add_freshness(region.get("datasets", []), STATE, grids)
     bb = [min(s_["bbox"][0] for s_ in shapes), min(s_["bbox"][1] for s_ in shapes), max(s_["bbox"][2] for s_ in shapes), max(s_["bbox"][3] for s_ in shapes)]
     region["bbox"] = [r5(v) for v in bb]

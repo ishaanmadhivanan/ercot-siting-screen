@@ -33,6 +33,8 @@ PATTERNS = [
     "data/raw/prices/territories/*",
     # data-center layers (scripts/datacenters/: PeeringDB facilities and exchanges) and the USGS aquifer map (scripts/water/)
     "data/raw/datacenters/*", "data/raw/water_us/us_aquifers.*",
+    # Berkeley Lab queue and interconnection-cost workbooks (downloaded by hand) and what scripts/queues/build_lbnl.py makes of them
+    "data/raw/queues/utility/*.xlsx", "data/raw/queues/lbnl_active.csv",
     # every state's built layers, including parcels with their distances
     "data/processed/states/**/*",
 ]

@@ -2,7 +2,7 @@
 
 import {
   getMeta, getRegion, getTable, getCountyIndex, getCounty, getParcels, getParcelText,
-  getPointCell, getPipeCell, ringKeys, getJSON, getWater, waterCodesAt, getPrices, getDataCenters, getAquifers, aquiferAt,
+  getPointCell, getPipeCell, ringKeys, getJSON, getWater, waterCodesAt, getPrices, getDataCenters, getAquifers, getIxCosts, aquiferAt,
 } from "./data.js";
 import { milesBetween, milesToLine, pointInRing, round1 } from "./geo.js";
 
@@ -56,6 +56,29 @@ async function dataNotes(region, layers = null) {
     .filter((d) => !layers || layers.some((l) => d.layer.startsWith(l)))
     .map((d) => freshness(d, refresh)?.note).filter(Boolean);
 }
+// Berkeley Lab generator interconnection costs (scripts/queues/build_lbnl.py): county, transmission owner, nearby studies.
+const IX_NOTE = "Grid-upgrade costs assigned to generators in the grid operators' and utilities' interconnection studies (Berkeley Lab), real $/kW. POI = equipment at the connection point; network = wider grid upgrades. Withdrawn projects tend to have higher estimates. A data center's load connection is studied differently, so read these as how costly this part of the grid has been to join, not a quote.";
+function ixStats(s) {
+  return s ? { studies: s.n, median_total_per_kw: s.median_total, median_network_per_kw: s.median_network, median_poi_per_kw: s.median_poi,
+    completed_projects: s.n_completed, median_total_completed_per_kw: s.median_total_completed, study_years: s.study_years } : null;
+}
+function ixCostsAt(ix, fips, lat, lon) {
+  const near = (ix.points || []).map(([x, y, tot, net, mw, fuel, status, year, reg]) =>
+    ({ miles: round1(milesBetween(lat, lon, y, x)), total_per_kw: tot, network_per_kw: net, mw, fuel, status, study_year: year, utility: reg }))
+    .filter((p) => p.miles <= 25).sort((a, b) => a.miles - b.miles);
+  const owners = Object.entries(ix.by_owner || {}).sort((a, b) => b[1].n - a[1].n).slice(0, 6)
+    .map(([o, s]) => ({ transmission_owner: o, ...ixStats(s) }));
+  return {
+    county: ixStats((ix.by_county || {})[fips]),
+    state_by_region: Object.fromEntries(Object.entries(ix.by_region || {}).map(([r, s]) => [r, ixStats(s)])),
+    largest_transmission_owners: owners,
+    studies_within_25mi: near.length ? { count: near.length, median_total_per_kw: Math.round(median(near.map((p) => p.total_per_kw))), closest: near.slice(0, 5) } : null,
+    sources: Object.fromEntries(Object.entries(ix.sources || {}).map(([k, v]) => [k === "BA" ? "PacifiCorp, BPA, Duke" : k, `studies through ${v.study_years_through}, ${v.dollars} dollars`])),
+    note: IX_NOTE,
+  };
+}
+function median(a) { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
 // States other than Texas: USGS principal aquifers (national map, 2003).
 const AQ_NOTE = "USGS principal aquifers (National Atlas map, 1:2,500,000, 2003): the most recent free national aquifer map. Glacial sand-and-gravel aquifers, important across the northern states, are not on it. It shows which regional aquifer lies under a place, not well yields, depth to water, water rights or permits; check the state water agency and local wells.";
 function countyAquifers(aq, fips) {
@@ -589,6 +612,7 @@ async function siteReport(a) {
       county_principal_aquifers: countyAquifers(AQ, county.fips), note: AQ_NOTE + " The map is generalized (edges within about 1 km)." }
     : { note: `No water layer for ${region.state} yet.` };
   report.power_prices = has(region, "prices") ? countyPrices(await getPrices(region), county.fips, county) : { note: `No power prices for ${region.state} yet.` };
+  if (region.layers?.ixcosts === true) report.grid.interconnection_costs = ixCostsAt(await getIxCosts(region), county.fips, lat, lon);
   const DC = has(region, "datacenters") ? await getDataCenters(region) : { campuses: [], facilities: [] };
   const near50 = DC.campuses.map((x) => ({ ...x, miles: round1(milesBetween(lat, lon, x.lat, x.lon)) }))
     .filter((x) => x.miles <= 50).sort((p, q) => p.miles - q.miles);
@@ -717,6 +741,7 @@ async function countyProfile(a) {
       : has(region, "aquifers") ? { county_principal_aquifers: countyAquifers(await getAquifers(region), cty.fips), note: AQ_NOTE }
       : `No water layer for ${region.state} yet.`,
     power_prices: has(region, "prices") ? countyPrices(await getPrices(region), cty.fips, cty) : `No power prices for ${region.state} yet.`,
+    interconnection_costs: region.layers?.ixcosts === true ? (({ studies_within_25mi, ...r }) => r)(ixCostsAt(await getIxCosts(region), cty.fips, 0, 0)) : undefined,
     floodplain_mapped: cty.flood_mapped,
     data_notes: await dataNotes(region),
   };
@@ -767,7 +792,7 @@ async function queueProjects(a) {
   if (a.near) checkLatLon(a.near.lat, a.near.lon);
   let list = rows.filter((q) =>
     (!fips || q.fips === fips) &&
-    (!a.grid || q.grid === String(a.grid).toUpperCase()) &&
+    (!a.grid || String(q.grid).toUpperCase() === String(a.grid).toUpperCase()) &&
     (!fuel || String(q.fuel).toLowerCase().includes(fuel)) &&
     (a.min_mw == null || q.mw >= a.min_mw) &&
     (!sub || q.substation_id === sub) &&
@@ -922,13 +947,13 @@ export const TOOLS = [
     name: "queue_projects",
     title: "Interconnection queue projects",
     description:
-      "Search generation interconnection queues, decoded into one format: in Texas every grid (ERCOT, SPP, MISO, El Paso Electric); in the other states the PJM, MISO and SPP queues (utilities outside those markets, such as Duke in North Carolina, Florida's utilities, PacifiCorp and NorthWestern, are not included). Filter by state, grid, county, fuel, size, area, substation or name; totals by fuel and by grid.",
+      "Search generation interconnection queues, decoded into one format: in Texas every grid (ERCOT, SPP, MISO, El Paso Electric); in the other states the live PJM, MISO, SPP, CAISO and NYISO queues, plus utilities outside those markets and ISO-NE (Duke, Southern Company, TVA, FPL, PacifiCorp, APS, NV Energy, BPA, Xcel Colorado and about 30 more) from Berkeley Lab's dataset as of the end of 2025, which is not live. Filter by state, grid, county, fuel, size, area, substation or name; totals by fuel and by grid.",
     inputSchema: {
       type: "object",
       properties: {
         state: STATE_PROP,
         county: { type: "string" },
-        grid: { type: "string", description: "PJM, MISO, SPP, ERCOT or a balancing-authority code." },
+        grid: { type: "string", description: "PJM, MISO, SPP, CAISO, NYISO, ERCOT, ISO-NE, or a utility as named in the results (e.g. Duke, SOCO, TVA, FPL, PacifiCorp, APS, NVE, BPA, PSCo)." },
         fuel: { type: "string", description: "Gas, Solar, Wind, Battery, ..." },
         min_mw: { type: "number" },
         near: NEAR,
