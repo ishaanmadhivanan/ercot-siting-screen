@@ -79,6 +79,11 @@ jobs:
           gh release download refresh-inputs --pattern refresh-inputs.tar.gz --dir /mnt/refresh
           tar xzf /mnt/refresh/refresh-inputs.tar.gz
           rm /mnt/refresh/refresh-inputs.tar.gz
+          # files added by hand (e.g. Berkeley Lab workbooks): upload refresh-inputs-extra.tar.gz to the same release;
+          # it is unpacked on top, folded into the main bundle when that is saved, then removed
+          if gh release download refresh-inputs --pattern refresh-inputs-extra.tar.gz --dir /mnt/refresh 2>/dev/null; then
+            tar xzf /mnt/refresh/refresh-inputs-extra.tar.gz && echo "extra=1" >> "$GITHUB_ENV"
+          fi
           chmod -R u+w data    # the bundle was made on Windows and some files come out read-only
 
       - name: Refresh
@@ -115,6 +120,7 @@ jobs:
         run: |
           python scripts/refresh/inputs.py pack /mnt/refresh/refresh-inputs.tar.gz
           gh release upload refresh-inputs /mnt/refresh/refresh-inputs.tar.gz --clobber
+          if [ "${extra:-}" = "1" ]; then gh release delete-asset refresh-inputs refresh-inputs-extra.tar.gz -y; fi
 
       - name: Deploy the connector
         if: steps.commit.outputs.connector != '' && (github.event_name == 'schedule' || inputs.deploy)
