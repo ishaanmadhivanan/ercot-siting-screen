@@ -1,13 +1,19 @@
 {
  "tier": "daily",
- "date": "2026-12-14T02:30:14+00:00",
+ "date": "2026-12-15T08:41:34+00:00",
  "changed_sources": [
+  "queue:CAISO",
+  "queue:MISO",
+  "queue:NYISO",
+  "queue:PJM",
   "queue:SPP"
  ],
  "rebuilt": [
   "tx",
-  "wy",
-  "co"
+  "oh",
+  "va",
+  "ok",
+  "ne"
  ],
  "failed": {
   "ct": [
@@ -17,9 +23,7 @@
    "build failed: h_queue\n    a, conf = find(p[\"names\"][0], r.fips, p[\"kv\"])\n              ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/ercot-siting-screen/ercot-siting-screen/scripts/web/build_layers.py\", line 149, in find\n    cx, cy = centroids[fips]\n             ~~~~~~~~~^^^^^^\nKeyError: '46113'\n"
   ]
  },
- "errors": {
-  "queue:NYISO": "ValueError: not an Excel file (0 bytes starting b''); the site may be refusing automated downloads"
- },
- "connector_files": 11233,
+ "errors": {},
+ "connector_files": 11234,
  "changed": true
 }
