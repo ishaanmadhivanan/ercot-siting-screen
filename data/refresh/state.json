@@ -3,38 +3,31 @@
   "changed_sources": [
    "queue:CAISO",
    "queue:MISO",
-   "queue:PJM",
-   "queue:SPP"
+   "queue:PJM"
   ],
-  "date": "2026-12-16T05:02:31+00:00",
+  "date": "2026-12-16T20:18:24+00:00",
   "failed": [
    "ct",
    "sd"
   ],
   "rebuilt": [
    "tx",
-   "il",
-   "mi",
-   "la",
-   "in",
-   "oh",
-   "ky",
-   "ar",
-   "ia",
-   "ok",
-   "va",
    "mn",
-   "nm",
-   "mo"
+   "ar",
+   "il",
+   "oh",
+   "va",
+   "ca",
+   "in"
   ],
   "tier": "daily"
  },
  "qdigest": {
   "ak": "e3b0c44298fc1c14",
   "al": "891244f2bc316d27",
-  "ar": "7944531c0bf4ffc7",
+  "ar": "12b794e5402bd1d7",
   "az": "d616da4653615f01",
-  "ca": "490f3de4c00e8e50",
+  "ca": "0cc0a0b41a6c35d9",
   "co": "bb26585230103af3",
   "ct": "e3b0c44298fc1c14",
   "dc": "e3b0c44298fc1c14",
@@ -44,8 +37,8 @@
   "hi": "e3b0c44298fc1c14",
   "ia": "e4ff8dda3281e06f",
   "id": "c1877638d5904512",
-  "il": "00f65dd207e03482",
-  "in": "45af590d6b5d2fea",
+  "il": "e978ab574540f2a7",
+  "in": "b2f4803ccdbe17e9",
   "ks": "2a2125d02da28773",
   "ky": "0150fed7782283d0",
   "la": "888d2de8007675c4",
@@ -53,7 +46,7 @@
   "md": "b8e146efd923aee6",
   "me": "5b005cd36e11bf48",
   "mi": "8d1b7e476b13be3a",
-  "mn": "0783d00e608522d0",
+  "mn": "064576e00c14dac8",
   "mo": "23ca7aa677221d02",
   "ms": "aaf8a7e6d6754e5c",
   "mt": "5f3bf5660c8de986",
@@ -73,7 +66,7 @@
   "sd": "627febf1fba6a8a2",
   "tn": "3265782681e8a3ce",
   "ut": "431dcd942e68bd0a",
-  "va": "bedb7d8cfb5ebd3d",
+  "va": "b9f6969650791d7c",
   "vt": "0834d37360b2f2e6",
   "wa": "c011edfc72d92a50",
   "wi": "0f5efde2a169221e",
@@ -85,6 +78,29 @@
   "sd"
  ],
  "runs": [
+  {
+   "changed_sources": [
+    "queue:CAISO",
+    "queue:MISO",
+    "queue:PJM"
+   ],
+   "date": "2026-12-16T20:18:24+00:00",
+   "failed": [
+    "ct",
+    "sd"
+   ],
+   "rebuilt": [
+    "tx",
+    "mn",
+    "ar",
+    "il",
+    "oh",
+    "va",
+    "ca",
+    "in"
+   ],
+   "tier": "daily"
+  },
   {
    "changed_sources": [
     "queue:CAISO",
@@ -321,7 +337,7 @@
   "queue:CAISO": {
    "changed": "2026-12-16",
    "checked": "2026-12-16",
-   "digest": "8ed954e9641d8318",
+   "digest": "546c2be7a8ef4db4",
    "label": "CAISO public queue report",
    "latest": "2026-12-16",
    "status": "ok"
@@ -337,7 +353,7 @@
   "queue:MISO": {
    "changed": "2026-12-16",
    "checked": "2026-12-16",
-   "digest": "250e9944878b6475",
+   "digest": "731530ef3ad0bba7",
    "label": "MISO interconnection queue",
    "latest": "2026-12-16",
    "status": "ok"
@@ -355,7 +371,7 @@
   "queue:PJM": {
    "changed": "2026-12-16",
    "checked": "2026-12-16",
-   "digest": "65c75f6ead9a4f86",
+   "digest": "2a1312574a66427b",
    "label": "PJM planning queues",
    "latest": "2026-12-16",
    "status": "ok"
