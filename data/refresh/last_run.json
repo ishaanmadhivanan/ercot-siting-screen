@@ -1,20 +1,18 @@
 {
  "tier": "daily",
- "date": "2026-12-16T20:18:24+00:00",
+ "date": "2026-12-17T17:13:46+00:00",
  "changed_sources": [
   "queue:CAISO",
   "queue:MISO",
-  "queue:PJM"
+  "queue:PJM",
+  "queue:SPP"
  ],
  "rebuilt": [
   "tx",
-  "mn",
-  "ar",
-  "il",
-  "oh",
-  "va",
-  "ca",
-  "in"
+  "nm",
+  "in",
+  "mi",
+  "oh"
  ],
  "failed": {
   "ct": [
