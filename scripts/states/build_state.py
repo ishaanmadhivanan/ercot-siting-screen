@@ -226,6 +226,13 @@ def ym(v) -> str:
     return "" if pd.isna(d) else d.strftime("%Y-%m")
 
 
+# Retired county codes -> current ones. Connecticut replaced its 8 counties with 9 planning regions in 2022; each old
+# county maps to the region holding its center (approximate: several counties straddle regions). Shannon County SD
+# became Oglala Lakota County (46102) in 2015.
+RETIRED_FIPS = {"09001": "09190", "09003": "09110", "09005": "09160", "09007": "09130", "09009": "09170",
+                "09011": "09180", "09013": "09110", "09015": "09150", "46113": "46102"}
+
+
 def queues(key, towns) -> pd.DataFrame:
     rows = []
     qraw = REPO / "data/raw/queues"
@@ -306,8 +313,10 @@ def queues(key, towns) -> pd.DataFrame:
     lb = qraw / "lbnl_active.csv"          # utilities outside the markets, and ISO-NE: Berkeley Lab snapshot (scripts/queues/build_lbnl.py)
     if lb.exists():
         d = pd.read_csv(lb, dtype=str).fillna("")
+        valid = set(key.values())          # Berkeley Lab keeps retired codes (Connecticut's old counties, Shannon County SD)
         for r in d[d.state.eq(ABBR)].to_dict("records"):
-            fips = r["fips"] if r["fips"].startswith(CFG["fips"]) else key.get(ckey(r["county"]))
+            f0 = RETIRED_FIPS.get(r["fips"], r["fips"])
+            fips = f0 if f0 in valid else key.get(ckey(r["county"]))
             rows.append({"grid": r["grid"], "queue_id": r["queue_id"], "name": r["name"] or r["queue_id"], "poi": r["poi"],
                          "fips": fips, "location_text": r["county"], "mw": num(r["mw"]), "fuel": fuel_of(r["type"]), "tech": r["type"],
                          "status": r["status"].title() + " (end of 2025, Berkeley Lab)", "phase": r["phase"], "cod": r["cod"],
