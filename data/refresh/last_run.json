@@ -1,31 +1,31 @@
 {
  "tier": "daily",
- "date": "2026-12-18T16:47:22+00:00",
+ "date": "2026-12-19T15:55:30+00:00",
  "changed_sources": [
   "queue:CAISO",
   "queue:MISO",
-  "queue:PJM",
-  "queue:SPP"
+  "queue:PJM"
  ],
  "rebuilt": [
   "tx",
   "ia",
-  "mi",
-  "la",
+  "in",
   "oh",
-  "mo",
   "il",
-  "ms",
+  "wi",
+  "mi",
+  "va",
+  "la",
   "ar",
-  "ok",
-  "in"
+  "mn",
+  "ms"
  ],
  "failed": {
-  "sd": [
-   "build failed: h_queue\n    a, conf = find(p[\"names\"][0], r.fips, p[\"kv\"])\n              ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/ercot-siting-screen/ercot-siting-screen/scripts/web/build_layers.py\", line 149, in find\n    cx, cy = centroids[fips]\n             ~~~~~~~~~^^^^^^\nKeyError: '46113'\n"
-  ],
   "ct": [
    "build failed: h_queue\n    a, conf = find(p[\"names\"][0], r.fips, p[\"kv\"])\n              ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/ercot-siting-screen/ercot-siting-screen/scripts/web/build_layers.py\", line 149, in find\n    cx, cy = centroids[fips]\n             ~~~~~~~~~^^^^^^\nKeyError: '09009'\n"
+  ],
+  "sd": [
+   "build failed: h_queue\n    a, conf = find(p[\"names\"][0], r.fips, p[\"kv\"])\n              ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/ercot-siting-screen/ercot-siting-screen/scripts/web/build_layers.py\", line 149, in find\n    cx, cy = centroids[fips]\n             ~~~~~~~~~^^^^^^\nKeyError: '46113'\n"
   ]
  },
  "errors": {
