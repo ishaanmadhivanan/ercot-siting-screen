@@ -4,6 +4,7 @@
 
 import { setAssets, getMeta } from "./data.js";
 import { TOOLS } from "./tools.js";
+import { RELEASE_SHA } from "./release.js";
 
 const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "5.0.0-pilot" };
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -104,7 +105,7 @@ export default {
 
     if (url.pathname === "/health") {
       const meta = await getMeta();
-      return json({ ok: true, built: meta.built, regions: meta.regions.map((r) => r.state) });
+      return json({ ok: true, release: RELEASE_SHA, built: meta.built, regions: meta.regions.map((r) => r.state) });
     }
     return env.ASSETS.fetch(request);
   },

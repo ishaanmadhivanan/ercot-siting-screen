@@ -129,6 +129,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::No CLOUDFLARE_API_TOKEN secret: data committed but not deployed."; exit 0; fi
+          node scripts/stamp_release.mjs "$(git rev-parse HEAD)"
           cd connector && npm ci --no-audit --no-fund && npx wrangler deploy
 
       - name: Publish the website

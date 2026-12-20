@@ -153,6 +153,23 @@ fields.forEach(([k,,title,u,v,a,min],i)=>{
   $("criteria").insertAdjacentHTML("beforeend",'<div class="criterion"><label for="'+k+'">'+title+'<small>'+label+'</small></label>'+numInput(k,title+" "+label,v,min,max)+'</div>');
   $("tests").insertAdjacentHTML("beforeend",'<div class="tr"><div class="condition">'+title+'<small id="current_'+k+'"></small></div>'+numInput("try_"+k,"Try "+title+" "+u,a,min,max)+'<div class="delta"><strong id="plus_'+k+'" class="positive"></strong><div class="track"><i id="bar_'+k+'"></i></div></div><span class="testTotal" id="total_'+k+'"></span><button type="button" aria-label="Apply '+title+' scenario" class="btn" data-apply="'+k+'">Apply</button></div>');
 });
+// Accept only known fields and valid numeric values from the entry page.
+const params=new URLSearchParams(location.search);
+const requestedCounty=params.get("county");
+if(requestedCounty && counties.includes(requestedCounty)) $("county").value=requestedCounty;
+fields.forEach(([key],i)=>{
+  if(!params.has(key))return;
+  const raw=params.get(key), value=Number(raw), input=$(key);
+  if(raw!=="" && Number.isFinite(value)){
+    const previousValue=input.value;
+    input.value=value;
+    if(!input.validity.valid)input.value=previousValue;
+    else {
+      const alternative=$("try_"+key);
+      if(i===0 ? alternative.valueAsNumber>value : alternative.valueAsNumber<value)alternative.value=value;
+    }
+  }
+});
 function setError(s) {
   $("error").textContent=s;
   $("error").hidden=!s;
