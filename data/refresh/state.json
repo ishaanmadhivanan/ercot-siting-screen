@@ -1,16 +1,11 @@
 {
  "last_run": {
-  "changed_sources": [
-   "queue:CAISO",
-   "queue:MISO"
-  ],
-  "date": "2026-12-20T16:10:17+00:00",
-  "failed": [
-   "ct",
-   "sd"
-  ],
+  "changed_sources": [],
+  "date": "2026-12-20T19:29:46+00:00",
+  "failed": [],
   "rebuilt": [
-   "tx"
+   "sd",
+   "ct"
   ],
   "tier": "daily"
  },
@@ -21,7 +16,7 @@
   "az": "d616da4653615f01",
   "ca": "0cc0a0b41a6c35d9",
   "co": "bb26585230103af3",
-  "ct": "e3b0c44298fc1c14",
+  "ct": "219f58769ae90bd3",
   "dc": "e3b0c44298fc1c14",
   "de": "446b300f55f6b3e1",
   "fl": "61264dda46dbf39c",
@@ -55,7 +50,7 @@
   "pa": "9d1a9a87fae86915",
   "ri": "8f54661fa5d9c14f",
   "sc": "a9765b9f56889d35",
-  "sd": "627febf1fba6a8a2",
+  "sd": "6032e25fda14cc7a",
   "tn": "3265782681e8a3ce",
   "ut": "431dcd942e68bd0a",
   "va": "4f4bac8ecb7aad48",
@@ -65,11 +60,18 @@
   "wv": "ac75955013ff0f4c",
   "wy": "bb10631652b5f1e7"
  },
- "retry": [
-  "ct",
-  "sd"
- ],
+ "retry": [],
  "runs": [
+  {
+   "changed_sources": [],
+   "date": "2026-12-20T19:29:46+00:00",
+   "failed": [],
+   "rebuilt": [
+    "sd",
+    "ct"
+   ],
+   "tier": "daily"
+  },
   {
    "changed_sources": [
     "queue:CAISO",
@@ -444,10 +446,11 @@
    "changed": "2026-12-15",
    "checked": "2026-12-20",
    "digest": "44456b79810e9ab8",
-   "error_at": "2026-12-19",
+   "error": "ValueError: not an Excel file (0 bytes starting b''); the site may be refusing automated downloads",
+   "error_at": "2026-12-20",
    "label": "NYISO interconnection queue",
    "latest": "2026-12-20",
-   "status": "ok"
+   "status": "error"
   },
   "queue:PJM": {
    "changed": "2026-12-19",
