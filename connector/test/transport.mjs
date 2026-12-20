@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import worker from '../src/index.js';
+import {analyze,frontier} from '../src/screen.js';
+const send=body=>worker.fetch(new Request('https://example.test/mcp',{method:'POST',body:JSON.stringify(body)}),{});
+const rpc=(method,params={})=>({jsonrpc:'2.0',id:1,method,params});
+assert.equal((await (await send(rpc('initialize',{protocolVersion:'2025-06-18'}))).json()).result.protocolVersion,'2025-06-18');
+assert.ok((await (await send(rpc('tools/list'))).json()).result.tools.length>10);
+assert.equal((await send({jsonrpc:'2.0',method:'notifications/initialized'})).status,202);
+assert.equal((await (await send(rpc('ping',null))).json()).error.code,-32602);
+assert.equal((await send([])).status,400);
+assert.equal((await (await send(rpc('missing'))).json()).error.code,-32601);
+const sites=[{id:'a',substation_mi:1},{id:'b',substation_mi:1,substation_kv:138}];
+assert.deepEqual(analyze(sites,{max_miles_to_substation:2}).counts,{pass:1,unknown:1,fail:0});
+assert.deepEqual(frontier(sites.map(s=>({...s,acres:100})),['acres','substation_mi']).unresolved,['a']);
+console.log('Transport and voltage evidence checks passed.');

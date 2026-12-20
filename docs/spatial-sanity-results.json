@@ -1,0 +1,20 @@
+{
+  "method": "Point-to-point haversine against local web substation GeoJSON; compares with stored parcel-edge distances. Tolerance 0.2 mi + 3% of point distance.",
+  "results": [
+    {
+      "kv": 138,
+      "mapped_points": 4011,
+      "checked": 365,
+      "violations": 0,
+      "examples": []
+    },
+    {
+      "kv": 345,
+      "mapped_points": 574,
+      "checked": 365,
+      "violations": 0,
+      "examples": []
+    }
+  ],
+  "limits": "Both layers derive from the same project. This is an internal consistency check, with voltage and geometry interpretation limitations."
+}

@@ -5,9 +5,11 @@
 import { setAssets, getMeta } from "./data.js";
 import { TOOLS } from "./tools.js";
 
-const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "4.8.0" };
+const SERVER = { name: "ercot-siting", title: "ERCOT siting map", version: "5.0.0-pilot" };
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS = [
+  "For TX projects, review extract_requirements clauses before screen_project. Call analyze_constraints and relax_constraints for sensitivity. Compare supplied records with compare_sites or pareto_sites. Use verify_site_claims only with redacted excerpts and explicit scope. Report gaps, source dates and the thresholds that alter eligibility. Never infer contiguous area or power availability from gross area or proximity.",
+  "Use site_history for curated evidence. For watch_site, save the returned baseline on the client and supply it to site_changes. No server subscription is created.",
   "Public siting data for all 50 states and DC: substations by voltage with interconnection-queue load (live PJM, MISO, SPP, CAISO and NYISO queues; Texas also ERCOT and El Paso; utilities outside the markets and ISO-NE from Berkeley Lab's end-of-2025 dataset),",
   "gas transmission lines, power plants, which grid or utility balancing authority serves each county, airports, towns and ozone status.",
   "Parcel search (land parcels of 100+ acres with distances to gas lines, substations, roads, towns and airports, and floodplain share) exists in 24 states:",
@@ -40,8 +42,10 @@ const fail = (id, code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { 
 
 async function handle(msg) {
   const { id, method, params = {} } = msg || {};
-  if (!method || msg.jsonrpc !== "2.0") return fail(id, -32600, "Invalid request");
+  if (typeof method !== "string" || msg.jsonrpc !== "2.0") return fail(id, -32600, "Invalid request");
   const isNotification = id === undefined;
+  if (isNotification) return null;
+  if (params === null || typeof params !== "object" || Array.isArray(params)) return fail(id, -32602, "Invalid params");
 
   switch (method) {
     case "initialize": {
@@ -90,6 +94,7 @@ export default {
         return json(fail(null, -32700, "Parse error"), 400);
       }
       if (Array.isArray(body)) {
+        if (!body.length) return json(fail(null, -32600, "Invalid request"), 400);
         const out = (await Promise.all(body.map(handle))).filter(Boolean);
         return out.length ? json(out) : new Response(null, { status: 202, headers: CORS });
       }

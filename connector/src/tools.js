@@ -182,6 +182,8 @@ function appraisalSearch(countyName, office = "County Appraisal District") {
 // Which state a request is about: the state argument, else the parcel ID's FIPS prefix,
 // else whichever state contains the point, else the county name; Texas by default.
 async function pickRegion(a) {
+  if (a.near) checkLatLon(a.near.lat, a.near.lon);
+  if (a.lat != null || a.lon != null) checkLatLon(a.lat, a.lon);
   if (a.state) return getRegion(a.state);
   const meta = await getMeta();
   const lites = meta.regions;
@@ -239,7 +241,7 @@ async function pointsNear(region, lat, lon, ring) {
 }
 
 function checkLatLon(lat, lon) {
-  if (typeof lat !== "number" || typeof lon !== "number" || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
     throw new Error("Give lat and lon as decimal degrees, for example lat 31.42, lon -103.49.");
 }
 
@@ -349,6 +351,21 @@ function needParcels(region) {
 }
 
 async function findParcels(a) {
+  for (const key of ["min_acres","max_acres","max_miles_to_large_gas_pipeline","max_miles_to_gas_pipeline",
+    "max_miles_to_substation","max_miles_to_road","min_miles_from_town","max_miles_to_town",
+    "min_miles_from_public_airport","max_floodplain_pct"]) {
+    if (a[key] != null && (!Number.isFinite(a[key]) || a[key] < 0 || (key === "max_floodplain_pct" && a[key] > 100)))
+      throw new Error("Invalid nonnegative threshold: " + key);
+  }
+  if (a.min_acres != null && a.max_acres != null && a.min_acres > a.max_acres)
+    throw new Error("min_acres exceeds max_acres.");
+  if (a.bbox != null && (!Array.isArray(a.bbox) || a.bbox.length !== 4 || !a.bbox.every(Number.isFinite) ||
+      a.bbox[0] < -180 || a.bbox[2] > 180 || a.bbox[1] < -90 || a.bbox[3] > 90 ||
+      a.bbox[0] > a.bbox[2] || a.bbox[1] > a.bbox[3])) throw new Error("Invalid bbox.");
+  if (a.near?.radius_mi != null && (!Number.isFinite(a.near.radius_mi) || a.near.radius_mi < 0))
+    throw new Error("Invalid radius_mi.");
+  if (a.limit != null && (!Number.isInteger(a.limit) || a.limit < 1 || a.limit > 50))
+    throw new Error("limit must be an integer from 1 to 50.");
   const region = await pickRegion(a);
   needParcels(region);
   const P = await getParcels(region);
@@ -417,7 +434,7 @@ async function findParcels(a) {
   const lat_e5 = c.lat_e5, lon_e5 = c.lon_e5, acres = c.acres, cty = c.county, ot = c.owner_type, fl = c.flood_pct;
   const dp20 = c.dp20, dpa = c.dpa, drd = c.drd, dpl = c.dpl, dair = c.dair;
   const hits = new Int32Array(P.n);
-  let nh = 0, totalAcres = 0;
+  let nh = 0, totalAcres = 0, floodUnknownExcluded = 0;
   const countyCount = new Uint32Array(region.county_fips.length);
   const ownerCount = new Uint32Array(region.parcels.owner_codes.length);
   const nearLat = near ? near.lat * 1e5 : 0, nearLon = near ? near.lon * 1e5 : 0;
@@ -430,10 +447,11 @@ async function findParcels(a) {
     if (mxPipe != null && (dpa[i] === M || dpa[i] > mxPipe)) continue;
     if (mxSub != null && (subCol[i] === M || subCol[i] > mxSub)) continue;
     if (mxRoad != null && (drd[i] === M || drd[i] > mxRoad)) continue;
-    if (mnTown != null && dpl[i] !== M && dpl[i] < mnTown) continue;
+    if (mnTown != null && (dpl[i] === M || dpl[i] < mnTown)) continue;
     if (mxTown != null && (dpl[i] === M || dpl[i] > mxTown)) continue;
-    if (mnAir != null && dair[i] !== M && dair[i] < mnAir) continue;
-    if (mxFlood != null && fl[i] !== 255 && fl[i] > mxFlood) continue;
+    if (mnAir != null && (dair[i] === M || dair[i] < mnAir)) continue;
+    if (mxFlood != null && fl[i] === 255) { floodUnknownExcluded++; continue; }
+    if (mxFlood != null && fl[i] > mxFlood) continue;
     if (owners && !owners.has(ot[i])) continue;
     if (aqMaj && !aqMaj.has(amj[i]) && !aqMin.has(amn[i])) continue;
     if (wantMajor != null && (amj[i] > 0) !== wantMajor) continue;
@@ -473,6 +491,7 @@ async function findParcels(a) {
   return {
     matched_parcels: nh,
     matched_acres: totalAcres,
+    flood_unknown_excluded: mxFlood == null ? undefined : floodUnknownExcluded,
     sorted_by: sort,
     showing: results.length,
     substation_voltage_used: `${kv} kV and up`,
@@ -801,7 +820,8 @@ async function queueProjects(a) {
     (!a.name || `${q.name} ${q.poi_text}`.toLowerCase().includes(String(a.name).toLowerCase())));
   if (a.near) {
     const r = a.near.radius_mi ?? 25;
-    list = list.map((q) => ({ ...q, miles: milesBetween(a.near.lat, a.near.lon, q.lat, q.lon) })).filter((q) => q.miles <= r);
+    list = list.filter((q) => Number.isFinite(q.lat) && Number.isFinite(q.lon))
+      .map((q) => ({ ...q, miles: milesBetween(a.near.lat, a.near.lon, q.lat, q.lon) })).filter((q) => q.miles <= r);
     list.sort((x, y) => x.miles - y.miles);
   } else list.sort((x, y) => (y.mw || 0) - (x.mw || 0));
   const totalMw = list.reduce((s, q) => s + (q.mw || 0), 0);
@@ -812,7 +832,9 @@ async function queueProjects(a) {
     byGrid[q.grid] = Math.round(((byGrid[q.grid] || 0) + (q.mw || 0)) * 10) / 10;
   }
   const meta = await getMeta();
-  const qds = meta.regions.find((r) => r.state === region.state)?.datasets.find((d) => d.layer === "Interconnection queue");
+  const datasets = meta.regions.find((r) => r.state === region.state)?.datasets || [];
+  const sources = datasets.filter((d) => ["Interconnection queue", "Utility interconnection queues"].includes(d.layer) && d.source !== "none");
+  const unresolved = rows.filter((q) => q.match === "state_only").length;
   return {
     matched_projects: list.length,
     total_mw: Math.round(totalMw * 10) / 10,
@@ -821,14 +843,17 @@ async function queueProjects(a) {
     projects: list.slice(0, Math.min(a.limit ?? 15, 50)).map((q) => ({
       queue_id: q.inr, grid: q.grid, name: q.name, fuel: q.fuel, technology: q.tech, mw: q.mw, expected_online: q.cod,
       status: q.status, phase: q.phase, county: q.county,
+      ...(q.match === "state_only" ? { source_county: q.source_county, source_fips: q.source_fips } : {}),
       connection_point: q.poi_text, kv: q.kv, location_confidence: q.match, substation_id: q.substation_id,
       miles: q.miles != null ? round1(q.miles) : undefined,
     })),
     notes: [
-      `Sources: ${qds?.source || "grid operators' interconnection queues"} (as of ${qds?.as_of || "see describe_data"}). Most queued projects are never built.`,
+      ...sources.map((d) => `Source: ${d.source} (as of ${d.as_of || "see describe_data"}).`),
+      ...(unresolved ? [`${unresolved} requests in this state lack a current county match. Source labels are historical or unresolved. County and distance filters exclude these requests.`] : []),
+      "Most queued projects are never built.",
       "MISO hides the location of its newest requests until later, so some MISO projects are missing.",
       "location_confidence 'none' means the connection point could not be placed; those projects sit at the county center.",
-      ...await dataNotes(region, ["Interconnection queue"]),
+      ...await dataNotes(region, ["Interconnection queue", "Utility interconnection queues"]),
     ],
   };
 }
@@ -875,7 +900,7 @@ export const TOOLS = [
         min_miles_from_town: { type: "number" },
         max_miles_to_town: { type: "number" },
         min_miles_from_public_airport: { type: "number" },
-        max_floodplain_pct: { type: "number", description: "Largest share of the parcel in FEMA's 1% floodplain (0 = none). Parcels in counties without a FEMA map are kept." },
+        max_floodplain_pct: { type: "number", description: "Largest share of the parcel in FEMA's 1% floodplain (0 = none). Parcels without mapped data are excluded when this filter is set." },
         owner_types: { type: "array", items: { type: "string", enum: ["government", "company", "trust_or_estate", "individual", "not_listed"] } },
         sort_by: { type: "string", enum: ["acres_desc", "acres_asc", "nearest_large_gas_pipeline", "nearest_substation", "distance_from_point"] },
         limit: { type: "integer", default: 10, maximum: 50 },
@@ -1069,3 +1094,9 @@ async function powerPrices(a) {
       "West Texas (Waha) and Houston Ship Channel gas prices are sold by price reporters and are not included; Waha has often traded well below Henry Hub."],
   };
 }
+
+import { projectTools } from './project.js';
+TOOLS.push(...projectTools(dataNotes));
+import { CLAIM_TOOLS } from './claims.js';
+import { HISTORY_TOOLS } from './history.js';
+TOOLS.push(...CLAIM_TOOLS, ...HISTORY_TOOLS);

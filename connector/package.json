@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node test/run.mjs"
+    "test": "cd .. && node --test connector/test/transport.mjs connector/test/parcels.mjs connector/test/screen.mjs connector/test/claims.mjs connector/test/history.mjs connector/test/decision.mjs",
+    "test:http": "node test/run.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

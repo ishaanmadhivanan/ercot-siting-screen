@@ -1,0 +1,362 @@
+{
+  "asOf": "2026-12-18",
+  "labels": {
+    "pass": "The supplied facts establish this clause alone.",
+    "fail": "The supplied facts contradict this clause.",
+    "unknown": "A fact needed to decide this clause is missing or ambiguous."
+  },
+  "sources": [
+    {
+      "id": "GRE",
+      "title": "Great River Energy • Data center site assessment minimums",
+      "geography": "Minnesota • GRE program",
+      "sourceUrl": "https://econdev.greatriverenergy.com/media/userfiles/files/gre/data-center/minimum-requirements.pdf",
+      "section": "p. 1, Electric Power Infrastructure",
+      "clause": "The power screen accepts either an existing line rated at least 100 kV within 2 miles, or two distinct substations within 3 miles each with at least 10 MW potentially available to this site.",
+      "limitation": "Only this program’s electrical screen is tested. Passing the line branch provides no evidence of service. Land, wetland, survey and fiber criteria require separate checks.",
+      "cases": [
+        {
+          "id": "GRE-1",
+          "brief": "An existing 100 kV line is exactly 2 miles away. Substation capacities are unavailable.",
+          "expected": "pass",
+          "reason": "The inclusive line alternative is enough for this clause."
+        },
+        {
+          "id": "GRE-2",
+          "brief": "All qualifying lines are over 2 miles away. Two substations are each 2 miles away. The first has 15 MW available to the site. Capacity at the other is unknown.",
+          "expected": "unknown",
+          "reason": "Verify the second station’s available MW. Distance and equipment ratings cannot answer it."
+        },
+        {
+          "id": "GRE-3",
+          "brief": "No line meets the voltage and distance tests. The only two nearby stations each have 10 MW available to this site, at 2.9 and 3.0 miles.",
+          "expected": "pass",
+          "reason": "Each separate station meets both thresholds."
+        },
+        {
+          "id": "GRE-4",
+          "brief": "The only nearby line is 69 kV. The only two stations within range have 19 MW and 9 MW respectively available to the site.",
+          "expected": "fail",
+          "reason": "The voltage branch fails and pooling substation capacity is invalid."
+        }
+      ]
+    },
+    {
+      "id": "DAL",
+      "title": "Dalhart Economic Development • Site selector intake",
+      "geography": "Dalhart, Texas",
+      "sourceUrl": "https://www.dalharttx.gov/DocumentCenter/View/857/Annual-Dalhart-Economic-Development-Site-Selector-Specific",
+      "section": "p. 2, Utilities + Transportation and Project phases",
+      "clause": "Capture electrical demand with its unit and the requested redundancy. Record the phases when the applicant plans more than one.",
+      "limitation": "This tests form completeness. The city does not prescribe a minimum load in these fields.",
+      "cases": [
+        {
+          "id": "DAL-1",
+          "brief": "One phase, 40,000 kW. No redundant supply requested.",
+          "expected": "pass",
+          "reason": "Load and unit are explicit, as is the decision on redundancy."
+        },
+        {
+          "id": "DAL-2",
+          "brief": "Two phases, total demand 40. Include two feeds.",
+          "expected": "unknown",
+          "reason": "Obtain the load unit and phasing detail before interpreting the number."
+        }
+      ]
+    },
+    {
+      "id": "CC",
+      "title": "Corpus Christi Regional Economic Development Corporation • 2015 annual report",
+      "geography": "Coastal Bend, Texas",
+      "sourceUrl": "https://www.ccredc.com/index.php?category=Reports&id=9&src=documents&srctype=download#page=15",
+      "section": "p. 15, Checklist of a Qualified Site",
+      "clause": "For this historic industrial or non-retail commercial checklist, test at least 100 developable acres and a slope no greater than 7% on site.",
+      "limitation": "A 2015 historical example, not a statement of present policy. Gross acreage and developable acreage are different. Other checklist clauses remain untested.",
+      "cases": [
+        {
+          "id": "CC-1",
+          "brief": "Industrial use, 150 gross acres, 98 developable acres, maximum slope 5%.",
+          "expected": "fail",
+          "reason": "The developable area misses the minimum."
+        },
+        {
+          "id": "CC-2",
+          "brief": "Industrial use, 100 developable acres and maximum site slope 7%.",
+          "expected": "pass",
+          "reason": "Both values are on inclusive boundaries."
+        }
+      ]
+    },
+    {
+      "id": "ONC",
+      "title": "Oncor • Commercial Load Questionnaire description in PUCT Docket 58306, item 256",
+      "geography": "Oncor distribution planning, Texas",
+      "sourceUrl": "https://interchange.puc.texas.gov/Documents/58306_256_1537732.PDF#page=5",
+      "section": "EDF RFI set 1, question 1-01, response (e), p. 2 of 3, filed September 10, 2025",
+      "clause": "For a phased load request, pair each load amount with the target date at which the customer expects to take that load.",
+      "limitation": "This filing describes an intake process. A requested ramp is not evidence of a completed study or committed energization date.",
+      "cases": [
+        {
+          "id": "ONC-1",
+          "brief": "Commissioning in two steps. Total demand will be 50 MW in June 2029 and 200 MW in September 2031.",
+          "expected": "pass",
+          "reason": "Both stages have a target and cumulative MW. Final demand is 200 MW, not 250."
+        },
+        {
+          "id": "ONC-2",
+          "brief": "Final load is 200 MW in 2031. Stage one starts in 2029 and its load is unspecified.",
+          "expected": "unknown",
+          "reason": "The first load block is missing."
+        }
+      ]
+    },
+    {
+      "id": "LCRA",
+      "title": "LCRA Transmission Services Corporation • Facility Interconnection Requirements",
+      "geography": "LCRA TSC projects, Texas",
+      "sourceUrl": "https://www.lcra.org/download/lcra-tsc-facility-connection-requirements-pdf/?wpdmdl=12679#page=45",
+      "section": "January 2026, §8.6, p. 45, Provision of Interconnection Facilities",
+      "clause": "Before this facility study, check control of both the load and interconnection footprints, a site plan including a one-line diagram and layout, and customer authorization to proceed.",
+      "limitation": "This applies to the stated study stage. It is not a prerequisite for a preliminary phone call or a promise of service.",
+      "cases": [
+        {
+          "id": "LCRA-1",
+          "brief": "The executed deed covers the load only. The required switchyard is on a separate tract without control. Plans, one-line and notice are supplied.",
+          "expected": "fail",
+          "reason": "The documented property interest omits required interconnection land."
+        },
+        {
+          "id": "LCRA-2",
+          "brief": "An executed deed covers all required land. The site plan includes a one-line and layout. Customer notice to proceed is attached.",
+          "expected": "pass",
+          "reason": "Each item in the selected checklist is documented."
+        },
+        {
+          "id": "LCRA-3",
+          "brief": "A site plan and a lease covering both areas are on file. The index says nothing about a notice or the contents of the plan.",
+          "expected": "unknown",
+          "reason": "Verify notice and the specific drawings."
+        }
+      ]
+    },
+    {
+      "id": "PUC",
+      "title": "Public Utility Commission of Texas • Adopted large-load interconnection standards",
+      "geography": "Covered ERCOT customers, Texas",
+      "sourceUrl": "https://www.sos.texas.gov/sites/default/files/register/issue-edd7a0be-2026-10-02/html/October22026/Adopted%20Rules/16.ECONOMIC%20REGULATION.html",
+      "section": "October 2, 2026 Texas Register, §25.194(b) and (d)(1)(A)(i)(I)",
+      "clause": "For the executed lease pathway, test the remaining term from the expected date of requested peak demand. At least five years must remain.",
+      "limitation": "All fixtures assume applicability, adequate land and a direct customer lease. Deeds and options have separate rules. Confirm applicable version, exceptions and provider requirements before relying on it.",
+      "cases": [
+        {
+          "id": "PUC-1",
+          "brief": "The only property interest is a signed ten-year lease ending December 2033. Peak demand is expected January 2030.",
+          "expected": "fail",
+          "reason": "The original ten-year duration cannot substitute for five years beyond peak."
+        },
+        {
+          "id": "PUC-2",
+          "brief": "The signed lease ends December 2035. Requested peak demand is expected January 2030.",
+          "expected": "pass",
+          "reason": "The lease extends for more than five years after expected peak."
+        },
+        {
+          "id": "PUC-3",
+          "brief": "The signed lease ends in 2036. Initial service begins in 2029. No peak date appears.",
+          "expected": "unknown",
+          "reason": "First service and requested peak demand may occur in different years."
+        }
+      ]
+    },
+    {
+      "id": "ENER",
+      "title": "ERCOT • Large load integration form instructions",
+      "geography": "ERCOT, Texas",
+      "sourceUrl": "https://www.ercot.com/services/rq/large-load-integration",
+      "section": "Energization section, standalone large load request, listed December 18, 2026",
+      "clause": "For a standalone large load, verify that the interconnecting transmission service provider submitted its request and ERCOT approved it before initial energization or an increase in demand.",
+      "limitation": "The co-located process has a different form. This checks documentation of one milestone, not permission to operate.",
+      "cases": [
+        {
+          "id": "ENER-1",
+          "brief": "Standalone expansion scheduled next month. The transmission provider submitted the request and ERCOT approved it yesterday.",
+          "expected": "pass",
+          "reason": "Both steps preceded the proposed change."
+        },
+        {
+          "id": "ENER-2",
+          "brief": "The only evidence is a favorable preliminary transmission study for a standalone project.",
+          "expected": "unknown",
+          "reason": "A study does not establish that the request was submitted or approved."
+        }
+      ]
+    },
+    {
+      "id": "WTR",
+      "title": "ERCOT • Data Center State and Community Impact Report",
+      "geography": "ERCOT community impact RFI, Texas",
+      "sourceUrl": "https://www.ercot.com/files/docs/2026/12/10/ERCOT-Data-Center-State-and-Community-Impact-Report-2026-.pdf",
+      "section": "December 10, 2026 report, water analysis, RFI fields C-1a and C-1c",
+      "clause": "Distinguish annual water withdrawn from annual water consumed for the entire development at full buildout.",
+      "limitation": "These are historical survey fields. The cases assess whether both values can be recovered. There is no universal water cap in this test.",
+      "cases": [
+        {
+          "id": "WTR-1",
+          "brief": "At full buildout the campus withdraws 5 million gallons a year and consumes 3 million gallons a year.",
+          "expected": "pass",
+          "reason": "Two annual values describe the same boundary and stage."
+        },
+        {
+          "id": "WTR-2",
+          "brief": "The first building withdraws 3 million gallons annually and no other water figure is given.",
+          "expected": "unknown",
+          "reason": "Campus-wide withdrawal and consumption at full buildout are missing."
+        }
+      ]
+    },
+    {
+      "id": "AP233",
+      "title": "Texas Comptroller • AP-233 qualifying data center application",
+      "geography": "Texas, standard incentive application",
+      "sourceUrl": "https://comptroller.texas.gov/forms/ap-233.pdf#page=1",
+      "section": "Rev. July 2025, p. 1, certification requirement 3",
+      "clause": "Test whether at least 100,000 square feet are in one building or in a portion of one building.",
+      "limitation": "Only this space criterion is checked. Multi-building treatment differs under AP-236. This does not determine tax eligibility.",
+      "cases": [
+        {
+          "id": "AP233-1",
+          "brief": "Two planned buildings each contain 60,000 square feet with no other building proposed.",
+          "expected": "fail",
+          "reason": "No single building reaches 100,000 square feet."
+        },
+        {
+          "id": "AP233-2",
+          "brief": "A 100,000-square-foot suite within a 150,000-square-foot building is planned.",
+          "expected": "pass",
+          "reason": "A qualifying portion can satisfy the area criterion."
+        }
+      ]
+    },
+    {
+      "id": "AP236",
+      "title": "Texas Comptroller • AP-236 qualifying large data center project application",
+      "geography": "Texas, large project incentive application",
+      "sourceUrl": "https://comptroller.texas.gov/forms/ap-236.pdf#page=1",
+      "section": "Rev. July 2025, p. 1, certification requirement 1 and five-year condition",
+      "clause": "Test evidence of a contract for at least 20 MW of transmission capacity for the operator by the five-year certification deadline.",
+      "limitation": "This is a retrospective contract check at the end of the period. Initial applications involve commitments. Verify current terms and other eligibility conditions with the Comptroller.",
+      "cases": [
+        {
+          "id": "AP236-1",
+          "brief": "At the five-year deadline an operator has a signed 20 MW transmission contract executed in year four.",
+          "expected": "pass",
+          "reason": "The contract covers the stated threshold by the deadline."
+        },
+        {
+          "id": "AP236-2",
+          "brief": "At the deadline the operator presents a 50 MW interconnection request. No contract information is available.",
+          "expected": "unknown",
+          "reason": "A requested amount does not establish contracted transmission capacity."
+        },
+        {
+          "id": "AP236-3",
+          "brief": "At the deadline the only signed transmission contract covers 19 MW. Planned IT demand is 30 MW.",
+          "expected": "fail",
+          "reason": "IT demand cannot make up a shortfall in contracted capacity."
+        }
+      ]
+    },
+    {
+      "id": "KY",
+      "title": "Kentucky Cabinet for Economic Development • Shovel-Ready Site Criteria",
+      "geography": "Kentucky",
+      "sourceUrl": "https://ced.ky.gov/edis/PDF/Site/SiteCriteria.pdf#page=1",
+      "section": "July 10, 2020, p. 1, Flood and Treated Water Requirement",
+      "clause": "For the flood test, require at least 10 connected buildable acres beyond the 100-year flood zone. The separate water provision allows a distance exception with documented extension planning.",
+      "limitation": "The test cases cover flood area only. Keep the separate water exception distinct. This edition is for historical comparison.",
+      "cases": [
+        {
+          "id": "KY-1",
+          "brief": "Two separate 6-acre pads outside the 100-year flood zone are the only usable areas.",
+          "expected": "fail",
+          "reason": "Twelve acres in total do not satisfy the contiguous minimum."
+        },
+        {
+          "id": "KY-2",
+          "brief": "The property contains one contiguous 10-acre buildable area outside the 100-year flood zone. The rest of the tract floods.",
+          "expected": "pass",
+          "reason": "This clause does not exclude the whole parcel when some acreage floods."
+        }
+      ]
+    },
+    {
+      "id": "PGE",
+      "title": "Pacific Gas and Electric • Transmission Interconnection Handbook, Appendix U",
+      "geography": "PG&E territory, California",
+      "sourceUrl": "https://www.pge.com/assets/pge/docs/about/doing-business-with-pge/app_u.pdf#page=1",
+      "section": "July 9, 2026, AU-1, Phase 1 Study",
+      "clause": "Check the Phase 1 submission for a completed TD-9101P-01, load ramp, site map, control documentation and an electrical single-line diagram.",
+      "limitation": "The exercise checks only these listed deliverables. Power factor, clarification requests and later technical phases remain separate.",
+      "cases": [
+        {
+          "id": "PGE-1",
+          "brief": "The Phase 1 package contains the completed TD-9101P-01, load ramp, site map, evidence of site control and single-line diagram.",
+          "expected": "pass",
+          "reason": "All five selected inputs are present."
+        },
+        {
+          "id": "PGE-2",
+          "brief": "The application, site map, ramp and single-line diagram are available. Site control is expressly absent from the submission.",
+          "expected": "fail",
+          "reason": "A mapped location cannot replace the missing document."
+        }
+      ]
+    },
+    {
+      "id": "LOUD",
+      "title": "Loudoun County • Application Pathway Guide",
+      "geography": "Loudoun County, Virginia",
+      "sourceUrl": "https://www.loudoun.gov/DocumentCenter/View/215836",
+      "section": "p. 1, Legislative Applications, initial determination and retention, steps 1–3",
+      "clause": "In the illustrated legislative path, test acceptance on or before February 12, 2025, no subsequent substantial modifications and continued diligent pursuit of approval.",
+      "limitation": "Only retention in the guide’s illustrated pathway is tested. Separate vested-rights paths may apply. Consult the adopted ordinance and resolution for actual applications.",
+      "cases": [
+        {
+          "id": "LOUD-1",
+          "brief": "Legislative application accepted February 10, 2025, diligently pursued, substantially modified in April 2025.",
+          "expected": "fail",
+          "reason": "The later substantial modification defeats retention in this path."
+        },
+        {
+          "id": "LOUD-2",
+          "brief": "Legislative application accepted February 12, 2025. No later substantial modification and continued diligent pursuit are both documented.",
+          "expected": "pass",
+          "reason": "The guide’s first question includes the cutoff date."
+        }
+      ]
+    },
+    {
+      "id": "FFX",
+      "title": "Fairfax County • Noise Study Requirements for Data Centers",
+      "geography": "Fairfax County, Virginia",
+      "sourceUrl": "https://www.fairfaxcounty.gov/planning-development/sites/planning-development/files/Assets/Documents/zoning/data-centers/Noise-Study-Requirements.pdf#page=1",
+      "section": "Fall 2024, p. 1, subsection 4102.7.A(6), study scope for phased projects",
+      "clause": "Check that the modeled noise study covers both the proposed phase and full occupancy of the eventual development.",
+      "limitation": "Only the scope of this pre-approval study is tested. The guide also distinguishes later field measurements. Verify current standards separately.",
+      "cases": [
+        {
+          "id": "FFX-1",
+          "brief": "An acoustics study for a phased campus explicitly models only the first building.",
+          "expected": "fail",
+          "reason": "The eventual campus at full occupancy is excluded."
+        },
+        {
+          "id": "FFX-2",
+          "brief": "The pre-approval study models phase one and final full occupancy for the phased campus.",
+          "expected": "pass",
+          "reason": "Both required scenarios are represented."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import {parcelRows} from '../src/project.js';
+const root=new URL('../public/data/tx/',import.meta.url);
+const r=JSON.parse(fs.readFileSync(new URL('_region.json',root)));
+const b=fs.readFileSync(new URL('parcels.bin',root));
+const buf=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),cols={};
+for(const c of r.parcels.layout)cols[c.name]=new ({i32:Int32Array,u16:Uint16Array,u8:Uint8Array}[c.type])(buf,c.offset,r.parcels.n);
+const counties=new Set(['Caldwell','Taylor','Bell','Hays','Ellis','Reeves','Ward','Montgomery','Orange','Dallas','Tarrant','Williamson']);
+const selected=new Set(r.county_names.flatMap((n,i)=>counties.has(n)?[i]:[]));
+const inventory=[...parcelRows(r,{cols,n:r.parcels.n},selected)].map(({id,county,acres,substation_kv,substation_mi,gas_mi,road_mi,flood_pct,lat,lon})=>({id,county,acres,substation_kv,substation_mi,gas_mi,road_mi,flood_pct,lat,lon}));
+const template=fs.readFileSync(new URL('template.html',import.meta.url),'utf8');
+const engine=fs.readFileSync(new URL('../src/screen.js',import.meta.url),'utf8').replace(/export /g,'');
+const decision=fs.readFileSync(new URL('../src/decision.js',import.meta.url),'utf8').replace(/^import .*;\r?\n/m,'').replace(/export /g,'');
+const built=JSON.parse(fs.readFileSync(new URL('../public/data/meta.json',import.meta.url))).built;
+const sources=r.datasets.filter(d=>['Parcels','Substations','Gas transmission','Floodplain'].some(l=>d.layer.startsWith(l))).map(({layer,source,as_of})=>({layer,source,as_of}));
+const bundle=engine+'\n'+decision+"\nconst buildDate="+JSON.stringify(built)+"; const inventory="+JSON.stringify(inventory)+"; const sourceRecords="+JSON.stringify(sources)+";";
+fs.writeFileSync(new URL('index.html',import.meta.url),template.replace('/*BUNDLE*/',bundle));
+console.log('Bundled',inventory.length,'parcels across',selected.size,'counties');

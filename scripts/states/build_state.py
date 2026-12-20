@@ -43,6 +43,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(REPO / "scripts/web")); sys.path.insert(0, str(REPO / "scripts"))
 from config import STATES, QUEUES  # noqa: E402
+from queue_geography import queue_county  # noqa: E402
 from build_layers import kv_list, match_queue  # noqa: E402
 from build_parcels import STRONG, WEAK, TRUST, TYPE_RANK, CSV_COLS  # noqa: E402
 import load_eia860 as e860  # noqa: E402
@@ -315,14 +316,16 @@ def queues(key, towns) -> pd.DataFrame:
         d = pd.read_csv(lb, dtype=str).fillna("")
         valid = set(key.values())          # Berkeley Lab keeps retired codes (Connecticut's old counties, Shannon County SD)
         for r in d[d.state.eq(ABBR)].to_dict("records"):
+            # Preserve the existing approximate CT crosswalk and retain source_fips below.
             f0 = RETIRED_FIPS.get(r["fips"], r["fips"])
-            fips = f0 if f0 in valid else key.get(ckey(r["county"]))
+            fips = queue_county(f0, FIPS2, valid, key.get(ckey(r["county"])))
             rows.append({"grid": r["grid"], "queue_id": r["queue_id"], "name": r["name"] or r["queue_id"], "poi": r["poi"],
+                         "source_fips": r["fips"],
                          "fips": fips, "location_text": r["county"], "mw": num(r["mw"]), "fuel": fuel_of(r["type"]), "tech": r["type"],
                          "status": r["status"].title() + " (end of 2025, Berkeley Lab)", "phase": r["phase"], "cod": r["cod"],
                          "as_of": r["as_of"]})
     cols = ["grid", "queue_id", "name", "poi", "fips", "location_text", "mw", "fuel", "tech", "status", "phase", "cod", "as_of"]
-    q = pd.DataFrame(rows, columns=cols)
+    q = pd.DataFrame(rows, columns=cols + ["source_fips"])
     return q.drop_duplicates(["grid", "queue_id"], keep="last") if len(q) else q
 
 
@@ -350,7 +353,10 @@ def layers() -> None:
     subs = [s for s in subs if s["fips"]]
 
     q = queues(key, towns)
+    qa = {g: str(s.max()) for g, s in q.groupby("grid").as_of}
     unplaced = q[q.fips.isna()] if len(q) else q
+    # Preserve ambiguous Berkeley Lab requests for statewide queries only.
+    statewide = unplaced[unplaced.source_fips.notna()].to_dict("records")
     q = q[q.fips.notna()].reset_index(drop=True) if len(q) else q
     stats = {}
     sub_q = defaultdict(lambda: {"direct": [], "tap": []})
@@ -471,14 +477,14 @@ def layers() -> None:
             "properties": {"fips": f, "name": n, "ercot": False, "grid": cs[f]["grid"], "grids": ";".join(cs[f]["grids"]), "ozone": cs[f]["a"]["ozone_classification"]}}
            for f, n, p in zip(fips, names, polys)]
     write_fc("counties.geojson", cfe)
-    qa = {g: str(s.max()) for g, s in q.groupby("grid").as_of} if len(q) else {}
     meta = {"built": pd.Timestamp.now().strftime("%Y-%m-%d"), "osm": osm["osm3s"]["timestamp_osm_base"], "pipes": "EIA map, updated 2020",
             "queue": max(qa.values()) if qa else "", "queue_as_of": qa, "eia": e860_year, "eia861": latest("eia861/f861*.zip")[1],
             "airports": eff.replace("/", "-"), "greenbook": OZ_DATE[0] or file_date(RAW / "air" / f"epa_greenbook_{ST}.html"),
             "fema": file_date(RAW / "fema_sfha" / "_dfirm_ids.json"), "parcels": file_date(RAW / "parcels" / "_state.json")[:7],
             "queue_match": {k: {"n": int(v["n"]), "mw": float(v["mw"])} for k, v in stats.items()},
             "queue_unplaced": int(len(unplaced)), "grid_names": grid_names}
-    (OUT / "app_data.json").write_text(json.dumps({"meta": meta, "metrics": [], "counties": cs, "sub_queue": dict(sub_q)}))
+    (OUT / "app_data.json").write_text(json.dumps({"meta": meta, "metrics": [], "counties": cs,
+                                                  "sub_queue": dict(sub_q), "statewide_queue": statewide}))
     gcount = defaultdict(int)
     for c in cs.values():
         gcount[c["grid"]] += 1

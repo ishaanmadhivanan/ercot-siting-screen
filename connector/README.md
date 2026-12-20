@@ -1,4 +1,11 @@
-# ERCOT siting connector (for Claude)
+# Siting connector
+
+The local Texas pilot adds `create_decision_package` and an offline dashboard
+with Markdown report export. See [the pilot release and market assessment](../docs/product-release.md)
+for examples, limitations and deployment gates. Run `npm test` from this directory
+for the offline test suite. The Worker currently has no application authentication.
+
+## Existing connector
 
 A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers all 50 states and DC. Every state has substations with queue load (PJM, MISO, SPP, CAISO and NYISO queues; Texas also ERCOT and El Paso), gas pipelines, power plants, the grid or utility balancing authority serving each county, airports, towns and ozone status. Twenty-four states also have parcels of 100+ acres for site search: Texas, Ohio, Indiana, Wisconsin, North Carolina, West Virginia, Mississippi, Arkansas, Florida, Montana, North Dakota, Utah, Colorado, Connecticut, Delaware, Hawaii, Iowa (2017 data), Massachusetts, Minnesota (open counties), Nebraska, New Jersey, Virginia, Vermont and Washington. Where the only free statewide parcel layer is old (Iowa's dates from 2017), answers say so. Parcel states also have distances from each parcel to pipelines, substations, roads, towns and airports, and floodplain share. Power prices by county come from each grid operator's public prices. Data-center campuses, utility large-load figures and policy timelines cover Texas, Ohio, Virginia, Georgia, Arizona, Pennsylvania, Illinois, Indiana, North Carolina, South Carolina, Tennessee, Nevada, Nebraska, Iowa, Wisconsin, Minnesota, Oklahoma, Louisiana, Mississippi, Alabama, Kentucky, Missouri, Michigan, New York, Colorado, Utah, Oregon and Washington. Texas also has pipe diameters, its full water layer and county scores; other states (not Alaska) have principal aquifers from USGS's 2003 national map, flagged as potentially outdated. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
 
