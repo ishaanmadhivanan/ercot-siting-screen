@@ -445,9 +445,18 @@ def main() -> None:
         q_rows.append([p["inr"], p["name"], p["fuel"], p.get("mw"), p.get("cod"), p.get("phase"), p.get("fips"),
                        p.get("county"), p.get("poi"), p.get("kv"), p.get("match"), p.get("sub"), r5(y), r5(x),
                        p.get("grid"), p.get("status"), p.get("tech")])
+    statewide = app.get("statewide_queue", [])
+    if statewide:
+        for row in q_rows:
+            row.extend([None, None])
+    for p in statewide:
+        q_rows.append([p["queue_id"], p["name"], p["fuel"], p.get("mw"), p.get("cod"), p.get("phase"), None,
+                       None, p.get("poi"), None, "state_only", None, None, None, p["grid"], p["status"], p["tech"],
+                       p["source_fips"], p["location_text"]])
     sizes["queue.json"] = dump(SOUT / "queue.json", {
         "columns": ["inr", "name", "fuel", "mw", "cod", "phase", "fips", "county", "poi_text", "kv", "match", "substation_id",
-                    "lat", "lon", "grid", "status", "tech"], "rows": q_rows})
+                    "lat", "lon", "grid", "status", "tech"] + (["source_fips", "source_county"] if statewide else []),
+        "rows": q_rows})
 
     pl_rows = []
     for fname, status in (("plants.geojson", "operating"), ("plants_proposed.geojson", "proposed")):
@@ -639,6 +648,9 @@ def main() -> None:
             region["note"] = region["note"].replace("No water layer and no county 0-100 scores.",
                                                     "Principal aquifers from USGS's 2003 national map; no water-plan layer and no county 0-100 scores.")
     lq = {k: v for k, v in (am.get("queue_as_of") or {}).items() if k not in LIVE_QUEUES}
+    if statewide:
+        region["note"] += (f" {len(statewide)} Berkeley Lab queue requests have unresolved county geography. "
+                           "Included only in statewide queries, excluded from county and distance results.")
     if lq:                                                      # scripts/queues/build_lbnl.py: utilities and ISO-NE, end of 2025
         region["datasets"].append({"layer": "Utility interconnection queues", "source": LBNL_QUEUE_SRC, "as_of": max(lq.values()),
                                    "notes": f"Active and suspended requests at {', '.join(sorted(lq))}, status as of the end of 2025; "
