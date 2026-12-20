@@ -1,12 +1,9 @@
 {
  "last_run": {
   "changed_sources": [],
-  "date": "2026-12-20T19:29:46+00:00",
+  "date": "2026-12-20T19:38:21+00:00",
   "failed": [],
-  "rebuilt": [
-   "sd",
-   "ct"
-  ],
+  "rebuilt": [],
   "tier": "daily"
  },
  "qdigest": {
@@ -62,6 +59,13 @@
  },
  "retry": [],
  "runs": [
+  {
+   "changed_sources": [],
+   "date": "2026-12-20T19:38:21+00:00",
+   "failed": [],
+   "rebuilt": [],
+   "tier": "daily"
+  },
   {
    "changed_sources": [],
    "date": "2026-12-20T19:29:46+00:00",

@@ -1,15 +1,12 @@
 {
  "tier": "daily",
- "date": "2026-12-20T19:29:46+00:00",
+ "date": "2026-12-20T19:38:21+00:00",
  "changed_sources": [],
- "rebuilt": [
-  "sd",
-  "ct"
- ],
+ "rebuilt": [],
  "failed": {},
  "errors": {
   "queue:NYISO": "ValueError: not an Excel file (0 bytes starting b''); the site may be refusing automated downloads"
  },
  "connector_files": 11240,
- "changed": true
+ "changed": false
 }
