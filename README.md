@@ -1,36 +1,29 @@
-# ERCOT Siting Screen
+# U.S. Power and Data Center Siting Screen
 
-## Site screening workspace
+There are three components to this project, all built from free public data: an MCP connector that lets AI models answer siting questions for every U.S. state, a website with a Texas siting map and screening page, and a Power BI dashboard that ranks Texas counties on metrics you set with sliders. The data refreshes itself every day.
 
-Open the [Texas screening workspace](https://ishaanmadhivanan.github.io/ercot-siting-screen/product/).
-Choose a profile, adjust thresholds, review missing evidence and export a decision report.
-The pilot covers 12 counties and parcels of 100+ gross acres. Mapped proximity does not establish firm power.
+## MCP connector
 
-For a local preview, run `node scripts/build_product_site.mjs` and open `web/product/index.html`.
-The generated screening page stays local until the Pages workflow builds it.
+The connector is an MCP server (Model Context Protocol, the open standard for giving AI models tools), so it works with any model or app that supports remote MCP servers, such as Claude, ChatGPT, Cursor or VS Code. Add `https://ercot-siting-connector.ishaan-m.workers.dev/mcp` as a remote MCP server or custom connector (no sign-in), then ask in plain English, for example "find 500+ acre parcels within 3 miles of a 345 kV substation in Ohio" or "give me a site report for 31.42, -103.49".
 
-### Connector delivery
+It covers all 50 states and DC: substations with the interconnection queue at each, gas pipelines, power plants, which grid serves each county, power prices, airports, towns and ozone status. 24 states also have a search of 100+ acre land parcels with distances to infrastructure and floodplain share, and 28 states have data center campuses. For Texas it can also screen a project against your requirements and write a decision report that separates what the data shows from what still needs checking, such as firm power from the utility.
 
-Run `npm --prefix connector test` and `node connector/test/deployment.mjs` locally.
-GitHub Actions runs connector checks on pull requests and pushes to main.
-The Deploy connector workflow runs after relevant changes to main or on manual dispatch.
-Configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as Actions secrets and
-`CONNECTOR_URL` as an Actions variable containing the Worker HTTPS origin.
-The deployment verifies health, the commit SHA, MCP discovery and a sample decision response.
-Use `node scripts/verify_connector.mjs https://YOUR-WORKER.workers.dev` for a manual check.
+It is a first screen, not due diligence: it cannot confirm grid capacity, gas supply or whether land is for sale. Owner names are shown only for companies and government; for individuals it gives the parcel ID and the county office to ask. The connector code is in `connector/`.
 
-The Worker serves public data without application authentication. Keep private evidence out
-of requests. Add authentication, tenant isolation and request limits before accepting private data.
+## Website
 
-There are two components to this project: a [siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/) with Texas ERCOT data that lets you check how close a possible site is to the infrastructure that matters, and a dashboard that ranks counties against each other on metrics you set with sliders.
+The [siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/) shows Texas ERCOT data so you can check how close a possible site is to the infrastructure that matters. It has a large list of layers and filters, all explained under How to use in the top right.
 
-The siting map has a large list of layers and filters, all explained under How to use in the top right, and the county screen has 17 factors you can change to make your own county rankings and show them as a gradient map. Below are screenshots of both.
-
-## Siting map
+The [site screening page](https://ishaanmadhivanan.github.io/ercot-siting-screen/product/) lets you set land and infrastructure thresholds for 12 Texas counties, see why each parcel passes or fails, and export a decision report.
 
 ![Siting map](docs/siting_map.png)
 
 ## County screen (Power BI)
 
+The county screen ranks 195 ERCOT counties on 17 factors you can change with sliders, and shows the result as a gradient map. The report is in `powerbi/`, and how each factor is scored is in `docs/methodology.md`.
+
 ![County screen](docs/score_map.png)
 
+## How it stays current
+
+A GitHub Actions job checks the sources daily (interconnection queues), monthly (substations, flood maps, airports, ozone, plants) and quarterly (parcels), rebuilds what changed, and redeploys the connector and website. Every connector deploy is tested and then checked against the live server.
