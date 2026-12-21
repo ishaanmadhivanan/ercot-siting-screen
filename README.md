@@ -1,9 +1,9 @@
 # U.S. Siting Screen
 
-There are three components to this project: an MCP connector that lets AI models answer siting questions within the US, a website with a Texas siting map and screening page, and a Power BI dashboard that ranks Texas counties on metrics you set with sliders.
+There are three primary components to this project: an MCP connector that lets AI models answer siting questions within the US, a website with a Texas siting map and screening page, and a Power BI dashboard that ranks Texas counties on metrics you set with sliders.
 
 ## MCP connector
-Add `https://ercot-siting-connector.ishaan-m.workers.dev/mcp` as a remote MCP server or custom connector (no sign-in), then ask your model,"find 500+ acre parcels within 3 miles of a 345 kV substation in Ohio" or "give me a site report for 31.42, -103.49".
+Add `https://ercot-siting-connector.ishaan-m.workers.dev/mcp` as a remote MCP server or custom connector, then ask your model,"find 500+ acre parcels within 3 miles of a 345 kV substation in Ohio" or "give me a site report for 31.42, -103.49".
 
 It covers all 50 states and DC: substations with the interconnection queue at each, gas pipelines, power plants, which grid serves each county, power prices, airports, towns and ozone status. 24 states also have a search of 100+ acre land parcels with distances to infrastructure and floodplain share, and 28 states have data center campuses. For Texas it can also screen a project against your requirements and write a decision report that separates what the data shows from what still needs checking, such as firm power from the utility.
 
@@ -21,4 +21,4 @@ The county screen ranks 195 ERCOT counties on 17 factors you can change with sli
 
 ## Data Update
 
-A GitHub Actions job checks the sources daily (interconnection queues), monthly (substations, flood maps, airports, ozone, plants) and quarterly (parcels), rebuilds what changed, and redeploys the connector and website
+Daily refresh of interconnection queues, monthly refresh of substations, flood maps, airports, ozone, plants and quarterly refresh of parcels reflected on the connector and website
