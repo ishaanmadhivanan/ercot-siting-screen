@@ -30,7 +30,6 @@ await call("site_report", { lat: 32.78, lon: -96.80 });
 await call("substations", { name: "Zorn" });
 await call("substations", { near: { lat: 31.9, lon: -102.1, radius_mi: 15 }, min_kv: 138, limit: 3 });
 await call("county_profile", { county: "Crockett" });
-await call("rank_counties", { weights: { gas_pipe_large_miles: 3, queue_congestion: 2, land_parcels_500ac: 1, ozone_severity: 2 }, limit: 5 });
 await call("queue_projects", { fuel: "Gas", min_mw: 300, limit: 3 });
 await call("site_report", { lat: 40.7, lon: -74.0 });
 await call("find_parcels", { state: "OK" });

@@ -15,7 +15,6 @@ const cases = [
   ["site_report", { lat: 31.9, lon: -102.1 }],
   ["substations", { name: "Zorn" }],
   ["county_profile", { county: "Reeves" }],
-  ["rank_counties", { weights: { gas_pipe_large_miles: 1, queue_congestion: 1 } }],
   ["queue_projects", { fuel: "Gas" }],
 ];
 for (const pass of ["cold", "warm"]) {

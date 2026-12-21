@@ -329,7 +329,7 @@ async function describeData(a = {}) {
   const full = (r) => ({
     state: r.state, name: r.name || (r.state === "TX" ? "Texas" : r.state === "OH" ? "Ohio" : r.state),
     grid_operators: r.grid_operators, grid_names: r.grid_names, note: r.note,
-    parcels: { count: r.n_parcels ?? r.parcels?.n, min_acres: 100 }, layers: r.layers, owner_office: r.owner_office,
+    parcels: { count: r.n_parcels ?? r.parcels?.n, min_acres: 100 }, layers: (({ county_scores, ...l }) => l)(r.layers || {}), owner_office: r.owner_office,
     queue_match_quality: r.queue_match,
     datasets: (r.datasets || []).map(({ vintage, max_age_days, refresh: rf, ...d }) => ({ ...d, freshness: freshness({ vintage, max_age_days, refresh: rf, ...d }, refresh) || undefined })),
   });
@@ -337,7 +337,7 @@ async function describeData(a = {}) {
     name: meta.name, built: meta.built, website: meta.website, privacy: meta.privacy, limits: meta.limits,
     regions: want ? meta.regions.filter((r) => r.state === want).map(full)
       : meta.regions.map((r) => ({ state: r.state, name: full(r).name, parcels: full(r).parcels.count, grid_operators: r.grid_operators,
-        layers: Object.entries(r.layers || {}).filter(([, v]) => v).map(([k]) => k) })),
+        layers: Object.entries(r.layers || {}).filter(([k, v]) => v && k !== "county_scores").map(([k]) => k) })),
     detail_note: want ? undefined : "Call describe_data with state for that state's sources, dates and gaps.",
     refresh: refresh.last_run ? { last_run: refresh.last_run.date, tier: refresh.last_run.tier,
       how: "Queues are checked daily; substations, airports, flood maps, ozone and EIA plant and utility data monthly; parcel sources quarterly. Datasets marked * in freshness notes are potentially outdated." } : undefined,
@@ -743,16 +743,13 @@ async function countyProfile(a) {
   const mIdx = new Map(metrics.map((m) => [m.metric_key, m]));
   const factors = Object.entries(cty.factors || {}).map(([k, v]) => ({
     key: k, label: mIdx.get(k)?.label || k, value: v, unit: mIdx.get(k)?.unit || null,
-    score_0_100: cty.scores?.[k] ?? null, better: mIdx.get(k)?.better_direction || null, category: mIdx.get(k)?.category || null,
+    better: mIdx.get(k)?.better_direction || null, category: mIdx.get(k)?.category || null,
   }));
   return {
     county: cty.name, fips: cty.fips, grid: gridText(cty, region), population: cty.pop, square_miles: cty.sqmi,
     ozone_status: cty.ozone,
     attributes: cty.attributes,
     factors,
-    score_note: Object.keys(cty.scores || {}).length
-      ? "Scores are 0-100 against the other 194 counties in the ERCOT screen (best county = 100); blank where there is nothing to measure."
-      : "No 0-100 scores: this county was not in the ERCOT county screen. The facts below still apply.",
     operating_mw_by_fuel: cty.plants_operating_mw || {},
     proposed_mw_by_fuel_eia: cty.plants_proposed_mw || {},
     interconnection_queue_by_fuel: Object.fromEntries(Object.entries(cty.queue_by_fuel || {}).map(([f, [k, mw]]) => [f, { projects: k, mw }])),
@@ -765,40 +762,6 @@ async function countyProfile(a) {
     interconnection_costs: region.layers?.ixcosts === true ? (({ studies_within_25mi, ...r }) => r)(ixCostsAt(await getIxCosts(region), cty.fips, 0, 0)) : undefined,
     floodplain_mapped: cty.flood_mapped,
     data_notes: await dataNotes(region),
-  };
-}
-
-// ------------------------------------------------------------------ tool: rank_counties
-async function rankCounties(a) {
-  const region = await pickRegion(a);
-  needLayer(region, "county_scores", "County 0-100 scores");
-  const [{ list }, scores, metrics] = await Promise.all([
-    getCountyIndex(region), getJSON(`${region.path}/county_scores.json`), getJSON(`${region.path}/metrics.json`),
-  ]);
-  const scored = new Set(Object.values(scores).flatMap((s) => Object.keys(s)));
-  const weights = a.weights || {};
-  const keys = Object.keys(weights).filter((k) => weights[k] > 0);
-  const bad = keys.filter((k) => !scored.has(k));
-  if (!keys.length || bad.length)
-    throw new Error(`Give weights for one or more of: ${[...scored].join(", ")}.${bad.length ? ` Unknown: ${bad.join(", ")}.` : ""}`);
-  const ercotOnly = a.ercot_only ?? true;
-  const ranked = list.filter((c) => !ercotOnly || c.ercot).map((c) => {
-    const sc = scores[c.fips] || {};
-    let sw = 0, s = 0;
-    for (const k of keys) {
-      const v = sc[k];
-      if (v == null) continue;
-      s += v * weights[k]; sw += weights[k];
-    }
-    return { county: c.name, fips: c.fips, score: sw ? Math.round((s / sw) * 10) / 10 : null,
-             factor_scores: Object.fromEntries(keys.map((k) => [k, sc[k] ?? null])) };
-  }).filter((r) => r.score != null).sort((x, y) => y.score - x.score);
-  const labels = Object.fromEntries(metrics.filter((m) => keys.includes(m.metric_key)).map((m) => [m.metric_key, m.label]));
-  return {
-    method: "Weighted average of the chosen factors' 0-100 scores; a factor with nothing to measure in a county is skipped for that county.",
-    factors_used: labels,
-    counties_ranked: ranked.length,
-    top: ranked.slice(0, Math.min(a.limit ?? 15, 50)),
   };
 }
 
@@ -947,28 +910,10 @@ export const TOOLS = [
     name: "county_profile",
     title: "County siting profile",
     description:
-      "One county's grid (main grid, every grid or utility balancing authority present, and whether it is split), siting factors (gas pipe miles, queue, land, ozone, population), power prices and water where available, 0-100 scores for the 195 Texas counties in the ERCOT screen, operating and proposed plants by fuel, queue by fuel, largest pipeline operators, and parcel counts.",
+      "One county's grid (main grid, every grid or utility balancing authority present, and whether it is split), siting factors (gas pipe miles, queue, land, ozone, population), power prices and water where available, operating and proposed plants by fuel, queue by fuel, largest pipeline operators, and parcel counts.",
     inputSchema: { type: "object", properties: { state: STATE_PROP, county: { type: "string" } }, required: ["county"] },
     annotations: READ_ONLY,
     handler: countyProfile,
-  },
-  {
-    name: "rank_counties",
-    title: "Rank counties with your own weights",
-    description:
-      "Rank the 195 counties of the ERCOT county screen by a weighted average of 0-100 factor scores. Factor keys: gas_pipe_miles, gas_pipe_large_miles, gas_pipe_interstate_miles, gas_pipe_operators, gas_gathering_miles, installed_mw, capacity_factor, generation_trend, queue_congestion, aging_thermal_mw, land_large_tract_share, land_owner_density, land_parcels_500ac, ozone_severity, pop_density. Higher score is always better (directions already applied).",
-    inputSchema: {
-      type: "object",
-      properties: {
-        state: STATE_PROP,
-        weights: { type: "object", additionalProperties: { type: "number" }, description: "Factor key -> weight, e.g. {\"gas_pipe_large_miles\": 3, \"queue_congestion\": 2}." },
-        ercot_only: { type: "boolean", default: true },
-        limit: { type: "integer", default: 15, maximum: 50 },
-      },
-      required: ["weights"],
-    },
-    annotations: READ_ONLY,
-    handler: rankCounties,
   },
   {
     name: "queue_projects",
