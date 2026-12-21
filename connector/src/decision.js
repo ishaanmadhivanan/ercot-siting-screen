@@ -41,8 +41,12 @@ export function decisionPackage(sites,c,metadata,limit=5){
     'Preliminary screen. Pass means recorded fields meet the specified thresholds. Utility service, site control and permitting require separate verification.','',
     '## Scope and rules','',
     'Origin: '+cleanText(metadata.origin),'Snapshot: '+cleanText(metadata.built??'not supplied'),'',
+    ...(metadata.counties ? ['Texas counties — '+metadata.counties.map(cleanText).join(', ')] : []),
+    ...(metadata.parcel_ids ? ['Texas parcel IDs — '+metadata.parcel_ids.map(cleanText).join(', ')] : []),
+    ...(c.max_miles_to_substation!=null ? ['Minimum substation voltage — '+(c.substation_min_kv??metadata.substation_min_kv??138)+' kV'] : []),
     ...Object.entries(c).map(([k,v])=>'- '+cleanText(k)+' = '+v),'',
     '## Results','',
+    'Evaluated '+(counts.pass+counts.unknown+counts.fail)+' sites. Showing '+shortlist.length+' of '+(counts.pass+counts.unknown)+' candidates that passed or need verification.','',
     'Pass: '+counts.pass+' | Unknown: '+counts.unknown+' | Fail: '+counts.fail,'',
     'Candidates are ordered by pass before unknown, then fewer missing requirements, then larger recorded acreage and ID. This is a review order, not an investment ranking.',''];
   lines.push('## Requirement blockers','',...Object.entries(blockers).map(([k,v])=>

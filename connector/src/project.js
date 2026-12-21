@@ -54,6 +54,7 @@ async function inputs(a,dataNotes){
   if(!ids)for(const name of stringList(a.counties,8)){
     const k=region.county_names.findIndex((n,i)=>n.toLowerCase()===name.trim().toLowerCase().replace(/ county$/,'')||region.county_fips[i]===name.trim());
     if(k<0)throw Error('Unknown Texas county '+name);
+    if(region.county_fips[k]==='48129')throw Error('Donley County has no parcel file. Remove it to screen covered counties.');
     selected.add(k);
   }
   const P=await getParcels(region);
@@ -64,7 +65,7 @@ async function inputs(a,dataNotes){
     if(missing.length)throw Error('Missing from 100+ acre TX index: '+missing.join(', '));
   }
   const layers=['Parcels','Substations','Gas transmission','Floodplain','County factors'];
-  return {list,metadata:{origin:'TX parcel index',built:(await getMeta()).built,minimum_indexed_acres:100,
+  return {list,metadata:{origin:'TX parcel index',counties:ids?undefined:[...selected].map(i=>region.county_names[i]),parcel_ids:ids?[...ids]:undefined,substation_min_kv:kv,built:(await getMeta()).built,minimum_indexed_acres:100,
     notice:note+' Smaller parcels are outside this inventory. Only stored distances (0.1 mile) and rounded flood shares are screened. IDs may change between builds. No parcel assembly.',
     sources:region.datasets.filter(d=>layers.some(l=>d.layer.startsWith(l))).map(({layer,source,as_of})=>({layer,source,as_of})),
     data_notes:await dataNotes(region,layers)}};
@@ -102,11 +103,19 @@ export function projectTools(dataNotes){
     tool('analyze_constraints','Find binding requirements','Count independent blockers, including sole failures and sole unknowns. Optional alternatives show gains and losses. '+usage,both,['constraints'],screen),
     tool('relax_constraints','Test changed thresholds','Test each alternative independently then jointly. Gained and lost counts compare with the unchanged baseline. '+usage,both,['constraints','alternatives'],screen),
     ...['pareto_sites','compare_sites'].map(name=>tool(name,name==='pareto_sites'?'Find non-dominated alternatives':'Compare a shortlist',
-      'Compare 1–200 supplied sites or TX parcel_ids. Apply hard constraints first. Set objectives on comparable numeric fields. Defaults to cost, time and expansion for supplied rows, acres and substation distance for TX IDs. Missing objectives stay outside the frontier.',shortlist,[],async a=>{
-        const c=a.constraints??{}; validateRules(c);
+      'Compare 1–200 supplied sites or TX parcel_ids. Apply hard constraints first. Set objectives on comparable numeric fields. Defaults to cost, time and expansion for supplied rows, acres and substation distance for TX IDs. For indexed distances pass the previous screen voltage in constraints.substation_min_kv even without a mileage limit. Defaults to 138+ kV. Missing objectives stay outside the frontier.',shortlist,[],async a=>{
+        const c=a.constraints??{};
+        // Indexed comparison can select a distance column without excluding any sites.
+        const indexedDistance=!!a.parcel_ids && (!a.objectives || a.objectives.includes('substation_mi'));
+        validateRules(c,indexedDistance);
         const {list,metadata}=await inputs(a,dataNotes);
+        if(indexedDistance && c.substation_min_kv==null)
+          metadata.voltage_note='Default 138+ kV. Carry the earlier screen voltage in constraints.substation_min_kv to compare the same class.';
         const result=compare(list,c,a.objectives??(a.parcel_ids?['acres','substation_mi']:undefined));
-        if(name==='pareto_sites')delete result.evaluated;
+        if(name==='pareto_sites'){
+          result.excluded=result.evaluated.filter(s=>s.status!=='pass').map(({id,status,failed,missing})=>({id,status,failed,missing}));
+          delete result.evaluated;
+        }
         return {metadata,...result};
       }))
   ];

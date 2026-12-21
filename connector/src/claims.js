@@ -8,7 +8,7 @@ const rx = body => new RegExp("^" + ITEM + body + "$", "i");
 const AREA = rx(MIN + NUM + String.raw`\+? *((?:gross |contiguous |usable |developable |buildable )*)acres?(?: minimum| or more)?`);
 const NEAR = rx("(?:within |" + MAX + ")" + NUM +
   String.raw` *(?:mi|miles?) (?:of|from|to) (?:an? |the )?(?:existing |nearest )?(?:(\d{2,3}) *kv\+? )?(substation|main road|road|(?:natural )?gas (?:transmission )?pipeline)`);
-const FLOOD = rx(MAX + NUM + String.raw` *% (?:in (?:the )?)?floodplain(?: coverage| share)?`);
+const FLOOD = rx(MAX + NUM + String.raw` *% (?:(?:of (?:the )?(?:site|parcel|property) )?in (?:the )?)?floodplain(?: coverage| share)?`);
 const POWER = rx(MIN + String.raw`(firm (?:import )?)?` + NUM +
   String.raw` *mw( firm(?: import)?)?(?: capacity| power| service)?(?: by (20\d\d))?`);
 const LEVELS = [69, 138, 345];
@@ -64,6 +64,16 @@ export function extractRequirements({ text }) {
   const parts = body.split(/(?:\r?\n|;|[.!?](?=\s|$)|,(?!\d)|\s+and\s+)+/i).map(s => s.trim()).filter(Boolean);
   if (!parts.length || parts.length > 80) throw new Error("Send 1–80 plain text clauses.");
   const clauses = parts.map((excerpt, i) => ({ id: i + 1, excerpt, ...parseClause(excerpt) }));
+  // An omitted unit inherits acres only from an immediately preceding gross-area clause.
+  for (let i = 1; i < clauses.length; i++) {
+    const clause = clauses[i];
+    const gross = clauses[i-1].values?.min_acres;
+    const match = clause.excerpt.match(/^of which (?:at least )?([0-9]+(?:[.][0-9]+)?)( acres?)? must be contiguous$/i);
+    if (gross && match && +match[1] > 0) {
+      clause.values = { min_contiguous_acres: +match[1] };
+      delete clause.question;
+    }
+  }
   const constraints = {};
   const duplicates = new Set();
   const seen = {};

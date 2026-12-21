@@ -182,6 +182,11 @@ function appraisalSearch(countyName, office = "County Appraisal District") {
 // Which state a request is about: the state argument, else the parcel ID's FIPS prefix,
 // else whichever state contains the point, else the county name; Texas by default.
 async function pickRegion(a) {
+  if (a.near?.radius_mi != null && (!Number.isFinite(a.near.radius_mi) || a.near.radius_mi < 0))
+    throw new Error("Invalid radius_mi.");
+  if (a.limit != null && (!Number.isInteger(a.limit) || a.limit < 1 || a.limit > 50))
+    throw new Error("limit must be an integer from 1 to 50.");
+
   if (a.near) checkLatLon(a.near.lat, a.near.lon);
   if (a.lat != null || a.lon != null) checkLatLon(a.lat, a.lon);
   if (a.state) return getRegion(a.state);
@@ -334,7 +339,7 @@ async function describeData(a = {}) {
     datasets: (r.datasets || []).map(({ vintage, max_age_days, refresh: rf, ...d }) => ({ ...d, freshness: freshness({ vintage, max_age_days, refresh: rf, ...d }, refresh) || undefined })),
   });
   return {
-    name: meta.name, built: meta.built, website: meta.website, privacy: meta.privacy, limits: meta.limits,
+    name: meta.name.replace("51 states:", "50 states and Washington, DC:"), built: meta.built, website: meta.website, privacy: meta.privacy, limits: meta.limits,
     regions: want ? meta.regions.filter((r) => r.state === want).map(full)
       : meta.regions.map((r) => ({ state: r.state, name: full(r).name, parcels: full(r).parcels.count, grid_operators: r.grid_operators,
         layers: Object.entries(r.layers || {}).filter(([k, v]) => v && k !== "county_scores").map(([k]) => k) })),
@@ -362,10 +367,6 @@ async function findParcels(a) {
   if (a.bbox != null && (!Array.isArray(a.bbox) || a.bbox.length !== 4 || !a.bbox.every(Number.isFinite) ||
       a.bbox[0] < -180 || a.bbox[2] > 180 || a.bbox[1] < -90 || a.bbox[3] > 90 ||
       a.bbox[0] > a.bbox[2] || a.bbox[1] > a.bbox[3])) throw new Error("Invalid bbox.");
-  if (a.near?.radius_mi != null && (!Number.isFinite(a.near.radius_mi) || a.near.radius_mi < 0))
-    throw new Error("Invalid radius_mi.");
-  if (a.limit != null && (!Number.isInteger(a.limit) || a.limit < 1 || a.limit > 50))
-    throw new Error("limit must be an integer from 1 to 50.");
   const region = await pickRegion(a);
   needParcels(region);
   const P = await getParcels(region);
@@ -374,16 +375,21 @@ async function findParcels(a) {
   const limit = Math.min(Math.max(a.limit ?? 10, 1), 50);
 
   let countySet = null;
+  const uncovered = new Set();
   if (a.counties?.length) {
     countySet = new Set();
     for (const name of a.counties) {
       const cty = await resolveCounty(region, name);
       const idx = region.county_fips.indexOf(cty.fips);
-      if (idx >= 0) countySet.add(idx);
+      if (cty.fips === "48129") uncovered.add(cty.name);
+      else if (idx >= 0) countySet.add(idx);
     }
   }
+  const belowFloor = a.max_acres != null && a.max_acres < 100;
+  const overlapsFloor = a.min_acres != null && a.min_acres < 100;
+  const missingOnly = belowFloor || (uncovered.size && !countySet.size);
   if (a.grid) {
-    const g = String(a.grid).toUpperCase();
+    const g = gridName(a.grid, region);
     const known = new Set([...(region.grid_operators || []), "ERCOT", "SPP", "MISO", "PJM", "WECC"]);
     if (!known.has(g)) throw new Error(`grid for ${region.state} must be one of ${[...known].join(", ")}.`);
     const { list } = await getCountyIndex(region);
@@ -393,14 +399,14 @@ async function findParcels(a) {
   const kv = a.substation_min_kv ?? 69;
   if (!KV_COL[kv]) throw new Error("substation_min_kv must be 69, 138 or 345.");
   const subCol = c[KV_COL[kv]];
-  const lim = (v) => (v == null ? null : Math.round(v * 10));
-  const mxPipe20 = lim(a.max_miles_to_large_gas_pipeline);
-  const mxPipe = lim(a.max_miles_to_gas_pipeline);
-  const mxSub = lim(a.max_miles_to_substation);
-  const mxRoad = lim(a.max_miles_to_road);
-  const mnTown = lim(a.min_miles_from_town);
-  const mxTown = lim(a.max_miles_to_town);
-  const mnAir = lim(a.min_miles_from_public_airport);
+  // Compare in miles, exactly as the screening engine does.
+  const mxPipe20 = a.max_miles_to_large_gas_pipeline;
+  const mxPipe = a.max_miles_to_gas_pipeline;
+  const mxSub = a.max_miles_to_substation;
+  const mxRoad = a.max_miles_to_road;
+  const mnTown = a.min_miles_from_town;
+  const mxTown = a.max_miles_to_town;
+  const mnAir = a.min_miles_from_public_airport;
   const mxFlood = a.max_floodplain_pct;
   let owners = null;
   if (a.owner_types?.length) {
@@ -443,13 +449,13 @@ async function findParcels(a) {
     const ac = acres[i];
     if (ac < minAc || ac > maxAc) continue;
     if (countySet && !countySet.has(cty[i])) continue;
-    if (mxPipe20 != null && (dp20[i] === M || dp20[i] > mxPipe20)) continue;
-    if (mxPipe != null && (dpa[i] === M || dpa[i] > mxPipe)) continue;
-    if (mxSub != null && (subCol[i] === M || subCol[i] > mxSub)) continue;
-    if (mxRoad != null && (drd[i] === M || drd[i] > mxRoad)) continue;
-    if (mnTown != null && (dpl[i] === M || dpl[i] < mnTown)) continue;
-    if (mxTown != null && (dpl[i] === M || dpl[i] > mxTown)) continue;
-    if (mnAir != null && (dair[i] === M || dair[i] < mnAir)) continue;
+    if (mxPipe20 != null && (dp20[i] === M || dp20[i] / 10 > mxPipe20)) continue;
+    if (mxPipe != null && (dpa[i] === M || dpa[i] / 10 > mxPipe)) continue;
+    if (mxSub != null && (subCol[i] === M || subCol[i] / 10 > mxSub)) continue;
+    if (mxRoad != null && (drd[i] === M || drd[i] / 10 > mxRoad)) continue;
+    if (mnTown != null && (dpl[i] === M || dpl[i] / 10 < mnTown)) continue;
+    if (mxTown != null && (dpl[i] === M || dpl[i] / 10 > mxTown)) continue;
+    if (mnAir != null && (dair[i] === M || dair[i] / 10 < mnAir)) continue;
     if (mxFlood != null && fl[i] === 255) { floodUnknownExcluded++; continue; }
     if (mxFlood != null && fl[i] > mxFlood) continue;
     if (owners && !owners.has(ot[i])) continue;
@@ -476,6 +482,7 @@ async function findParcels(a) {
     nearest_substation: (i) => subCol[i],
     distance_from_point: (i) => (near ? milesBetween(near.lat, near.lon, lat_e5[i] / 1e5, lon_e5[i] / 1e5) : 0),
   }[sort];
+  if (sort === "distance_from_point" && !near) throw new Error("Distance sorting requires near with lat and lon.");
   if (!score) throw new Error("sort_by must be acres_desc, acres_asc, nearest_large_gas_pipeline, nearest_substation or distance_from_point.");
   const top = topK(matched, score, limit);
 
@@ -489,9 +496,20 @@ async function findParcels(a) {
     if (near) r.miles_from_point = round1(milesBetween(near.lat, near.lon, r.lat, r.lon));
   }
   return {
-    matched_parcels: nh,
-    matched_acres: totalAcres,
-    flood_unknown_excluded: mxFlood == null ? undefined : floodUnknownExcluded,
+    ...(uncovered.size || belowFloor || overlapsFloor ? {
+      coverage_status: missingOnly ? "unavailable" : "partial",
+      uncovered_counties: [...uncovered],
+      coverage_note: [
+        uncovered.size ? "Missing county parcel files. Counts apply only to covered counties." : "",
+        belowFloor ? "Entire acreage range is below the 100-acre index floor." :
+          overlapsFloor ? "Counts exclude parcels below 100 acres." : ""
+      ].filter(Boolean).join(" ")
+    } : {}),
+    next_step: belowFloor ? "Consult county parcel records for properties under 100 acres." : missingOnly ? "Use site_report with coordinates or select a covered county." :
+      nh ? undefined : "No indexed matches. Check the 100-acre inventory floor and try relaxing one filter at a time.",
+    matched_parcels: missingOnly ? null : nh,
+    matched_acres: missingOnly ? null : totalAcres,
+    flood_unknown_excluded: missingOnly || mxFlood == null ? undefined : floodUnknownExcluded,
     sorted_by: sort,
     showing: results.length,
     substation_voltage_used: `${kv} kV and up`,
@@ -499,7 +517,8 @@ async function findParcels(a) {
     matches_by_owner_type: byOwner,
     parcels: results,
     notes: [
-      "Distances are straight-line miles from the parcel edge to the nearest feature.",
+      "Infrastructure distances use the parcel edge and are stored to 0.1 mile. Thresholds are applied without rounding.",
+      ...(near ? ["miles_from_point measures straight-line miles from the search pin to representative parcel coordinates, rounded to 0.1 mile."] : []),
       region.state === "TX" ? "Only parcels of 100 acres or more are included, in every Texas county except Donley (no parcel file)." : `Only parcels of 100 acres or more are included. ${region.note}`,
       ...(a.grid ? ["The grid filter uses each county's main grid; split counties are counted under their main grid only."] : []),
       "A nearby substation or pipeline does not mean spare capacity; this is a screen, not a capacity check.",
@@ -569,7 +588,8 @@ async function siteReport(a) {
   } else {
     checkLatLon(lat, lon);
     fips = await countyAt(region, lat, lon);
-    if (!fips) throw new Error(`That point is outside the states covered so far (${STATE_LIST}).`);
+    if (!fips && a.state) throw new Error("No county at this point in " + region.state + ". Check the coordinates or retry without the state to detect a state mismatch.");
+    if (!fips) throw new Error("No mapped county at this point. Check latitude and longitude.");
   }
 
   const [county, pts, subs345, lng, pipes] = await Promise.all([
@@ -635,11 +655,11 @@ async function siteReport(a) {
   report.power_prices = has(region, "prices") ? countyPrices(await getPrices(region), county.fips, county) : { note: `No power prices for ${region.state} yet.` };
   if (region.layers?.ixcosts === true) report.grid.interconnection_costs = ixCostsAt(await getIxCosts(region), county.fips, lat, lon);
   const DC = has(region, "datacenters") ? await getDataCenters(region) : { campuses: [], facilities: [] };
-  const near50 = DC.campuses.map((x) => ({ ...x, miles: round1(milesBetween(lat, lon, x.lat, x.lon)) }))
+  const near50 = DC.campuses.map(campusCapacity).map((x) => ({ ...x, miles: round1(milesBetween(lat, lon, x.lat, x.lon)) }))
     .filter((x) => x.miles <= 50).sort((p, q) => p.miles - q.miles);
   const fac = DC.facilities.map((x) => ({ ...x, miles: round1(milesBetween(lat, lon, x.lat, x.lon)) })).sort((p, q) => p.miles - q.miles)[0];
   report.data_centers = {
-    announced_campuses_within_50mi: near50.map((x) => ({ name: x.name, developer: x.developer, mw: x.mw, status: x.status, miles: x.miles,
+    announced_campuses_within_50mi: near50.map((x) => ({ name: x.name, developer: x.developer, mw: x.mw, reported_revision: x.reported_revision, mw_note: x.mw_note, status: x.status, miles: x.miles,
       placed_at: x.location, source: x.source_url })),
     nearest_interconnection_facility: fac ? { name: fac.name, city: fac.city, networks: fac.networks, miles: fac.miles,
       note: "Carrier-neutral facility where networks meet (PeeringDB); a stand-in for access to fiber backbone." } : null,
@@ -693,6 +713,7 @@ async function siteReport(a) {
 
 // ------------------------------------------------------------------ tool: substations
 async function substations(a) {
+  if (a.sort_by === "distance" && !a.near) throw new Error("Distance sorting requires near with lat and lon.");
   const region = await pickRegion(a);
   const rows = await getTable(region, "substations.json");
   const limit = Math.min(Math.max(a.limit ?? 10, 1), 50);
@@ -717,6 +738,7 @@ async function substations(a) {
   const withProjects = a.include_projects ?? shown.length <= 3;
   const proj = (p) => ({ inr: p[0], name: p[1], fuel: p[2], mw: p[3], expected_online: p[4], match_confidence: p[5] });
   return {
+    next_step: list.length ? undefined : "Check the substation name, voltage and search area. A missing map record does not establish absence.",
     matched: list.length,
     showing: shown.length,
     substations: shown.map((s) => ({
@@ -754,7 +776,8 @@ async function countyProfile(a) {
     proposed_mw_by_fuel_eia: cty.plants_proposed_mw || {},
     interconnection_queue_by_fuel: Object.fromEntries(Object.entries(cty.queue_by_fuel || {}).map(([f, [k, mw]]) => [f, { projects: k, mw }])),
     largest_gas_pipeline_operators: (cty.top_pipe_operators || []).map(([op, miles, diam]) => ({ operator: op, miles, largest_diameter_in: diam })),
-    parcels_100ac_plus: cty.parcel_stats || null,
+    parcels_100ac_plus: cty.fips === "48129" ? null : cty.parcel_stats || null,
+    parcel_coverage_note: cty.fips === "48129" ? "Donley parcel file unavailable." : undefined,
     water: has(region, "water") ? countyWater(await getWater(region), cty.fips)
       : has(region, "aquifers") ? { county_principal_aquifers: countyAquifers(await getAquifers(region), cty.fips), note: AQ_NOTE }
       : `No water layer for ${region.state} yet.`,
@@ -766,17 +789,27 @@ async function countyProfile(a) {
 }
 
 // ------------------------------------------------------------------ tool: queue_projects
+function gridName(grid, region) {
+  const name = String(grid).trim().toUpperCase();
+  return region.state === "TX" && ["EL PASO ELECTRIC", "EPE"].includes(name) ? "WECC" : name;
+}
+
 async function queueProjects(a) {
   const region = await pickRegion(a);
   const rows = await getTable(region, "queue.json");
+  const grid = gridName(a.grid, region);
   let fips = null;
   if (a.county) fips = (await resolveCounty(region, a.county)).fips;
-  const fuel = a.fuel ? String(a.fuel).toLowerCase() : null;
+  const fuel = a.fuel ? String(a.fuel).trim().toLowerCase().replace(/^natural[ -]+gas$/, "gas") : null;
+  if (fuel && rows.length && !rows.some(q => String(q.fuel).toLowerCase().includes(fuel))) {
+    const labels = [...new Set(rows.map(q => q.fuel).filter(Boolean))].sort();
+    throw new Error("No matching fuel label in " + region.state + ". Available labels include " + labels.slice(0, 25).join(", "));
+  }
   const sub = a.substation_id || null;
   if (a.near) checkLatLon(a.near.lat, a.near.lon);
   let list = rows.filter((q) =>
     (!fips || q.fips === fips) &&
-    (!a.grid || String(q.grid).toUpperCase() === String(a.grid).toUpperCase()) &&
+    (!a.grid || String(q.grid).toUpperCase() === grid) &&
     (!fuel || String(q.fuel).toLowerCase().includes(fuel)) &&
     (a.min_mw == null || q.mw >= a.min_mw) &&
     (!sub || q.substation_id === sub) &&
@@ -799,6 +832,7 @@ async function queueProjects(a) {
   const sources = datasets.filter((d) => ["Interconnection queue", "Utility interconnection queues"].includes(d.layer) && d.source !== "none");
   const unresolved = rows.filter((q) => q.match === "state_only").length;
   return {
+    next_step: list.length ? undefined : "Try a statewide search and check grid names. Some records lack county or point assignments.",
     matched_projects: list.length,
     total_mw: Math.round(totalMw * 10) / 10,
     mw_by_fuel: byFuel,
@@ -824,7 +858,7 @@ async function queueProjects(a) {
 // ------------------------------------------------------------------ definitions
 const NEAR = {
   type: "object", description: "Limit to a circle around a point.",
-  properties: { lat: { type: "number" }, lon: { type: "number" }, radius_mi: { type: "number", default: 25 } },
+  properties: { lat: { type: "number" }, lon: { type: "number" }, radius_mi: { type: "number", minimum: 0, default: 25 } },
   required: ["lat", "lon"],
 };
 
@@ -866,7 +900,7 @@ export const TOOLS = [
         max_floodplain_pct: { type: "number", description: "Largest share of the parcel in FEMA's 1% floodplain (0 = none). Parcels without mapped data are excluded when this filter is set." },
         owner_types: { type: "array", items: { type: "string", enum: ["government", "company", "trust_or_estate", "individual", "not_listed"] } },
         sort_by: { type: "string", enum: ["acres_desc", "acres_asc", "nearest_large_gas_pipeline", "nearest_substation", "distance_from_point"] },
-        limit: { type: "integer", default: 10, maximum: 50 },
+        limit: { type: "integer", default: 10, minimum: 1, maximum: 50 },
       },
     },
     annotations: READ_ONLY,
@@ -900,7 +934,7 @@ export const TOOLS = [
         with_queue_only: { type: "boolean", default: false },
         include_projects: { type: "boolean", description: "List each queued project. Default: only when 3 or fewer substations match." },
         sort_by: { type: "string", enum: ["queue_mw", "distance", "kv"] },
-        limit: { type: "integer", default: 10, maximum: 50 },
+        limit: { type: "integer", default: 10, minimum: 1, maximum: 50 },
       },
     },
     annotations: READ_ONLY,
@@ -931,7 +965,7 @@ export const TOOLS = [
         near: NEAR,
         substation_id: { type: "string" },
         name: { type: "string", description: "Part of the project name or connection point." },
-        limit: { type: "integer", default: 15, maximum: 50 },
+        limit: { type: "integer", default: 15, minimum: 1, maximum: 50 },
       },
     },
     annotations: READ_ONLY,
@@ -942,7 +976,7 @@ export const TOOLS = [
     title: "Wholesale power and gas prices",
     description:
       "Wholesale power prices for a state, by year since 2024. Texas: ERCOT hubs and load zones (average, weekday on-peak and off-peak, share of hours at or below $0). PJM states (including Ohio): PJM zone and hub annual averages, day-ahead and real-time. MISO, SPP, NYISO and CAISO: trading hubs, zones or utility load areas from hourly day-ahead prices (MISO also real-time). ISO-NE and the West outside CAISO: ICE next-day on-peak index at the nearest hub. Southeast and other utility areas outside organized markets have no public wholesale price, and the answer says so. Natural gas prices (Henry Hub spot; price paid by power plants in the state). Use to compare regions or to see what a plant might earn or a large load might pay. For one site's price area, use site_report or county_profile.",
-    inputSchema: { type: "object", properties: { state: STATE_PROP, market: { type: "string", enum: ["day_ahead", "real_time"], default: "day_ahead" } } },
+    inputSchema: { type: "object", properties: { state: STATE_PROP, market: { type: "string", enum: ["day_ahead", "real_time"], description: "Omit for available references (Texas defaults to day-ahead). Explicit requests exclude other markets." } } },
     annotations: { readOnlyHint: true, openWorldHint: false },
     handler: powerPrices,
   },
@@ -960,6 +994,15 @@ export const TOOLS = [
   },
 ];
 
+// Keep the original announcement separate from the reported revision in the seed.
+function campusCapacity(x) {
+  if (x.id !== "fermi_matador" || x.mw !== 11000 || !x.mw_note?.includes("17 GW in March 2026")) return x;
+  return { ...x,
+    reported_revision: { mw: 17000, reported_month: "2026-03", source: x.source_url, status: "reported plan, unverified" },
+    mw_note: "Original announcement 11,000 MW. A March 2026 report cites a revised plan of 17,000 MW. Verify current scope with the developer."
+  };
+}
+
 async function dataCenters(a) {
   const region = await pickRegion(a);
   needLayer(region, "datacenters", "The data-center layer");
@@ -968,22 +1011,40 @@ async function dataCenters(a) {
   let fips = null;
   if (a.county) fips = (await resolveCounty(region, a.county)).fips;
   if (a.near) checkLatLon(a.near.lat, a.near.lon);
-  const r = a.near?.radius_mi ?? 50;
+  const r = a.near?.radius_mi ?? 25;
   const dist = (x) => (a.near ? round1(milesBetween(a.near.lat, a.near.lon, x.lat, x.lon)) : undefined);
-  const keep = (x) => (!fips || x.fips === fips) && (!a.near || dist(x) <= r);
+  const inRadius = x => !a.near || (Number.isFinite(x.lat) && Number.isFinite(x.lon) &&
+    milesBetween(a.near.lat, a.near.lon, x.lat, x.lon) <= r);
+  const keep = x => (!fips || x.fips === fips) && inRadius(x);
   const out = {};
   if (want.has("campuses")) {
-    out.campuses = DC.campuses.filter((x) => keep(x) && (a.min_mw == null || (x.mw || 0) >= a.min_mw))
+    const campuses = DC.campuses.map(campusCapacity).filter(keep);
+    out.campuses = campuses.filter(x => a.min_mw == null || (x.mw || 0) >= a.min_mw)
       .map((x) => ({ name: x.name, developer: x.developer, tenant_or_partner: x.tenant_or_partner || null, county: x.county, mw: x.mw,
-        mw_note: x.mw_note, power: x.power, status: x.status, status_as_of: x.status_as_of, placed_at: x.location,
+        reported_revision: x.reported_revision, mw_note: x.mw_note, power: x.power, status: x.status, status_as_of: x.status_as_of, placed_at: x.location,
         lat: x.lat, lon: x.lon, miles: dist(x), notes: x.notes || null, source: x.source_url }))
       .sort((p, q) => (a.near ? p.miles - q.miles : (q.mw || 0) - (p.mw || 0)));
+    const revisions = campuses.filter(x => x.mw < a.min_mw && x.reported_revision?.mw >= a.min_mw);
+    if (revisions.length) {
+      out.revision_candidates = revisions.map(x => ({name:x.name, county:x.county, original_mw:x.mw,
+        reported_revision:x.reported_revision, miles:dist(x)}));
+      out.revision_note = "These plans reach the threshold only under reported revisions. Verify before including them in totals.";
+    }
     out.campus_note = DC.sources.campuses;
   }
   if (want.has("facilities")) {
-    out.interconnection_facilities = DC.facilities.filter((x) => !fips && (!a.near || dist(x) <= Math.max(r, 100)))
+    let facilities = DC.facilities.filter(inRadius);
+    if (fips) {
+      // Facility records have coordinates but no county. Use the same polygons as site_report.
+      const counties = await Promise.all(facilities.map(x => countyAt(region, x.lat, x.lon)));
+      facilities = facilities.filter((x, i) => counties[i] === fips);
+      out.facilities_without_county = counties.filter(c => !c).length;
+    }
+    out.matched_facilities = facilities.length;
+    if (!facilities.length) out.facility_next_step = "Check mapped coverage or widen the search. Fiber service requires separate confirmation.";
+    out.interconnection_facilities = facilities
       .map((x) => ({ ...x, miles: dist(x) })).sort((p, q) => (a.near ? p.miles - q.miles : (q.networks || 0) - (p.networks || 0))).slice(0, 15);
-    out.internet_exchanges = a.near ? undefined : DC.exchanges;
+    out.internet_exchanges = a.near || fips ? undefined : DC.exchanges;
     out.facility_note = "PeeringDB carrier-neutral facilities, a stand-in for fiber backbone access; no free long-haul fiber map exists.";
   }
   if (want.has("policy")) out.policy_timeline = DC.policy;
@@ -995,15 +1056,33 @@ async function powerPrices(a) {
   const region = await pickRegion(a);
   needLayer(region, "prices", "Power prices");
   const p = await getPrices(region);
+  if (a.market !== undefined && !["day_ahead", "real_time"].includes(a.market))
+    throw new Error("market must be day_ahead or real_time.");
+  const market = a.market;
+  const selectYears = years => {
+    if (!market) return years;
+    const selected = {};
+    for (const [year, values] of Object.entries(years)) {
+      const fields = Object.entries(values).filter(([k,v]) => k.startsWith(market + "_") && v != null);
+      if (fields.length) selected[year] = {...Object.fromEntries(fields), through: values.through};
+    }
+    return selected;
+  };
   if (p.format === "market_points") {
     const counties = {};
     for (const ids of Object.values(p.county_points)) for (const id of ids) counties[id] = (counties[id] || 0) + 1;
     const noPrice = Object.keys(p.county_notes || {}).filter((f) => !p.county_points[f]).length;
+    const points = Object.entries(p.points).sort((x, y) => (counties[y[0]] || 0) - (counties[x[0]] || 0))
+        .map(([id, v]) => ({ name: v.name, kind: v.kind, counties: counties[id] || 0, by_year: selectYears(v.by_year) }));
+    const available = points.filter(v => Object.keys(v.by_year).length);
+    const missing = points.filter(v => !Object.keys(v.by_year).length).map(v => v.name);
     return {
-      state: region.state, unit: "$/MWh",
-      price_points: Object.entries(p.points).sort((x, y) => (counties[y[0]] || 0) - (counties[x[0]] || 0))
-        .map(([id, v]) => ({ name: v.name, kind: v.kind, counties: counties[id] || 0, by_year: v.by_year })),
-      market_hubs_for_context: Object.values(p.context_points || {}).map((v) => ({ name: v.name, kind: v.kind, by_year: v.by_year })),
+      state: region.state, unit: "$/MWh", requested_market: market,
+      market_status: !available.length ? "unavailable" : !market ? undefined : missing.length ? "partial" : "available",
+      market_note: !points.length ? "Wholesale electricity prices are unavailable for this state. Any gas figures are separate." : market && !available.length ? "No " + market + " series for this state. Omit market to inspect available price references." : undefined,
+      points_without_requested_market: market && missing.length ? missing : undefined,
+      price_points: market ? available : points,
+      market_hubs_for_context: market ? undefined : Object.values(p.context_points || {}),
       counties_without_a_public_price: noPrice || undefined,
       gas: p.gas, sources: p.sources, notes: p.notes,
       how_counties_are_matched: "PJM: the zone of the investor-owned utility covering 10%+ of the county. MISO and SPP: nearest trading hub. NYISO: the zone NYISO's queue names for projects in the county. CAISO: the utility load area (PG&E, SCE, SDG&E). ISO-NE and the West outside CAISO: the nearest ICE trading hub. Call site_report or county_profile for one place.",
@@ -1014,9 +1093,11 @@ async function powerPrices(a) {
     for (const zs of Object.values(p.county_zones)) for (const z of zs) counties[p.zone_name[z] || z] = (counties[p.zone_name[z] || z] || 0) + 1;
     return {
       market: `PJM (${region.state})`, unit: "$/MWh",
-      zones: Object.fromEntries(Object.keys(p.zone_name).map((z) => [p.zone_name[z], pjmZoneYears(p, z)])),
-      hubs: p.hubs, counties_per_zone: counties,
-      pjm_western_hub_next_day_on_peak: { what: "ICE next-day on-peak index (weekday daytime hours only), yearly average of traded days, via EIA", by_year: p.ice_pjm_western_hub_on_peak },
+      requested_market: market,
+      zones: Object.fromEntries(Object.keys(p.zone_name).map((z) => [p.zone_name[z], selectYears(pjmZoneYears(p, z))])),
+      hubs: market ? Object.fromEntries(Object.entries(p.hubs).map(([year, hubs]) => [year,
+        Object.fromEntries(Object.entries(hubs).filter(([,v]) => v[market] != null).map(([name,v]) => [name,{[market]:v[market]}]))])) : p.hubs, counties_per_zone: counties,
+      pjm_western_hub_next_day_on_peak: market ? undefined : { what: "ICE next-day on-peak index (weekday daytime hours only), yearly average of traded days, via EIA", by_year: p.ice_pjm_western_hub_on_peak },
       gas: p.gas,
       notes: [PJM_NOTE, "Western Hub is PJM's main trading hub (east of Ohio); AEP-Dayton Hub is the Ohio reference price.",
         "Zones: AEP = AEP Ohio; ATSI = FirstEnergy's Ohio utilities; DAY = AES Ohio; DEOK = Duke Energy Ohio. Co-ops and towns are priced in the zone their wires connect to."],

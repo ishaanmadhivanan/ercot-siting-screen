@@ -282,7 +282,7 @@ $("cards").onclick=e=>{
 $("clear").onclick=()=>{pinned.clear();renderCards();renderList();};
 $("print").onclick=()=>window.print();
 $("decision").onclick=()=>{
-  const result=decisionPackage(scope,rules,{origin:"Texas pilot inventory",built:buildDate,
+  const result=decisionPackage(scope,rules,{origin:"Texas pilot inventory",built:buildDate,counties:[...new Set(scope.map(s=>s.county))],
     notice:"Preliminary mapped screen. Gross acreage and proximity do not establish buildability or service.",
     sources:sourceRecords},5);
   const url=URL.createObjectURL(new Blob([result.markdown],{type:"text/markdown;charset=utf-8"}));
