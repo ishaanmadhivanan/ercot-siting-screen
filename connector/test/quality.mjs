@@ -4,11 +4,29 @@ import {readFile} from 'node:fs/promises';
 import {TOOLS} from '../src/tools.js';
 import {setAssets} from '../src/data.js';
 
-setAssets({fetch: async req => new Response(await readFile(new URL('../public'+new URL(req.url).pathname,import.meta.url)))});
+const assetReads=[];
+setAssets({fetch: async req => {
+  const path=new URL(req.url).pathname;
+  assetReads.push(path);
+  return new Response(await readFile(new URL('../public'+path,import.meta.url)));
+}});
 const api=Object.fromEntries(TOOLS.map(t=>[t.name,t.handler]));
 const near={lat:32.7767,lon:-96.797,radius_mi:1};
 const tx={state:'TX'};
 const counties=['Caldwell'];
+
+// Run first in this test file's isolated process so no state assets are cached.
+test('ambiguous counties require only the national metadata on a cold start',async()=>{
+  await assert.rejects(api.find_parcels({counties:['Washington'],min_acres:500}),/Washington.*TX.*pass state/);
+  await assert.rejects(api.county_profile({county:'Jefferson County'}),/Jefferson County.*pass state/);
+  assert.equal(assetReads.length,1);
+  assert.equal(assetReads[0],'/data/meta.json');
+  const explicit=await api.find_parcels({...tx,counties:['Washington'],min_acres:500});
+  assert.ok(explicit.matched_parcels>0);
+  const byCode=await api.find_parcels({counties:['48477'],min_acres:500});
+  assert.deepEqual(byCode,explicit);
+  assert.equal((await api.county_profile({county:'Travis County'})).fips,'48453');
+});
 
 test('Dallas facilities respect radius and county together',async()=>{
   const args={...tx,include:['facilities']};

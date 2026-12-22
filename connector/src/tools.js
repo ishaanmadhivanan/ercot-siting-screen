@@ -204,14 +204,15 @@ async function pickRegion(a) {
   }
   const names = a.counties?.length ? a.counties : a.county ? [a.county] : [];
   if (names.length) {
-    const norm = (x) => String(x).toLowerCase().replace(/\b(county|parish|borough|census area|municipality|city and borough)\b/g, "").replace(/^st\.?\s/, "saint ").replace(/[^a-z]/g, "");
+    // Resolve ambiguity before fetching any regional assets. Common names can
+    // otherwise exhaust the Worker subrequest budget on a cold start.
     const want = String(names[0]).trim();
-    const cand = /^\d{5}$/.test(want) ? lites.filter((l) => l.fips2 === want.slice(0, 2))
-      : lites.filter((l) => !l.county_names || l.county_names.some((n) => norm(n) === norm(want)));
-    const hits = [];
-    for (const l of cand) { const r = await getRegion(l.state); try { await resolveCounty(r, names[0]); hits.push(r); } catch { /* not in this state */ } }
+    const key = countyKey(want);
+    const hits = /^\d{5}$/.test(want)
+      ? lites.filter(l => l.fips2 === want.slice(0, 2))
+      : lites.filter(l => l.county_names.some(name => name.toLowerCase() === key));
     if (hits.length > 1) throw new Error(`"${names[0]}" is a county name in ${hits.map((r) => r.state).join(", ")}; pass state.`);
-    if (hits.length) return hits[0];
+    if (hits.length) return getRegion(hits[0].state);
     throw new Error(`No county named "${names[0]}" in the states covered (${STATE_LIST}).`);
   }
   return getRegion("TX");
@@ -221,10 +222,14 @@ function needLayer(region, layer, what) {
   if (!has(region, layer)) throw new Error(`${what} is not available for ${region.state} yet. Covered so far for ${region.state}: see describe_data.`);
 }
 
+function countyKey(name) {
+  return name.toLowerCase().replace(/\s+county$/, "");
+}
+
 async function resolveCounty(region, input) {
   const { byFips, byName } = await getCountyIndex(region);
   const s = String(input ?? "").trim();
-  const c = byFips.get(s) || byName.get(s.toLowerCase().replace(/\s+county$/, ""));
+  const c = byFips.get(s) || byName.get(countyKey(s));
   if (!c) throw new Error(`Unknown county "${input}". Use a county name such as "Reeves" or a 5-digit FIPS code such as "48389".`);
   return c;
 }
