@@ -1,5 +1,5 @@
 import {decisionPackage} from './decision.js';
-import {getMeta,getRegion,getParcels} from './data.js';
+import {getMeta,getRegion,getParcels,getCountyIndex,pickCounty} from './data.js';
 import {RULES,OBJECTIVES,analyze,classify,frontier,validateSites,validateRules} from './screen.js';
 
 export function* parcelRows(region,P,selected,kv=138,ids=null) {
@@ -52,7 +52,8 @@ async function inputs(a,dataNotes){
   const region=await getRegion('TX');
   const selected=new Set(),ids=a.parcel_ids?stringList(a.parcel_ids,200):null;
   if(!ids)for(const name of stringList(a.counties,8)){
-    const k=region.county_names.findIndex((n,i)=>n.toLowerCase()===name.trim().toLowerCase().replace(/ county$/,'')||region.county_fips[i]===name.trim());
+    const cty=pickCounty((await getCountyIndex(region)).list,name);
+    const k=cty?region.county_fips.indexOf(cty.fips):-1;
     if(k<0)throw Error('Unknown Texas county '+name);
     if(region.county_fips[k]==='48129')throw Error('Donley County has no parcel file. Remove it to screen covered counties.');
     selected.add(k);
@@ -102,8 +103,8 @@ export function projectTools(dataNotes){
     tool('screen_project','Screen a project','Apply all mandatory thresholds with distinct pass, unknown and fail counts. Examples are in source order. '+usage,scope,['constraints'],screen),
     tool('analyze_constraints','Find binding requirements','Count independent blockers, including sole failures and sole unknowns. Optional alternatives show gains and losses. '+usage,both,['constraints'],screen),
     tool('relax_constraints','Test changed thresholds','Test each alternative independently then jointly. Gained and lost counts compare with the unchanged baseline. '+usage,both,['constraints','alternatives'],screen),
-    ...['pareto_sites','compare_sites'].map(name=>tool(name,name==='pareto_sites'?'Find non-dominated alternatives':'Compare a shortlist',
-      'Compare 1–200 supplied sites or TX parcel_ids. Apply hard constraints first. Set objectives on comparable numeric fields. Defaults to cost, time and expansion for supplied rows, acres and substation distance for TX IDs. For indexed distances pass the previous screen voltage in constraints.substation_min_kv even without a mileage limit. Defaults to 138+ kV. Missing objectives stay outside the frontier.',shortlist,[],async a=>{
+    tool('compare_sites','Compare a shortlist',
+      'Compare 1–200 supplied sites or TX parcel_ids. Applies hard constraints first, then lists the sites no other site beats on every objective. Set objectives on comparable numeric fields. Defaults to cost, time and expansion for supplied rows, acres and substation distance for TX IDs. For indexed distances pass the previous screen voltage in constraints.substation_min_kv even without a mileage limit. Defaults to 138+ kV. Sites missing an objective are left out of that comparison.',shortlist,[],async a=>{
         const c=a.constraints??{};
         // Indexed comparison can select a distance column without excluding any sites.
         const indexedDistance=!!a.parcel_ids && (!a.objectives || a.objectives.includes('substation_mi'));
@@ -111,12 +112,7 @@ export function projectTools(dataNotes){
         const {list,metadata}=await inputs(a,dataNotes);
         if(indexedDistance && c.substation_min_kv==null)
           metadata.voltage_note='Default 138+ kV. Carry the earlier screen voltage in constraints.substation_min_kv to compare the same class.';
-        const result=compare(list,c,a.objectives??(a.parcel_ids?['acres','substation_mi']:undefined));
-        if(name==='pareto_sites'){
-          result.excluded=result.evaluated.filter(s=>s.status!=='pass').map(({id,status,failed,missing})=>({id,status,failed,missing}));
-          delete result.evaluated;
-        }
-        return {metadata,...result};
-      }))
+        return {metadata,...compare(list,c,a.objectives??(a.parcel_ids?['acres','substation_mi']:undefined))};
+      })
   ];
 }

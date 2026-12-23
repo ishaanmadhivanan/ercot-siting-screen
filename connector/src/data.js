@@ -49,11 +49,50 @@ export async function getRegion(state = "TX") {
 export const toObjects = (t) => t.rows.map((r) => Object.fromEntries(t.columns.map((c, i) => [c, r[i]])));
 export const getTable = (region, name) => once(`${region.path}/${name}:table`, async () => toObjects(await getJSON(`${region.path}/${name}`)));
 
+// County names compare without case, accents, spaces or punctuation: "St. Louis" = "Saint Louis", "DeKalb" = "De Kalb",
+// "Dona Ana" = "Doña Ana". wantsCity is true for "Fairfax City" or "City of Fairfax".
+const plain = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()
+  .replace(/\bsaint(e?)\b/g, "st$1");
+const squash = (s) => s.replace(/[^a-z0-9]/g, "");
+const nameKeys = new Map();        // 3,000+ names are compared when no state is given: work each key out once
+const nameKey = (name) => {
+  if (!nameKeys.has(name)) nameKeys.set(name, squash(plain(name)));
+  return nameKeys.get(name);
+};
+export function countyKeys(input) {
+  const full = plain(input);
+  const short = full.replace(/^(county|parish|borough|city) of /, "")
+    .replace(/[\s,]+(city and borough|census area|planning region|municipality|county|parish|borough|city)$/, "");
+  return { full: squash(full), short: squash(short), wantsCity: /^city of |[\s,]city$/.test(full) };
+}
+// Counties called `input` in a list of names: the name as written first ("James City", "Carson City"), then without its suffix.
+export function matchCounties(list, input, nameOf = (c) => c.name) {
+  const { full, short } = countyKeys(input);
+  const exact = list.filter((c) => nameKey(nameOf(c)) === full);
+  return exact.length ? exact : list.filter((c) => nameKey(nameOf(c)) === short);
+}
+// Independent cities (Baltimore, St. Louis, and Fairfax, Franklin, Richmond and Roanoke in Virginia) share a county's name.
+// Their FIPS codes end in 510 or higher. The county wins unless the question says "city".
+export function pickCounty(list, input) {
+  const s = String(input ?? "").trim();
+  const byCode = list.find((c) => c.fips === s);
+  if (byCode) return byCode;
+  const hits = matchCounties(list, s);
+  const isCity = (c) => Number(c.fips.slice(2)) >= 510;
+  return hits.find((c) => isCity(c) === countyKeys(s).wantsCity) || hits[0] || null;
+}
+export function nameNote(list, c) {
+  const twin = list.find((x) => x.fips !== c.fips && x.name === c.name);
+  if (!twin) return undefined;
+  const city = Number(c.fips.slice(2)) >= 510;
+  return `This is ${city ? `the independent city of ${c.name}` : `${c.name} County`} (${c.fips}). ${city ? `${c.name} County` : `The independent city of ${c.name}`} is separate: ask for "${c.name} ${city ? "County" : "City"}" or ${twin.fips}.`;
+}
+
 export const getCountyIndex = (region) =>
   once(`${region.path}/county_index`, async () => {
     const rows = await getJSON(`${region.path}/county_index.json`);
     const list = rows.map(([fips, name, ercot, ozone, grid, grids]) => ({ fips, name, ercot, ozone, grid, grids: grids || [] }));
-    return { list, byFips: new Map(list.map((c) => [c.fips, c])), byName: new Map(list.map((c) => [c.name.toLowerCase(), c])) };
+    return { list, byFips: new Map(list.map((c) => [c.fips, c])) };
   });
 
 export const getCounty = (region, fips) => getJSON(`${region.path}/counties/${fips}.json`);

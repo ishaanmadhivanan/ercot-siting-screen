@@ -1,13 +1,6 @@
 # Siting connector
 
-The local Texas pilot adds `create_decision_package` and an offline dashboard
-with Markdown report export. See [the pilot release and market assessment](../docs/product-release.md)
-for examples, limitations and deployment gates. Run `npm test` from this directory
-for the offline test suite. The Worker currently has no application authentication.
-
-## Existing connector
-
-A free connector that lets Claude answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers all 50 states and DC. Every state has substations with queue load (PJM, MISO, SPP, CAISO and NYISO queues; Texas also ERCOT and El Paso), gas pipelines, power plants, the grid or utility balancing authority serving each county, airports, towns and ozone status. Twenty-four states also have parcels of 100+ acres for site search: Texas, Ohio, Indiana, Wisconsin, North Carolina, West Virginia, Mississippi, Arkansas, Florida, Montana, North Dakota, Utah, Colorado, Connecticut, Delaware, Hawaii, Iowa (2017 data), Massachusetts, Minnesota (open counties), Nebraska, New Jersey, Virginia, Vermont and Washington. Where the only free statewide parcel layer is old (Iowa's dates from 2017), answers say so. Parcel states also have distances from each parcel to pipelines, substations, roads, towns and airports, and floodplain share. Power prices by county come from each grid operator's public prices. Data-center campuses, utility large-load figures and policy timelines cover Texas, Ohio, Virginia, Georgia, Arizona, Pennsylvania, Illinois, Indiana, North Carolina, South Carolina, Tennessee, Nevada, Nebraska, Iowa, Wisconsin, Minnesota, Oklahoma, Louisiana, Mississippi, Alabama, Kentucky, Missouri, Michigan, New York, Colorado, Utah, Oregon and Washington. Texas also has pipe diameters and its full water layer; other states (not Alaska) have principal aquifers from USGS's 2003 national map, flagged as potentially outdated. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
+A free connector that lets an AI model answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers all 50 states and DC. Every state has substations with queue load (PJM, MISO, SPP, CAISO and NYISO queues; Texas also ERCOT and El Paso), gas pipelines, power plants, the grid or utility balancing authority serving each county, airports, towns and ozone status. Twenty-four states also have parcels of 100+ acres for site search: Texas, Ohio, Indiana, Wisconsin, North Carolina, West Virginia, Mississippi, Arkansas, Florida, Montana, North Dakota, Utah, Colorado, Connecticut, Delaware, Hawaii, Iowa (2017 data), Massachusetts, Minnesota (open counties), Nebraska, New Jersey, Virginia, Vermont and Washington. Where the only free statewide parcel layer is old (Iowa's dates from 2017), answers say so. Parcel states also have distances from each parcel to pipelines, substations, roads, towns and airports, and floodplain share. Power prices by county come from each grid operator's public prices. Data-center campuses, utility large-load figures and policy timelines cover Texas, Ohio, Virginia, Georgia, Arizona, Pennsylvania, Illinois, Indiana, North Carolina, South Carolina, Tennessee, Nevada, Nebraska, Iowa, Wisconsin, Minnesota, Oklahoma, Louisiana, Mississippi, Alabama, Kentucky, Missouri, Michigan, New York, Colorado, Utah, Oregon and Washington. Texas also has pipe diameters and its full water layer; other states (not Alaska) have principal aquifers from USGS's 2003 national map, flagged as potentially outdated. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
 
 ## Tools
 
@@ -21,8 +14,13 @@ A free connector that lets Claude answer siting questions from the same public d
 | `queue_projects` | Interconnection queues of every Texas grid (ERCOT, SPP, MISO, El Paso Electric) in one format, by grid, county, fuel, size, area or substation |
 | `power_prices` | ERCOT hub and load zone prices by year (average, on-peak, hours at or below $0) and gas prices (Henry Hub, Texas power plants) |
 | `data_centers` | Announced data center campuses (one source each), interconnection facilities as a fiber stand-in, utility large-load figures (ERCOT totals in Texas), dated state policy timeline (28 states) |
+| `create_decision_package` | Texas: a shortlist and a Markdown report that sorts sites into pass, unknown and fail, with the evidence still missing for each |
+| `screen_project` | Texas: pass, unknown and fail counts for a set of requirements |
+| `analyze_constraints` | Texas: which requirement rules out the most sites |
+| `relax_constraints` | Texas: how many sites are gained or lost if a threshold changes |
+| `compare_sites` | Compare up to 200 sites, yours or Texas parcels, and list the ones no other site beats |
 
-Owner names are only given for government bodies and registered businesses, as on the website. Individuals', trusts' and estates' names and all addresses are never included.
+Owner names are only given for government bodies and registered businesses, as on the website. `scripts/owner_names.py` drops people listed next to a company (co-owners, trustees, mailing contacts) and leaves the name blank when it can't tell. Trusts' and estates' names and all addresses are never included.
 
 ## Deploy (one time)
 
@@ -37,9 +35,9 @@ npx wrangler deploy
 
 `wrangler login` opens a browser to sign in to (or create) a free Cloudflare account. `wrangler deploy` prints the address, for example `https://ercot-siting-connector.<your-name>.workers.dev`. The connector URL is that address plus `/mcp`.
 
-## Add it to Claude
+## Add it to an AI app
 
-Settings > Connectors > Add custom connector. Name: `ERCOT siting`. URL: the address above ending in `/mcp`. No authentication. Then switch it on in a chat from the + menu.
+It works with any app that supports remote MCP servers. In Claude: Settings > Connectors > Add custom connector. Name: `ERCOT siting`. URL: the address above ending in `/mcp`. No authentication. Then switch it on in a chat from the + menu.
 
 ## Automatic refresh
 
@@ -106,6 +104,7 @@ npx wrangler deploy
 
 ```
 cd connector
+npm test                   (offline tests)
 npx wrangler dev
 node test/run.mjs          (in a second window: calls every tool)
 node test/cpu.mjs          (CPU time per tool, cold and warm)
@@ -115,4 +114,4 @@ node test/cpu.mjs          (CPU time per tool, cold and warm)
 
 Cloudflare's free plan allows 100,000 requests a day and about 10 ms of CPU time per request. The data ships as static files with the Worker (free and unlimited to read) and is split so each question reads only what it needs: parcels as one binary file of number columns, owner and ID text in small chunks, and points and pipelines in grid cells of 0.25 degrees. Once warm, most calls use 0.3 to 6 ms of CPU.
 
-Layout is ready for more states: each state's files go in `public/data/<state>/` and are listed in `public/data/meta.json`.
+Each state's files are in `public/data/<state>/` and listed in `public/data/meta.json`.

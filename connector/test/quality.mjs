@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {TOOLS} from '../src/tools.js';
-import {setAssets} from '../src/data.js';
+import {setAssets,pickCounty} from '../src/data.js';
 
 const assetReads=[];
 setAssets({fetch: async req => {
@@ -93,8 +93,8 @@ test('uncovered counties differ from zero matches',async()=>{
 test('reports retain scope and explain exclusions',async()=>{
   const pkg=await api.create_decision_package({counties,constraints:{min_acres:99999,max_miles_to_substation:5}});
   for(const pattern of [/Caldwell/,/138 kV/,/Showing 0 of 0/])assert.match(pkg.markdown,pattern);
-  const r=await api.pareto_sites({sites:[{id:'A',acres:100,cost_usd:5}],constraints:{min_acres:300},objectives:['acres','cost_usd']});
-  assert.deepEqual(r.excluded[0].failed,['min_acres']);
+  const r=await api.compare_sites({sites:[{id:'A',acres:100,cost_usd:5}],constraints:{min_acres:300},objectives:['acres','cost_usd']});
+  assert.deepEqual(r.evaluated[0].failed,['min_acres']);
 });
 
 test('utility aliases and coverage labels',async()=>{
@@ -124,7 +124,6 @@ test('indexed comparisons accept a voltage class without a mileage cutoff',async
   assert.ok(comparison.evaluated.every(row=>row.substation_kv===345));
   assert.deepEqual(comparison.evaluated.map(row=>row.substation_mi),[4.8,4.5]);
   assert.deepEqual(comparison.pareto.efficient,args.parcel_ids);
-  assert.deepEqual((await api.pareto_sites({...args,constraints})).pareto,comparison.pareto);
   await assert.rejects(api.compare_sites({...args,constraints:{substation_min_kv:500}}),/Invalid/);
   await assert.rejects(api.screen_project({counties,constraints}),/max_miles/);
 });
@@ -174,16 +173,46 @@ test('pin distance and infrastructure distance use different origins',async()=>{
   assert.match(result.notes.join(' '),/Infrastructure distances use the parcel edge/);
 });
 
-test('contiguous acreage inherits units only from the preceding acreage clause',async()=>{
-  const parse=async text=>(await api.extract_requirements({text})).constraints;
-  assert.deepEqual(await parse('At least 300 acres, of which 150 must be contiguous.'),{min_acres:300,min_contiguous_acres:150});
-  assert.deepEqual(await parse('Of which 150 must be contiguous.'),{});
-  assert.deepEqual(await parse('At least 300 acres, of which 150 must be contiguous or 100 acres.'),{});
+test('counties win over independent cities of the same name, and the answer says so',async()=>{
+  const fips=async(state,county)=>(await api.county_profile({state,county})).fips;
+  for(const [state,name,county,city] of [['VA','Fairfax','51059','51600'],['VA','Franklin','51067','51620'],['VA','Richmond','51159','51760'],
+    ['VA','Roanoke','51161','51770'],['MD','Baltimore','24005','24510'],['MO','St. Louis','29189','29510']]){
+    assert.equal(await fips(state,name),county);
+    assert.equal(await fips(state,name+' County'),county);
+    assert.equal(await fips(state,name+' City'),city);
+    assert.equal(await fips(state,'City of '+name),city);
+    assert.equal(await fips(state,city),city);
+    assert.match((await api.county_profile({state,county:name})).name_note,new RegExp(city));
+  }
+  for(const [name,code] of [['James City','51095'],['Charles City County','51036'],['Alexandria','51510']])assert.equal(await fips('VA',name),code);
+  assert.equal((await api.county_profile({state:'NV',county:'Carson City'})).name_note,undefined);
 });
 
-test('recognize site floodplain caps while preserving review for preferences',async()=>{
-  const parse=async text=>(await api.extract_requirements({text})).constraints;
-  assert.deepEqual(await parse('At least 400 acres. No more than 10% of the site in the floodplain.'),{min_acres:400,max_floodplain_pct:10});
-  assert.deepEqual(await parse('Prefer no more than 10% of the site in the floodplain.'),{});
-  assert.deepEqual(await parse('No more than 110% of the site in the floodplain.'),{});
+test('county names match across spelling variants',async()=>{
+  const fips=async args=>(await api.county_profile(args)).fips;
+  assert.equal(await fips({county:'Caddo Parish'}),'22017');
+  assert.equal(await fips({state:'MO',county:'Saint Louis'}),'29189');
+  assert.equal(await fips({state:'GA',county:'De Kalb'}),'13089');
+  assert.equal(await fips({county:'Dona Ana'}),'35013');
+  assert.equal(await fips({state:'AK',county:'Juneau City and Borough'}),'02110');
+  await assert.rejects(api.county_profile({state:'CT',county:'Hartford'}),/planning regions/);
+  await assert.rejects(api.county_profile({county:'Hartford County'}),/planning regions/);
+});
+
+test('every county in every state resolves, and every state answers',async()=>{
+  const {regions}=await api.describe_data({});
+  assert.equal(regions.length,51);
+  for(const {state} of regions){
+    const dir=new URL('../public/data/'+state.toLowerCase()+'/',import.meta.url);
+    const list=JSON.parse(await readFile(new URL('county_index.json',dir)));
+    for(const [fips,name] of list)
+      assert.equal(pickCounty(list.map(([f,n])=>({fips:f,name:n})),Number(fips.slice(2))>=510&&!/city$/i.test(name)?name+' City':name).fips,fips,state+' '+name);
+    const [fips]=list[0];
+    assert.equal((await api.county_profile({state,county:fips})).fips,fips);
+    const subs=await api.substations({state,limit:1});
+    const {lat,lon}=subs.substations[0];
+    assert.ok((await api.site_report({state,lat,lon})).location.county_fips,state);
+    await api.queue_projects({state,limit:1});
+    await api.power_prices({state});
+  }
 });

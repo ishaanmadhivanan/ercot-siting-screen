@@ -1,5 +1,5 @@
 {
-  // Cloudflare Worker for the ERCOT siting connector (Claude MCP server).
+  // Cloudflare Worker for the ERCOT siting connector (MCP server).
   // Deploy: npx wrangler login, then npx wrangler deploy (see README.md).
   "name": "ercot-siting-connector",
   "main": "src/index.js",

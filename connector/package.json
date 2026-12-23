@@ -1,13 +1,13 @@
 {
   "name": "ercot-siting-connector",
-  "version": "1.0.0",
+  "version": "5.1.0",
   "private": true,
-  "description": "Claude connector (MCP server) for the ERCOT siting map data, on Cloudflare Workers.",
+  "description": "MCP server for public U.S. power and data center siting data, on Cloudflare Workers.",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "cd .. && node --test connector/test/transport.mjs connector/test/parcels.mjs connector/test/screen.mjs connector/test/claims.mjs connector/test/history.mjs connector/test/decision.mjs connector/test/quality.mjs",
+    "test": "cd .. && node --test connector/test/transport.mjs connector/test/parcels.mjs connector/test/screen.mjs connector/test/decision.mjs connector/test/quality.mjs",
     "test:http": "node test/run.mjs"
   },
   "devDependencies": {

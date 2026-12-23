@@ -1,8 +1,9 @@
-// The connector's tools: definitions (what Claude sees) and handlers.
+// The connector's tools: definitions (what the AI model sees) and handlers.
 
 import {
   getMeta, getRegion, getTable, getCountyIndex, getCounty, getParcels, getParcelText,
   getPointCell, getPipeCell, ringKeys, getJSON, getWater, waterCodesAt, getPrices, getDataCenters, getAquifers, getIxCosts, aquiferAt,
+  matchCounties, pickCounty, nameNote,
 } from "./data.js";
 import { milesBetween, milesToLine, pointInRing, round1 } from "./geo.js";
 
@@ -207,29 +208,33 @@ async function pickRegion(a) {
     // Resolve ambiguity before fetching any regional assets. Common names can
     // otherwise exhaust the Worker subrequest budget on a cold start.
     const want = String(names[0]).trim();
-    const key = countyKey(want);
     const hits = /^\d{5}$/.test(want)
       ? lites.filter(l => l.fips2 === want.slice(0, 2))
-      : lites.filter(l => l.county_names.some(name => name.toLowerCase() === key));
+      : lites.filter(l => matchCounties(l.county_names, want, name => name).length);
+    // Only Louisiana has parishes, and only Alaska has boroughs and census areas.
+    const only = /\bparish\b/i.test(want) ? "LA" : /\b(borough|census area)\b/i.test(want) ? "AK" : null;
+    if (hits.length > 1 && hits.some((r) => r.state === only)) return getRegion(only);
     if (hits.length > 1) throw new Error(`"${names[0]}" is a county name in ${hits.map((r) => r.state).join(", ")}; pass state.`);
     if (hits.length) return getRegion(hits[0].state);
+    if (matchCounties(OLD_CT, want, name => name).length) throw new Error(CT_NOTE);
     throw new Error(`No county named "${names[0]}" in the states covered (${STATE_LIST}).`);
   }
   return getRegion("TX");
 }
-const has = (region, layer) => region.layers?.[layer] !== false;
+const has = (region, layer) => layer === "aquifers" ? region.layers?.aquifers === true : region.layers?.[layer] !== false;
 function needLayer(region, layer, what) {
   if (!has(region, layer)) throw new Error(`${what} is not available for ${region.state} yet. Covered so far for ${region.state}: see describe_data.`);
 }
 
-function countyKey(name) {
-  return name.toLowerCase().replace(/\s+county$/, "");
-}
+const OLD_CT = ["Fairfield", "Hartford", "Litchfield", "Middlesex", "New Haven", "New London", "Tolland", "Windham"];
+const CT_NOTE = "Connecticut's data uses its 9 planning regions, which replaced its 8 counties in federal data in 2022: Capitol (Hartford area), " +
+  "South Central Connecticut (New Haven area), Greater Bridgeport, Western Connecticut (Stamford, Danbury), Naugatuck Valley (Waterbury), Northwest Hills, " +
+  "Lower Connecticut River Valley (Middletown), Southeastern Connecticut (New London) and Northeastern Connecticut. Use a region name, or site_report with coordinates.";
 
 async function resolveCounty(region, input) {
-  const { byFips, byName } = await getCountyIndex(region);
-  const s = String(input ?? "").trim();
-  const c = byFips.get(s) || byName.get(countyKey(s));
+  const { list } = await getCountyIndex(region);
+  const c = pickCounty(list, input);
+  if (!c && region.state === "CT" && matchCounties(OLD_CT, input, (n) => n).length) throw new Error(CT_NOTE);
   if (!c) throw new Error(`Unknown county "${input}". Use a county name such as "Reeves" or a 5-digit FIPS code such as "48389".`);
   return c;
 }
@@ -381,10 +386,13 @@ async function findParcels(a) {
 
   let countySet = null;
   const uncovered = new Set();
+  const nameNotes = [];
   if (a.counties?.length) {
     countySet = new Set();
     for (const name of a.counties) {
       const cty = await resolveCounty(region, name);
+      const twin = nameNote((await getCountyIndex(region)).list, cty);
+      if (twin) nameNotes.push(twin);
       const idx = region.county_fips.indexOf(cty.fips);
       if (cty.fips === "48129") uncovered.add(cty.name);
       else if (idx >= 0) countySet.add(idx);
@@ -522,6 +530,7 @@ async function findParcels(a) {
     matches_by_owner_type: byOwner,
     parcels: results,
     notes: [
+      ...nameNotes,
       "Infrastructure distances use the parcel edge and are stored to 0.1 mile. Thresholds are applied without rounding.",
       ...(near ? ["miles_from_point measures straight-line miles from the search pin to representative parcel coordinates, rounded to 0.1 mile."] : []),
       region.state === "TX" ? "Only parcels of 100 acres or more are included, in every Texas county except Donley (no parcel file)." : `Only parcels of 100 acres or more are included. ${region.note}`,
@@ -724,7 +733,12 @@ async function substations(a) {
   const limit = Math.min(Math.max(a.limit ?? 10, 1), 50);
   const minKv = a.min_kv ?? 0;
   let fips = null;
-  if (a.county) fips = (await resolveCounty(region, a.county)).fips;
+  let twinNote;
+  if (a.county) {
+    const cty = await resolveCounty(region, a.county);
+    fips = cty.fips;
+    twinNote = nameNote((await getCountyIndex(region)).list, cty);
+  }
   const name = a.name ? String(a.name).toLowerCase() : null;
   if (a.near) checkLatLon(a.near.lat, a.near.lon);
   let list = rows.filter((s) =>
@@ -773,7 +787,7 @@ async function countyProfile(a) {
     better: mIdx.get(k)?.better_direction || null, category: mIdx.get(k)?.category || null,
   }));
   return {
-    county: cty.name, fips: cty.fips, grid: gridText(cty, region), population: cty.pop, square_miles: cty.sqmi,
+    county: cty.name, fips: cty.fips, name_note: nameNote((await getCountyIndex(region)).list, cty), grid: gridText(cty, region), population: cty.pop, square_miles: cty.sqmi,
     ozone_status: cty.ozone,
     attributes: cty.attributes,
     factors,
@@ -804,7 +818,12 @@ async function queueProjects(a) {
   const rows = await getTable(region, "queue.json");
   const grid = gridName(a.grid, region);
   let fips = null;
-  if (a.county) fips = (await resolveCounty(region, a.county)).fips;
+  let twinNote;
+  if (a.county) {
+    const cty = await resolveCounty(region, a.county);
+    fips = cty.fips;
+    twinNote = nameNote((await getCountyIndex(region)).list, cty);
+  }
   const fuel = a.fuel ? String(a.fuel).trim().toLowerCase().replace(/^natural[ -]+gas$/, "gas") : null;
   if (fuel && rows.length && !rows.some(q => String(q.fuel).toLowerCase().includes(fuel))) {
     const labels = [...new Set(rows.map(q => q.fuel).filter(Boolean))].sort();
@@ -850,6 +869,7 @@ async function queueProjects(a) {
       miles: q.miles != null ? round1(q.miles) : undefined,
     })),
     notes: [
+      ...(twinNote ? [twinNote] : []),
       ...sources.map((d) => `Source: ${d.source} (as of ${d.as_of || "see describe_data"}).`),
       ...(unresolved ? [`${unresolved} requests in this state lack a current county match. Source labels are historical or unresolved. County and distance filters exclude these requests.`] : []),
       "Most queued projects are never built.",
@@ -1014,14 +1034,19 @@ async function dataCenters(a) {
   const DC = await getDataCenters(region);
   const want = new Set(a.include?.length ? a.include : ["campuses", "facilities", "policy", "large_load"]);
   let fips = null;
-  if (a.county) fips = (await resolveCounty(region, a.county)).fips;
+  let twinNote;
+  if (a.county) {
+    const cty = await resolveCounty(region, a.county);
+    fips = cty.fips;
+    twinNote = nameNote((await getCountyIndex(region)).list, cty);
+  }
   if (a.near) checkLatLon(a.near.lat, a.near.lon);
   const r = a.near?.radius_mi ?? 25;
   const dist = (x) => (a.near ? round1(milesBetween(a.near.lat, a.near.lon, x.lat, x.lon)) : undefined);
   const inRadius = x => !a.near || (Number.isFinite(x.lat) && Number.isFinite(x.lon) &&
     milesBetween(a.near.lat, a.near.lon, x.lat, x.lon) <= r);
   const keep = x => (!fips || x.fips === fips) && inRadius(x);
-  const out = {};
+  const out = { name_note: twinNote };
   if (want.has("campuses")) {
     const campuses = DC.campuses.map(campusCapacity).filter(keep);
     out.campuses = campuses.filter(x => a.min_mw == null || (x.mw || 0) >= a.min_mw)
@@ -1128,6 +1153,3 @@ async function powerPrices(a) {
 
 import { projectTools } from './project.js';
 TOOLS.push(...projectTools(dataNotes));
-import { CLAIM_TOOLS } from './claims.js';
-import { HISTORY_TOOLS } from './history.js';
-TOOLS.push(...CLAIM_TOOLS, ...HISTORY_TOOLS);
