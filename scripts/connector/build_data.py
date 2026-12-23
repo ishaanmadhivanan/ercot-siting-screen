@@ -46,6 +46,8 @@ OUT = REPO / "connector" / "public" / "data"
 SOUT = OUT / STATE
 sys.path.insert(0, str(REPO / "scripts/states"))
 from config import STATES, QUEUES, QUEUE_GAPS  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from owner_names import public_name  # noqa: E402
 CFG = STATES.get(STATE, {})
 PLACES_ZIP = {"tx": RAWWEB / "cb_2023_48_place_500k.zip", "oh": REPO / "data/raw/oh/web/cb_2023_39_place_500k.zip"}.get(STATE) or \
     REPO / f"data/raw/{STATE}/web/cb_2023_{CFG.get('fips')}_place_500k.zip"
@@ -399,7 +401,7 @@ def main() -> None:
             t["pid"].append(""); t["gid"].append(""); t["owner"].append("")
         t["pid"][local] = r["pid"]
         t["gid"][local] = r["gid"]
-        t["owner"][local] = r["on"] if ot in ("G", "C") else ""   # privacy: businesses and government only
+        t["owner"][local] = public_name(r["on"], ot)   # privacy: businesses and government only
 
     layout, chunks, off = [], [], 0
     for typ, cols, size in (("i32", cols_i32, 4), ("u16", cols_u16, 2), ("u8", cols_u8, 1)):

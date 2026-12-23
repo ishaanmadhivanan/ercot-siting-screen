@@ -46,6 +46,8 @@ from pyproj import CRS, Transformer
 from shapely import STRtree
 
 from common import METERS_PER_MILE, OUT, RAW, SQM_PER_ACRE, WORK, tippecanoe, to_albers, write_json
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from owner_names import public_name  # noqa: E402
 
 SRC = RAW / "parcels"
 CACHE = WORK / "parcels"
@@ -157,7 +159,7 @@ def process(zpath, ref, trees, flood_mapped: bool) -> list[dict]:
         pid = str(prop[recs[0]] or "").strip()
         pid = re.sub(r"\.0+$", "", pid)
         props = {"id": f"{fips}-{n}", "fips": fips, "ac": int(round(acres[s])), "ot": code,
-                 "on": re.sub(r"\s+", " ", nm).title() if publish else "", "no": len(names),
+                 "on": public_name(re.sub(r"\s+", " ", nm).title(), code) if publish else "", "no": len(names),
                  "pid": pid, "gid": str(geo[recs[0]] or "").strip(),
                  "dp20": d["pipe_20"][n], "dpa": d["pipe_any"][n], "ds69": d["sub_69"][n], "ds138": d["sub_138"][n],
                  "ds345": d["sub_345"][n], "drd": d["road"][n], "dpl": d["place"][n], "dair": d["airport"][n],
