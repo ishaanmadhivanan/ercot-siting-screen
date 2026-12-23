@@ -20,4 +20,3 @@ jobs:
       - run: npm --prefix connector ci
       - run: npm --prefix connector test
       - run: node connector/test/deployment.mjs
-      - run: node scripts/build_product_site.mjs

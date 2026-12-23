@@ -5,7 +5,7 @@ name: Publish the web map
 on:
   push:
     branches: [main]
-    paths: ["web/**", "connector/pilot/**", "connector/src/screen.js", "connector/src/decision.js", "connector/public/data/tx/**", "scripts/build_product_site.mjs", ".github/workflows/pages.yml"]
+    paths: ["web/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,10 +26,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: node scripts/build_product_site.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web

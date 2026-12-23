@@ -1,6 +1,6 @@
 # U.S. Siting Screen
 
-There are three primary components to this project: an MCP connector that lets AI models answer siting questions within the US, a website with a Texas siting map and screening page, and a Power BI dashboard that ranks Texas counties on metrics you set with sliders.
+There are three primary components to this project: an MCP connector that lets AI models answer siting questions within the US, a website with a Texas siting map, and a Power BI dashboard that ranks Texas counties on metrics you set with sliders.
 
 ## MCP connector
 Add `https://ercot-siting-connector.ishaan-m.workers.dev/mcp` as a remote MCP server or custom connector, then ask your model,"find 500+ acre parcels within 3 miles of a 345 kV substation in Ohio" or "give me a site report for 31.42, -103.49".
