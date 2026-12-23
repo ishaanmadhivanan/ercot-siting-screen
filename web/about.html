@@ -82,13 +82,13 @@
     <div class="table-wrap"><table id="metricTable"><thead><tr><th>County number</th><th>Category</th><th>Unit</th><th>Better when</th><th>Source</th><th>Data as of</th><th>Notes</th></tr></thead><tbody></tbody></table></div>
 
     <h2>Keeping the data current</h2>
-    <p>The map is a set of static files built by scripts in the <a href="https://github.com/ishaanmadhivanan/ercot-siting-screen">project repository</a>. To refresh it: download the new source files, run the SQL export, run the three scripts in <code>scripts/web/</code>, and commit. The README has the steps. This copy was built on <span id="built"></span>.</p>
+    <p>The map is a set of static files built by scripts in the <a href="https://github.com/ishaanmadhivanan/ercot-siting-screen">project repository</a>. A scheduled job checks the interconnection queues every day and most other sources every month, and rebuilds the map when something changes. This copy was built on <span id="built"></span>.</p>
 
     <h2>Not in this version</h2>
     <ul>
       <li><b>Next: a fatal-flaw report.</b> Pick any site and check it against every public layer (floodplain, wetlands, protected species habitat, airports, nearby homes and schools, slope, pipe distance and size, nearby substations and their queue, ozone rating and offset cost), with a printable report that flags problems. This is the desktop check developers do before paying for field studies. Today's site summary is the start of it.</li>
       <li><b>Later: a due-diligence tracker.</b> Saved candidate sites with a checklist (title, survey, environmental, interconnection, gas supply, permits), status, notes and uploaded studies. It needs logins and a database, so it can't be a static site.</li>
-      <li><b>More data:</b> power prices at individual ERCOT nodes and on the SPP, MISO and El Paso grids, West Texas (Waha) and Houston Ship Channel gas prices, a complete list of data centers and other large loads, a real fiber map, rail, road and bridge limits for heavy equipment, surface water rights, wetlands and habitat in the parcel filters, parcel outlines in the downloads, and automatic data refresh.</li>
+      <li><b>More data:</b> power prices at individual ERCOT nodes and on the SPP, MISO and El Paso grids, West Texas (Waha) and Houston Ship Channel gas prices, a complete list of data centers and other large loads, a real fiber map, rail, road and bridge limits for heavy equipment, surface water rights, wetlands and habitat in the parcel filters, and parcel outlines in the downloads.</li>
     </ul>
 
     <h2>Credits</h2>
