@@ -1,6 +1,15 @@
 # Siting connector
 
-A free connector that lets an AI model answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It covers all 50 states and DC. Every state has substations with queue load (PJM, MISO, SPP, CAISO and NYISO queues; Texas also ERCOT and El Paso), gas pipelines, power plants, the grid or utility balancing authority serving each county, airports, towns and ozone status. Twenty-four states also have parcels of 100+ acres for site search: Texas, Ohio, Indiana, Wisconsin, North Carolina, West Virginia, Mississippi, Arkansas, Florida, Montana, North Dakota, Utah, Colorado, Connecticut, Delaware, Hawaii, Iowa (2017 data), Massachusetts, Minnesota (open counties), Nebraska, New Jersey, Virginia, Vermont and Washington. Where the only free statewide parcel layer is old (Iowa's dates from 2017), answers say so. Parcel states also have distances from each parcel to pipelines, substations, roads, towns and airports, and floodplain share. Power prices by county come from each grid operator's public prices. Data-center campuses, utility large-load figures and policy timelines cover Texas, Ohio, Virginia, Georgia, Arizona, Pennsylvania, Illinois, Indiana, North Carolina, South Carolina, Tennessee, Nevada, Nebraska, Iowa, Wisconsin, Minnesota, Oklahoma, Louisiana, Mississippi, Alabama, Kentucky, Missouri, Michigan, New York, Colorado, Utah, Oregon and Washington. Texas also has pipe diameters and its full water layer; other states (not Alaska) have principal aquifers from USGS's 2003 national map, flagged as potentially outdated. It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
+A free connector that lets an AI model answer siting questions from the same public data as the [ERCOT siting map](https://ishaanmadhivanan.github.io/ercot-siting-screen/). It is an MCP server (Model Context Protocol) running as a Cloudflare Worker on the free plan.
+
+What it covers:
+
+- **All 50 states and DC:** substations with the projects waiting to connect at each, gas pipelines, power plants, which grid serves each county, power prices, airports, towns and ozone status.
+- **24 states:** a search of land parcels of 100+ acres, with distances to pipelines, substations, roads, towns and airports, and floodplain share. AR, CO, CT, DE, FL, HI, IA, IN, MA, MN, MS, MT, NC, ND, NE, NJ, OH, TX, UT, VA, VT, WA, WI and WV.
+- **28 states:** data center campuses, large-load figures from utilities, and state policy.
+- **Texas only:** pipe diameters, water, and screening a project against your requirements.
+
+Some of the free data is old: Iowa's parcels are from 2017, the pipeline map outside Texas is from 2020, and the national aquifer map is from 2003. Answers that use it say so.
 
 ## Tools
 
@@ -14,7 +23,7 @@ A free connector that lets an AI model answer siting questions from the same pub
 | `queue_projects` | Interconnection queues of every Texas grid (ERCOT, SPP, MISO, El Paso Electric) in one format, by grid, county, fuel, size, area or substation |
 | `power_prices` | ERCOT hub and load zone prices by year (average, on-peak, hours at or below $0) and gas prices (Henry Hub, Texas power plants) |
 | `data_centers` | Announced data center campuses (one source each), interconnection facilities as a fiber stand-in, utility large-load figures (ERCOT totals in Texas), dated state policy timeline (28 states) |
-| `create_decision_package` | Texas: a shortlist and a Markdown report that sorts sites into pass, unknown and fail, with the evidence still missing for each |
+| `create_decision_package` | Texas: a shortlist and a written report with what rules sites out and what is left to check |
 | `screen_project` | Texas: pass, unknown and fail counts for a set of requirements |
 | `analyze_constraints` | Texas: which requirement rules out the most sites |
 | `relax_constraints` | Texas: how many sites are gained or lost if a threshold changes |

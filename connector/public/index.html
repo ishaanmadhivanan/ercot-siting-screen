@@ -15,21 +15,24 @@
 </head>
 <body>
 <h1>ERCOT siting connector</h1>
-<p>A free connector that lets Claude answer siting questions from public data for all 50 states and DC (parcel search in 24 states: Texas, Ohio, Indiana, Wisconsin, North Carolina, West Virginia, Mississippi, Arkansas, Florida, Montana, North Dakota, Utah, Colorado, Connecticut, Delaware, Hawaii, Iowa (2017 data), Massachusetts, Minnesota (open counties), Nebraska, New Jersey, Virginia, Vermont and Washington): land parcels of 100+ acres with distances to gas pipelines and substations, substations with interconnection-queue load from every Texas grid operator, which grid each county is on, gas transmission lines, power plants, ozone and NOx offsets, floodplain share, power and gas prices, data-center campuses and policy, and county factors. The same data powers the <a href="https://ishaanmadhivanan.github.io/ercot-siting-screen/">ERCOT siting map</a>.</p>
+<p>Ask an AI model where to build something that needs a lot of power, and have it look up real substations, pipelines, parcels and prices instead of guessing. All the data is public, and it covers every state. It uses the same data as the <a href="https://ishaanmadhivanan.github.io/ercot-siting-screen/">ERCOT siting map</a>.</p>
 
-<h2>Add it to Claude</h2>
-<ol>
-  <li>In Claude, open Settings, then Connectors, and choose <b>Add custom connector</b>.</li>
-  <li>Name it <b>ERCOT siting</b> and paste this URL: <span class="url"><code id="mcp-url">/mcp</code></span></li>
-  <li>Leave authentication off and choose Add. Then turn it on in a chat from the + menu.</li>
-</ol>
-<p>Then ask something like: <i>"Find parcels of 500+ acres within 2 miles of a 345 kV substation and a 20-inch gas line in the Permian, and give me a screening report on the best one."</i></p>
+<h2>Add it</h2>
+<p>It works with AI apps that support remote MCP servers. The address is <span class="url"><code id="mcp-url">/mcp</code></span> and there is no sign-in.</p>
+<p>In Claude: open Settings, then Connectors, choose <b>Add custom connector</b>, and paste the address. Then turn it on in a chat from the + menu.</p>
+
+<h2>Things to ask</h2>
+<ul>
+  <li>Find parcels over 500 acres within 2 miles of a 345 kV substation and a 20-inch gas line in West Texas.</li>
+  <li>What is near 31.42, -103.49?</li>
+  <li>How much is waiting to connect to the grid in Loudoun County, Virginia?</li>
+</ul>
 
 <h2>What it can't do</h2>
 <ul>
-  <li>It is a first screen, not due diligence.</li>
+  <li>It's a first look, not due diligence.</li>
   <li>It can't confirm grid capacity, gas supply or pressure, or whether land is for sale.</li>
-  <li>Individual landowners' names and addresses are not included. Use the parcel ID at the county appraisal district.</li>
+  <li>It doesn't show individual landowners' names or addresses. Use the parcel ID at the county office.</li>
 </ul>
 <p>Source code and methods: <a href="https://github.com/ishaanmadhivanan/ercot-siting-screen">github.com/ishaanmadhivanan/ercot-siting-screen</a></p>
 <script>document.getElementById("mcp-url").textContent = location.origin + "/mcp";</script>

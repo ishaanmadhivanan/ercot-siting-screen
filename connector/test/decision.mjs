@@ -15,7 +15,8 @@ assert.deepEqual(r.shortlist.map(s=>s.id),['A','B']);
 assert.equal(r.shortlist[1].next_checks[0].requirement,'min_firm_mw');
 assert.equal(r.shortlist[0].observations.min_firm_mw.value,220);
 assert.equal(r.blockers.min_acres.failed,1);
-assert.match(r.markdown,/Preliminary screen/);
+assert.match(r.markdown,/3 sites checked: 1 meets every requirement, 1 could but has/);
+assert.match(r.markdown,/At least 200 MW of firm power: not known for 1/);
 assert.throws(()=>decisionPackage([],{},{}));
 assert.throws(()=>decisionPackage([],{min_acres:1},{},0));
 const tool=TOOLS.find(t=>t.name==='create_decision_package');
@@ -23,5 +24,6 @@ const real=await tool.handler({counties:['Caldwell'],constraints:{min_acres:200,
 assert.ok(real.counts.unknown>0);
 assert.equal(real.counts.pass,0);
 assert.ok(real.shortlist.every(s=>s.missing.includes('min_firm_mw')));
-if(process.env.WRITE_DEMO==='1')await fs.writeFile('docs/example-decision-package.md',real.markdown+'\n');
+assert.match(real.markdown,/not in the data for any parcel/);
+assert.doesNotMatch(real.markdown,/min_|max_|undefined|NaN/);
 console.log('Decision package checks passed.');

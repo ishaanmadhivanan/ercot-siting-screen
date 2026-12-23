@@ -29,7 +29,7 @@ const scope={counties:{...list,maxItems:8,description:'One to eight TX county na
  sites:{...rows,description:'Caller-provided rows. Omitted measurements remain unknown. Distances use miles, power uses facility MW. Supply substation_kv with substation_mi to identify the voltage class.'},
  constraints:rules,limit:{type:'integer',minimum:1,maximum:20}};
 const objectives={type:'array',items:{type:'string',enum:Object.keys(OBJECTIVES)},minItems:2,maxItems:6};
-const note='First screen only. Pass means supplied criteria met on recorded fields. Gross acres do not establish contiguous area. Distance does not establish firm MW. Confirm utility, service year, approval and site control independently.';
+const note='This is a first look using public data. Being near a substation does not mean power is available, and acreage is the whole parcel, not what can be built on. Check power, permits and ownership before relying on it.';
 function tool(name,title,description,properties,required,handler){
   return {name,title,description,inputSchema:{type:'object',properties,required,additionalProperties:false},
     annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
@@ -65,9 +65,9 @@ async function inputs(a,dataNotes){
     const missing=[...ids].filter(id=>!list.some(s=>s.id===id));
     if(missing.length)throw Error('Missing from 100+ acre TX index: '+missing.join(', '));
   }
-  const layers=['Parcels','Substations','Gas transmission','Floodplain','County factors'];
+  const layers=['Parcels','Substations','Gas transmission','Floodplain'];
   return {list,metadata:{origin:'TX parcel index',counties:ids?undefined:[...selected].map(i=>region.county_names[i]),parcel_ids:ids?[...ids]:undefined,substation_min_kv:kv,built:(await getMeta()).built,minimum_indexed_acres:100,
-    notice:note+' Smaller parcels are outside this inventory. Only stored distances (0.1 mile) and rounded flood shares are screened. IDs may change between builds. No parcel assembly.',
+    notice:note+' Only parcels of 100 acres or more are included, each on its own. Distances are to the nearest 0.1 mile.',
     sources:region.datasets.filter(d=>layers.some(l=>d.layer.startsWith(l))).map(({layer,source,as_of})=>({layer,source,as_of})),
     data_notes:await dataNotes(region,layers)}};
 }
@@ -93,16 +93,16 @@ export function projectTools(dataNotes){
   const both={...scope,alternatives:{...rules,description:'One replacement threshold per active field. Voltage class stays fixed.'}};
   const shortlist={sites:rows,parcel_ids:scope.parcel_ids,constraints:rules,objectives};
   return [
-    tool('create_decision_package','Create a site decision package',
-      'Produce a bounded preliminary shortlist and Markdown report with evidence gaps, source dates and next checks. '+usage,
+    tool('create_decision_package','Write a site report',
+      'Shortlist sites against a set of requirements and write a plain-English report (markdown field): how many pass, what rules the rest out, the best candidates, and what still has to be checked for each. Show the user the report. '+usage,
       scope,['constraints'],async a=>{
         validateRules(a.constraints);
         const {list,metadata}=await inputs(a,dataNotes);
         return decisionPackage(list,a.constraints,metadata,a.limit??5);
       }),
-    tool('screen_project','Screen a project','Apply all mandatory thresholds with distinct pass, unknown and fail counts. Examples are in source order. '+usage,scope,['constraints'],screen),
-    tool('analyze_constraints','Find binding requirements','Count independent blockers, including sole failures and sole unknowns. Optional alternatives show gains and losses. '+usage,both,['constraints'],screen),
-    tool('relax_constraints','Test changed thresholds','Test each alternative independently then jointly. Gained and lost counts compare with the unchanged baseline. '+usage,both,['constraints','alternatives'],screen),
+    tool('screen_project','Screen a project','Count how many sites pass, fail, or have something the data cannot answer, for a set of requirements. Examples are not ranked. '+usage,scope,['constraints'],screen),
+    tool('analyze_constraints','Find binding requirements','Find which requirement rules out the most sites, including sites that miss only that one. Optional alternatives show what changing it would do. '+usage,both,['constraints'],screen),
+    tool('relax_constraints','Test changed thresholds','Show how many sites are gained or lost if requirements change, one at a time and all together. '+usage,both,['constraints','alternatives'],screen),
     tool('compare_sites','Compare a shortlist',
       'Compare 1–200 supplied sites or TX parcel_ids. Applies hard constraints first, then lists the sites no other site beats on every objective. Set objectives on comparable numeric fields. Defaults to cost, time and expansion for supplied rows, acres and substation distance for TX IDs. For indexed distances pass the previous screen voltage in constraints.substation_min_kv even without a mileage limit. Defaults to 138+ kV. Sites missing an objective are left out of that comparison.',shortlist,[],async a=>{
         const c=a.constraints??{};

@@ -92,7 +92,7 @@ test('uncovered counties differ from zero matches',async()=>{
 
 test('reports retain scope and explain exclusions',async()=>{
   const pkg=await api.create_decision_package({counties,constraints:{min_acres:99999,max_miles_to_substation:5}});
-  for(const pattern of [/Caldwell/,/138 kV/,/Showing 0 of 0/])assert.match(pkg.markdown,pattern);
+  for(const pattern of [/Caldwell County/,/138 kV/,/No parcel is left/])assert.match(pkg.markdown,pattern);
   const r=await api.compare_sites({sites:[{id:'A',acres:100,cost_usd:5}],constraints:{min_acres:300},objectives:['acres','cost_usd']});
   assert.deepEqual(r.evaluated[0].failed,['min_acres']);
 });
