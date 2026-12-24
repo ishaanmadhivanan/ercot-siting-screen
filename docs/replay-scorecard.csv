@@ -1,1 +1,0 @@
-case_id,reviewer_id,analyst_id,arm,snapshot_sha256,cutoff_date,cap_minutes,elapsed_minutes,complete_01,critical_misses,unsupported_power_claims,false_exclusions,correctly_flagged_unknowns,material_corrections,would_reuse_01,nonidentifying_note
