@@ -5,7 +5,7 @@ There are three primary components to this project: an MCP connector that lets A
 ## MCP connector
 Add `https://ercot-siting-connector.ishaan-m.workers.dev/mcp` as a remote MCP server or custom connector, then ask your model,"find 500+ acre parcels within 3 miles of a 345 kV substation in Ohio" or "give me a site report for 31.42, -103.49".
 
-It covers all 50 states and DC: substations with the interconnection queue at each, gas pipelines, power plants, which grid serves each county, power prices, airports, towns and ozone status. 24 states also have a search of 100+ acre land parcels with distances to infrastructure and floodplain share, and 28 states have data center campuses. For Texas it can also screen a project against your requirements and write a decision report that separates what the data shows from what still needs checking, such as firm power from the utility.
+It covers all 50 states and DC: substations with the interconnection queue at each, gas pipelines, power plants, which grid serves each county, power prices, airports, towns and ozone status. 24 states also have a search of 100+ acre land parcels with distances to infrastructure and floodplain share, and 28 states have data center campuses. For Texas it can also screen a project against your requirements and write a report on which parcels fit and what still needs checking, such as whether the utility can supply the power.
 
 ## Website
 
@@ -19,6 +19,6 @@ The county screen ranks 195 ERCOT counties on 17 factors you can change with sli
 
 ![County screen](docs/score_map.png)
 
-## Data Update
+## Data updates
 
-Daily refresh of interconnection queues, monthly refresh of substations, flood maps, airports, ozone, plants and quarterly refresh of parcels reflected on the connector and website
+Interconnection queues refresh daily, substations, flood maps, airports, ozone and power plants monthly, and parcels quarterly. The connector and website update automatically.
