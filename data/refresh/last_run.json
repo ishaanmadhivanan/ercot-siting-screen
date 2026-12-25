@@ -1,167 +1,65 @@
 {
  "tier": "daily",
- "date": "2026-12-24T17:45:25+00:00",
+ "date": "2026-12-25T17:46:14+00:00",
  "changed_sources": [
   "queue:CAISO",
   "queue:MISO",
-  "queue:PJM",
-  "queue:SPP"
+  "queue:PJM"
  ],
  "rebuilt": [
-  "tx"
+  "tx",
+  "ar",
+  "sd",
+  "ks",
+  "ut",
+  "md",
+  "ga",
+  "nh",
+  "wi",
+  "ak",
+  "vt",
+  "ct",
+  "in",
+  "mn",
+  "il",
+  "tn",
+  "ia",
+  "ri",
+  "ca",
+  "la",
+  "de",
+  "nd",
+  "dc",
+  "ky",
+  "nm",
+  "oh",
+  "nj",
+  "fl",
+  "wa",
+  "id",
+  "or",
+  "mi",
+  "al",
+  "nv",
+  "mt",
+  "ny",
+  "ok",
+  "wv",
+  "az",
+  "ma",
+  "pa",
+  "hi",
+  "mo",
+  "sc",
+  "va",
+  "ms",
+  "ne",
+  "wy",
+  "me",
+  "nc",
+  "co"
  ],
- "failed": {
-  "mt": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ma": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "nv": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "tn": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "hi": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ne": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "va": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "wa": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "md": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ok": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "sd": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "wy": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "me": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "wi": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ia": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "mn": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "mi": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ms": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ct": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ut": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ak": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "or": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ga": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ca": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "nc": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "al": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "az": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "de": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ri": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "oh": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "la": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "in": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ar": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "mo": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "vt": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "co": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "wv": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "pa": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "fl": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "nd": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "nj": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "id": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "sc": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "il": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ky": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "nh": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "dc": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ny": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "nm": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ],
-  "ks": [
-   "build failed:  ~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/xml/etree/ElementTree.py\", line 573, in parse\n    self._root = parser._parse_whole(source)\n                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^\nxml.etree.ElementTree.ParseError: unclosed token: line 177417, column 93\n"
-  ]
- },
+ "failed": {},
  "errors": {
   "queue:NYISO": "ValueError: not an Excel file (0 bytes starting b''); the site may be refusing automated downloads"
  },
