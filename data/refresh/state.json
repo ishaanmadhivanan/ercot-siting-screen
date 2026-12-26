@@ -2,63 +2,12 @@
  "last_run": {
   "changed_sources": [
    "queue:CAISO",
-   "queue:MISO",
-   "queue:PJM"
+   "queue:MISO"
   ],
-  "date": "2026-12-25T17:46:14+00:00",
+  "date": "2026-12-26T16:52:00+00:00",
   "failed": [],
   "rebuilt": [
-   "tx",
-   "ar",
-   "sd",
-   "ks",
-   "ut",
-   "md",
-   "ga",
-   "nh",
-   "wi",
-   "ak",
-   "vt",
-   "ct",
-   "in",
-   "mn",
-   "il",
-   "tn",
-   "ia",
-   "ri",
-   "ca",
-   "la",
-   "de",
-   "nd",
-   "dc",
-   "ky",
-   "nm",
-   "oh",
-   "nj",
-   "fl",
-   "wa",
-   "id",
-   "or",
-   "mi",
-   "al",
-   "nv",
-   "mt",
-   "ny",
-   "ok",
-   "wv",
-   "az",
-   "ma",
-   "pa",
-   "hi",
-   "mo",
-   "sc",
-   "va",
-   "ms",
-   "ne",
-   "wy",
-   "me",
-   "nc",
-   "co"
+   "tx"
   ],
   "tier": "daily"
  },
@@ -115,6 +64,18 @@
  },
  "retry": [],
  "runs": [
+  {
+   "changed_sources": [
+    "queue:CAISO",
+    "queue:MISO"
+   ],
+   "date": "2026-12-26T16:52:00+00:00",
+   "failed": [],
+   "rebuilt": [
+    "tx"
+   ],
+   "tier": "daily"
+  },
   {
    "changed_sources": [
     "queue:CAISO",
@@ -695,34 +656,34 @@
  "sources": {
   "lbnl": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "09a0253084e14636",
    "label": "Berkeley Lab queue and interconnection-cost files (hand-downloaded)",
    "latest": "LBNL_Ix_Queue_Data_File_thru2025.xlsx",
    "status": "ok"
   },
   "queue:CAISO": {
-   "changed": "2026-12-25",
-   "checked": "2026-12-25",
-   "digest": "bf5571beb253e9d7",
+   "changed": "2026-12-26",
+   "checked": "2026-12-26",
+   "digest": "1b082cb280352bbd",
    "label": "CAISO public queue report",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "queue:ERCOT": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "RPT.00015933.0000000000000000.20261201.141857563.GIS_Report_November2026.xlsx",
    "label": "ERCOT GIS Report",
    "latest": "GIS_Report_November2026 (published 2026-12-01)",
    "status": "ok"
   },
   "queue:MISO": {
-   "changed": "2026-12-25",
-   "checked": "2026-12-25",
-   "digest": "c0ef2127a5db5e4e",
+   "changed": "2026-12-26",
+   "checked": "2026-12-26",
+   "digest": "3ca9fb88b498beef",
    "label": "MISO interconnection queue",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "queue:NYISO": {
@@ -730,22 +691,22 @@
    "checked": "2026-12-23",
    "digest": "44456b79810e9ab8",
    "error": "ValueError: not an Excel file (0 bytes starting b''); the site may be refusing automated downloads",
-   "error_at": "2026-12-25",
+   "error_at": "2026-12-26",
    "label": "NYISO interconnection queue",
    "latest": "2026-12-23",
    "status": "error"
   },
   "queue:PJM": {
    "changed": "2026-12-25",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "397c7e80ef1622e8",
    "label": "PJM planning queues",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "queue:SPP": {
    "changed": "2026-12-24",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "d5fe263aa5425b10",
    "label": "SPP active requests",
    "latest": "report dated 12/23/2026",
@@ -753,226 +714,226 @@
   },
   "seed:al": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "6f3059cb3e138600",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:az": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "025ddfab98a82366",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:co": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "5eda6d0541d03f65",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:ga": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "ae201a7d81267272",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:ia": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "3f28a93f1b6279d7",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:il": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "23e42aacf72bc1d3",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:in": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "c7f770de34997397",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:ky": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "da1490d7f7ce13af",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:la": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "f116438d65c09554",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:mi": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "3fd561325339d7b9",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:mn": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "fda0b997b0354e37",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:mo": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "d6ee0be6403cb00d",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:ms": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "40356d77ffc7ef3d",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:nc": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "ac9d9a09a8ddd726",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:ne": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "3679653c4b486bb1",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:nv": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "9e89f0b15f4264c4",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:ny": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "570a575795701333",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:oh": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "779aadc63fe3c867",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:ok": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "d73fffdb2bc12530",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:or": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "dd4761fb1db2ceb8",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:pa": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "511590560e8b60d3",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:sc": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "21ca16e01534bbed",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:tn": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "5e85e4e81eead0e8",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:tx": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "3ac3115dde0629d5",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:ut": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "20e05fce587100cb",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:va": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "d6e5f8e678773044",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:wa": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "6f112d52954ffcfd",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   },
   "seed:wi": {
    "changed": "2026-12-13",
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "digest": "7547e2942c6bc847",
    "label": "hand-compiled data-center list (data/seed)",
-   "latest": "2026-12-25",
+   "latest": "2026-12-26",
    "status": "ok"
   }
  }
