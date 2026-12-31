@@ -1,23 +1,23 @@
 {
  "tier": "daily",
- "date": "2026-12-30T23:05:04+00:00",
+ "date": "2026-12-31T18:46:11+00:00",
  "changed_sources": [
   "queue:CAISO",
   "queue:MISO",
-  "queue:PJM",
   "queue:SPP"
  ],
  "rebuilt": [
   "tx",
-  "mo",
-  "mn",
-  "ne",
-  "oh",
-  "ca",
-  "ks"
+  "wi",
+  "la",
+  "ok",
+  "ks",
+  "in"
  ],
  "failed": {},
- "errors": {},
+ "errors": {
+  "queue:NYISO": "ValueError: not an Excel file (0 bytes starting b''); the site may be refusing automated downloads"
+ },
  "connector_files": 11240,
  "changed": true
 }
